@@ -91,7 +91,7 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
             </Row>
             <Row>
               <span>In your stock</span>
-              <span className="ml-auto font-semibold text-clear">Yes</span>
+              <span className="ml-auto font-semibold text-success">Yes</span>
             </Row>
           </Group>
         </ScreenFrame>
@@ -120,7 +120,7 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
           title="Wear the trial glasses"
           actions={<Button onClick={() => setStage({ kind: "run" })}>The string is tight</Button>}
         >
-          <p className="text-title2">Hold the string to your cheek and pull it tight, like before.</p>
+          <p className="text-title">Hold the string to your cheek and pull it tight, like before.</p>
         </ScreenFrame>
       );
 
@@ -156,7 +156,7 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
           <div className="flex flex-col gap-3">
             {/* Equal choices share one style (HIG buttons.md: style, not size, marks a preference). */}
             {CLARITY.map(({ value, label }) => (
-              <Button key={value} variant="tinted" className="min-h-16 text-title2" onClick={() => decide(stage.passed, value)}>
+              <Button key={value} variant="tinted" className="min-h-16 text-title" onClick={() => decide(stage.passed, value)}>
                 {label}
               </Button>
             ))}

@@ -62,7 +62,7 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
         <Group footer="Calibrate again if the screen setting or browser has changed.">
           <Row>
             <span>Screen scale</span>
-            <span className="ml-auto text-label-secondary">{stored.pxPerMm.toFixed(2)} px per mm</span>
+            <span className="ml-auto text-ink-muted">{stored.pxPerMm.toFixed(2)} px per mm</span>
           </Row>
         </Group>
       </ScreenFrame>
@@ -106,7 +106,7 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
       bleed={
         // Full width with no padding: the outline starts at the screen's very left edge, so the
         // card can be pushed against the edge of the glass and only two edges need matching.
-        <div className="relative w-full bg-white" style={{ height: lengthPx + 64 }}>
+        <div className="relative w-full bg-surface" style={{ height: lengthPx + 64 }}>
           <div
             className="absolute top-2 left-0 box-border border-2 border-accent bg-accent-tint/40"
             style={{ width: widthPx, height: lengthPx, borderRadius: CARD_CORNER_MM * pxPerMm }}
@@ -135,7 +135,7 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
             }}
             onPointerUp={() => (dragStart.current = null)}
             onPointerCancel={() => (dragStart.current = null)}
-            className="absolute size-11 touch-none rounded-full border-4 border-white bg-accent shadow-[0_2px_8px_rgb(0_0_0/0.25)]"
+            className="absolute size-11 touch-none rounded-pill border-4 border-surface bg-accent shadow-elevated"
             // Sits just outside the bottom-right corner, so it never hides the edges being matched.
             style={{ left: widthPx + 2, top: 8 + lengthPx + 2 }}
           />
@@ -145,7 +145,7 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
               type="button"
               aria-label="Make the outline 0.1 millimetre bigger"
               onClick={() => nudge(0.1)}
-              className="flex size-11 items-center justify-center rounded-full bg-accent-tint text-title2 font-semibold text-accent active:bg-fill"
+              className="flex size-11 items-center justify-center rounded-pill bg-accent-tint text-title font-semibold text-accent active:bg-surface-hover"
             >
               +
             </button>
@@ -153,7 +153,7 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
               type="button"
               aria-label="Make the outline 0.1 millimetre smaller"
               onClick={() => nudge(-0.1)}
-              className="flex size-11 items-center justify-center rounded-full bg-accent-tint text-title2 font-semibold text-accent active:bg-fill"
+              className="flex size-11 items-center justify-center rounded-pill bg-accent-tint text-title font-semibold text-accent active:bg-surface-hover"
             >
               −
             </button>

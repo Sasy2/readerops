@@ -25,9 +25,10 @@ export function Optotype({
       shapeRendering="geometricPrecision"
       role="img"
       aria-label="Test symbol"
+      className="text-optotype-fg"
     >
-      <path d={CROWDING_PATH} fillRule="evenodd" fill="#000" />
-      <path d={E_PATH} fill="#000" transform={`rotate(${ROTATION[direction]} 2.5 2.5)`} />
+      <path d={CROWDING_PATH} fillRule="evenodd" fill="currentColor" />
+      <path d={E_PATH} fill="currentColor" transform={`rotate(${ROTATION[direction]} 2.5 2.5)`} />
     </svg>
   );
 }

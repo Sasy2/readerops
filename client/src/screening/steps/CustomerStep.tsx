@@ -9,7 +9,7 @@ import { ScreenFrame } from "../components/ScreenFrame";
 import { startScreening, type StepProps } from "../flow";
 import type { Sex } from "../types";
 
-const INPUT = "min-h-11 flex-1 bg-transparent text-right text-label outline-none placeholder:text-label-secondary";
+const INPUT = "min-h-11 flex-1 bg-transparent text-right text-ink outline-none placeholder:text-ink-subtle";
 
 /** Who is being screened. S-20: we record the date of birth, not only the age. */
 export function CustomerStep({ record, update, next, step, totalSteps }: StepProps) {

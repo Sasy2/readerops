@@ -75,7 +75,7 @@ export function NearStep({ protocol, calibration, update, addSymbols, next, step
             </Button>
           }
         >
-          <ul className="flex list-disc flex-col gap-3 pl-6 text-title2">
+          <ul className="flex list-disc flex-col gap-3 pl-6 text-title">
             <li>Hold the end of the string to your cheek and pull it tight.</li>
             <li>Keep both eyes open.</li>
             <li>Wear your glasses if you already use some.</li>
@@ -110,7 +110,7 @@ export function NearStep({ protocol, calibration, update, addSymbols, next, step
           title="Now the real check"
           actions={<Button onClick={() => setStage("ladder")}>Start</Button>}
         >
-          <p className="text-title2">
+          <p className="text-title">
             The symbols will get smaller. Keep the string tight. If you can&apos;t see one, tap &ldquo;I can&apos;t
             see it&rdquo;.
           </p>

@@ -15,8 +15,14 @@ import { PendingCheck, SayToCustomer } from "./ResultStep";
  * The screening is saved on the phone here (S-70), and saved screenings can be exported
  * as JSON until the server sync exists.
  */
-/** Outcomes that send the customer elsewhere are shown in red; the rest in green. */
-const REFERRAL = new Set<Outcome>(["REFER", "BLOCKED", "INCOMPLETE"]);
+/** Status colours follow the design tokens (#62): BUY success, REFER warning, BLOCKED danger. */
+const OUTCOME_COLOUR: Record<Outcome, string> = {
+  BUY: "text-success",
+  NO_CORRECTION_NEEDED: "text-success",
+  REFER: "text-warning",
+  INCOMPLETE: "text-warning",
+  BLOCKED: "text-danger",
+};
 
 const OUTCOME_LABEL: Record<Outcome, string> = {
   BUY: "Fitted",
@@ -59,11 +65,11 @@ export function EndScreen({
       <Group footer={REASON_TEXT[result.reason]}>
         <Row>
           <span>Customer</span>
-          <span className="ml-auto text-label-secondary">{record.customer.name}</span>
+          <span className="ml-auto text-ink-muted">{record.customer.name}</span>
         </Row>
         <Row>
           <span>Outcome</span>
-          <span className={`ml-auto font-semibold ${REFERRAL.has(result.outcome) ? "text-refer" : "text-clear"}`}>
+          <span className={`ml-auto font-semibold ${OUTCOME_COLOUR[result.outcome]}`}>
             {OUTCOME_LABEL[result.outcome]}
           </span>
         </Row>
@@ -71,7 +77,7 @@ export function EndScreen({
           // S-26: the referral names the question that triggered it.
           <Row>
             <span className="shrink-0">Answered yes to</span>
-            <span className="ml-auto text-right text-label-secondary">
+            <span className="ml-auto text-right text-ink-muted">
               {record.redFlagAnswers.find((a) => a.answer)?.question}
             </span>
           </Row>
@@ -79,7 +85,7 @@ export function EndScreen({
         {power !== null && (
           <Row>
             <span>{record.chosenPower !== null ? "Power fitted" : "Power needed"}</span>
-            <span className="ml-auto text-title2 font-bold text-accent">{formatPower(power)}</span>
+            <span className="ml-auto text-title font-bold text-accent">{formatPower(power)}</span>
           </Row>
         )}
       </Group>
@@ -90,7 +96,7 @@ export function EndScreen({
           <span>{saved.length} {saved.length === 1 ? "screening" : "screenings"} saved</span>
           <button
             type="button"
-            className="ml-auto min-h-11 text-accent disabled:text-label-secondary"
+            className="ml-auto min-h-11 text-accent disabled:text-ink-subtle"
             onClick={() => downloadJson(saved, `screenings-${new Date().toISOString().slice(0, 10)}.json`)}
             disabled={saved.length === 0}
           >

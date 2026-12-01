@@ -66,11 +66,11 @@ export function ResultStep({ protocol, record, update, next, end, step, totalSte
       <Group>
         <Row>
           <span>Reason</span>
-          <span className="ml-auto text-label-secondary">Small print is hard to read</span>
+          <span className="ml-auto text-ink-muted">Small print is hard to read</span>
         </Row>
         <Row>
           <span>Starting power</span>
-          <span className="ml-auto text-title2 font-bold text-accent">{formatPower(power)}</span>
+          <span className="ml-auto text-title font-bold text-accent">{formatPower(power)}</span>
         </Row>
       </Group>
       <SayToCustomer text={CUSTOMER_MESSAGE.benefit} />
@@ -81,7 +81,7 @@ export function ResultStep({ protocol, record, update, next, end, step, totalSte
 /** S-73: every provisional outcome says it still needs the server's check. */
 export function PendingCheck() {
   return (
-    <p className="w-fit rounded-full bg-[#fff4e5] px-3 py-1 text-footnote font-semibold text-pending">
+    <p className="w-fit rounded-pill bg-info-tint px-3 py-1 text-caption font-semibold text-info">
       Pending check
     </p>
   );
@@ -91,8 +91,8 @@ export function PendingCheck() {
 export function SayToCustomer({ text }: { text: string }) {
   return (
     <figure className="flex flex-col gap-1.5">
-      <figcaption className="px-4 text-footnote text-label-secondary">Tell the customer</figcaption>
-      <blockquote className="rounded-[var(--radius-card)] bg-card px-4 py-4 text-title2 font-semibold">{text}</blockquote>
+      <figcaption className="px-4 text-caption text-ink-muted">Tell the customer</figcaption>
+      <blockquote className="rounded-card bg-surface px-4 py-4 text-title font-semibold">{text}</blockquote>
     </figure>
   );
 }

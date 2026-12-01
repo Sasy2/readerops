@@ -7,9 +7,9 @@ import type { ReactNode } from "react";
 export function Group({ header, footer, children }: { header?: string; footer?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
-      {header && <h2 className="px-4 text-footnote text-label-secondary">{header}</h2>}
-      <div className="divide-y divide-separator/70 overflow-hidden rounded-[var(--radius-card)] bg-card">{children}</div>
-      {footer && <p className="px-4 text-footnote text-label-secondary">{footer}</p>}
+      {header && <h2 className="px-4 text-caption text-ink-muted">{header}</h2>}
+      <div className="divide-y divide-border overflow-hidden rounded-card bg-surface">{children}</div>
+      {footer && <p className="px-4 text-caption text-ink-muted">{footer}</p>}
     </section>
   );
 }

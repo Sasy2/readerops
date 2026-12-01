@@ -57,7 +57,7 @@ export function DistanceStep({ protocol, calibration, update, addSymbols, next, 
             "The customer points the way the E's arms point. You swipe that way on the white area.",
           ].map((text, i) => (
             <Row key={text}>
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-footnote font-semibold text-white">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-accent text-caption font-semibold text-surface">
                 {i + 1}
               </span>
               {text}

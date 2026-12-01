@@ -23,7 +23,7 @@ export function AnswerPad({
   return (
     <div className="flex flex-col items-center gap-4">
       {hint && (
-        <p className="flex items-center gap-3 text-headline font-semibold text-accent" aria-live="polite">
+        <p className="flex items-center gap-3 text-body font-semibold text-accent" aria-live="polite">
           <svg viewBox="0 0 24 24" className={`swipe-hint size-8 ${ROTATE[hint]}`} aria-hidden>
             <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -34,7 +34,7 @@ export function AnswerPad({
         type="button"
         disabled={disabled}
         onClick={() => onAnswer(null)}
-        className="min-h-[50px] rounded-full bg-accent-tint px-6 text-headline font-semibold text-accent disabled:opacity-40"
+        className="min-h-touch rounded-pill bg-accent-tint px-6 text-body font-semibold text-accent disabled:opacity-40"
       >
         {unseenLabel}
       </button>

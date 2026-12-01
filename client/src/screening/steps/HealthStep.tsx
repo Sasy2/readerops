@@ -48,16 +48,16 @@ export function HealthStep({ protocol, record, update, next, end, step, totalSte
       actions={
         // Equal answers share one style (HIG buttons.md): neither is the "preferred" choice.
         <div className="grid grid-cols-2 gap-3">
-          <Button variant="tinted" className="min-h-16 text-title2" onClick={() => answer(true)}>
+          <Button variant="tinted" className="min-h-16 text-title" onClick={() => answer(true)}>
             Yes
           </Button>
-          <Button variant="tinted" className="min-h-16 text-title2" onClick={() => answer(false)}>
+          <Button variant="tinted" className="min-h-16 text-title" onClick={() => answer(false)}>
             No
           </Button>
         </div>
       }
     >
-      <p className="rounded-[var(--radius-card)] bg-card px-5 py-6 text-large-title font-bold" aria-live="polite">
+      <p className="rounded-card bg-surface px-5 py-6 text-display font-bold" aria-live="polite">
         {question}
       </p>
     </ScreenFrame>

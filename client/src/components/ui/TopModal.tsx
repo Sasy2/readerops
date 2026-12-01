@@ -34,19 +34,19 @@ export function TopModal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center bg-black/30 px-3 pt-[calc(env(safe-area-inset-top)+12px)]" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex flex-col items-center bg-ink/30 px-3 pt-[calc(env(safe-area-inset-top)+12px)]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={messageId}
         onClick={(e) => e.stopPropagation()}
-        className="top-modal flex w-full max-w-lg flex-col gap-3 rounded-[20px] bg-card p-5 text-label shadow-[0_10px_40px_rgb(0_0_0/0.25)]"
+        className="top-modal flex w-full max-w-lg flex-col gap-3 rounded-sheet bg-surface p-5 text-ink shadow-elevated"
       >
-        <h2 id={titleId} className="text-headline font-semibold">
+        <h2 id={titleId} className="text-heading font-semibold">
           {title}
         </h2>
-        <p id={messageId} className="text-subhead text-label-secondary">
+        <p id={messageId} className="text-label text-ink-muted">
           {message}
         </p>
         <Button ref={action} onClick={onClose}>

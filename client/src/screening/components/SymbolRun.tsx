@@ -118,14 +118,14 @@ export function SymbolRun({
     <div className="flex flex-1 flex-col gap-5">
       {/* S-50: progress in symbols only, never the level name or size. */}
       <div
-        className="h-1.5 w-full overflow-hidden rounded-full bg-fill"
+        className="h-1.5 w-full overflow-hidden rounded-pill bg-surface-subtle"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={count}
         aria-valuenow={records.length}
         aria-label="Symbols done"
       >
-        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(records.length / count) * 100}%` }} />
+        <div className="h-full rounded-pill bg-accent transition-[width]" style={{ width: `${(records.length / count) * 100}%` }} />
       </div>
 
       {/* S-14: plain white test area with nothing else inside it, at least as tall as the
@@ -134,7 +134,7 @@ export function SymbolRun({
       <div
         style={{ minHeight: fieldPx }}
         aria-label="Swipe the way the E points"
-        className="flex flex-1 touch-none items-center justify-center bg-white select-none"
+        className="flex flex-1 touch-none items-center justify-center bg-optotype-bg select-none"
         onPointerDown={(e) => (swipeStart.current = { x: e.clientX, y: e.clientY })}
         onPointerUp={(e) => {
           if (!swipeStart.current) return;

@@ -1,4 +1,4 @@
-/** iOS switch (HIG toggles.md), tinted with the app's blue. The whole row is the tap target. */
+/** iOS-style switch (HIG toggles.md) in the clinical accent. The off track uses border-strong (3.92:1) so it stays visible. The whole row is the tap target. */
 export function Toggle({
   label,
   checked,
@@ -20,7 +20,7 @@ export function Toggle({
       />
       <span
         aria-hidden
-        className="relative h-[31px] w-[51px] shrink-0 rounded-full bg-fill transition-colors peer-checked:bg-accent peer-focus-visible:outline-3 peer-focus-visible:outline-accent after:absolute after:top-[2px] after:left-[2px] after:size-[27px] after:rounded-full after:bg-white after:shadow-[0_3px_8px_rgb(0_0_0/0.15),0_1px_1px_rgb(0_0_0/0.16)] after:transition-transform peer-checked:after:translate-x-5"
+        className="relative h-[31px] w-[51px] shrink-0 rounded-pill bg-border-strong transition-colors peer-checked:bg-accent peer-focus-visible:outline-3 peer-focus-visible:outline-focus after:absolute after:top-[2px] after:left-[2px] after:size-[27px] after:rounded-pill after:bg-surface after:shadow-elevated after:transition-transform peer-checked:after:translate-x-5"
       />
     </label>
   );

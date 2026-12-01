@@ -29,12 +29,12 @@ export function AftercareStep({ end, step, totalSteps }: StepProps) {
       <Group footer="The customer will also get these tips by SMS once sales are connected.">
         {CARE.map((item, i) => (
           <Row key={item.title} className="py-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-subhead font-semibold text-white">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-accent text-label font-semibold text-surface">
               {i + 1}
             </span>
             <span className="flex flex-col">
               <span className="font-semibold">{item.title}</span>
-              <span className="text-subhead text-label-secondary">{item.body}</span>
+              <span className="text-label text-ink-muted">{item.body}</span>
             </span>
           </Row>
         ))}
