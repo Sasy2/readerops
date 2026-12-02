@@ -11,6 +11,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Tests\TestCase;
@@ -99,6 +101,64 @@ class SupabaseAuthServiceTest extends TestCase
             Http::assertSent(fn (Request $request): bool => $request->method() === 'DELETE'
                 && $request->url() === self::ADMIN_USERS.'/'.self::USER_ID);
         }
+    }
+
+    public function test_a_phone_login_uses_the_email_built_from_the_phone_and_the_pin(): void
+    {
+        Http::fake([self::ADMIN_USERS => Http::response(['id' => self::USER_ID])]);
+
+        $profile = $this->service->createDistributorPhoneLogin('024 123 4567', '482913', 'Kofi Asante');
+
+        // Exactly what the client signs in with (client/src/lib/phone.ts).
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::ADMIN_USERS
+            && $request['email'] === '233241234567@phone.readerops.invalid'
+            && $request['password'] === '482913'
+            && $request['email_confirm'] === true);
+        $this->assertSame('+233241234567', $profile->phone);
+        $this->assertSame(ProfileRole::Distributor, $profile->role);
+    }
+
+    public function test_a_phone_login_needs_a_ghana_number(): void
+    {
+        Http::fake();
+
+        try {
+            $this->service->createDistributorPhoneLogin('+44 7700 900123', '482913', 'Kofi Asante');
+            $this->fail('A non-Ghana number should be refused.');
+        } catch (InvalidArgumentException) {
+            Http::assertNothingSent();
+        }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function badPins(): array
+    {
+        return ['too short' => ['12345'], 'too long' => ['1234567'], 'letters' => ['12a456'], 'spaces' => ['123 456']];
+    }
+
+    #[DataProvider('badPins')]
+    public function test_a_phone_login_needs_a_six_digit_pin(string $pin): void
+    {
+        Http::fake();
+
+        try {
+            $this->service->createDistributorPhoneLogin('0241234567', $pin, 'Kofi Asante');
+            $this->fail("PIN [$pin] should be refused.");
+        } catch (InvalidArgumentException) {
+            Http::assertNothingSent();
+        }
+    }
+
+    public function test_a_phone_that_already_has_a_login_is_reported_as_taken(): void
+    {
+        Http::fake([self::ADMIN_USERS => Http::response(['code' => 422, 'error_code' => 'email_exists'], 422)]);
+
+        $exception = $this->catchAdminException(fn () => $this->service->createDistributorPhoneLogin('0241234567', '482913', 'Kofi Asante'));
+
+        $this->assertTrue($exception->isEmailTaken());
+        $this->assertDatabaseCount('profiles', 0);
     }
 
     public function test_resetting_a_password(): void
