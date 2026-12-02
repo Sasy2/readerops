@@ -33,7 +33,7 @@ order. ESLint uses `eslint-config-prettier`, so it never reports formatting issu
 src/
   app/                      Routes only (App Router)
     layout.tsx              Root layout: fonts, tokens, service worker
-    page.tsx                /       Home: links to both sides until #84 redirects by role
+    page.tsx                /       Home: role chooser until #84 redirects by role
     not-found.tsx           404 for any unknown URL
     (distributor)/          Route group: not part of the URL
       layout.tsx            Distributor layout (phone first; app shell in #90)
@@ -158,3 +158,44 @@ try {
 - **Sign-in:** the auth module (#81) calls `setAccessTokenProvider` once; every request then
   sends `Authorization: Bearer <token>`.
 - **Server status:** `checkServerHealth()` reads `/api/health`; `<ServerStatus />` shows it.
+
+## Offline (PWA)
+
+The distributor app installs on Android and keeps working without a network (D-36 to D-39).
+
+| Part           | File                               | What it does                                                                                                                                                             |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Manifest       | `src/app/manifest.ts`              | Name, icons, portrait, opens `/test`                                                                                                                                     |
+| Service worker | `public/sw.js`                     | Pre-saves `/test` and `/app`; pages network first, falling back to the saved copy; static files cache first; never touches `/api/`. Only registered in production builds |
+| Offline banner | `src/components/OfflineBanner.tsx` | Amber strip at the top while the app cannot connect                                                                                                                      |
+| Connectivity   | `src/lib/connectivity.ts`          | `online`, `offline` (the phone has no network) or `unreachable` (it has one, but our requests fail)                                                                      |
+
+- **Why not only `navigator.onLine`:** it can be trusted when it says offline, but "online" only
+  means some network link exists. With a used-up data bundle it stays online while nothing
+  loads, so a failed API request also switches the banner on until the next response arrives.
+  There is no background polling, which would spend the distributor's data.
+- **Placing the banner:** pass what that role can still do, and the page's content width, e.g.
+  `<OfflineBanner consequence="You can still do screenings." widthClassName="max-w-reading" />`.
+  It is in the distributor and admin layouts only. Not on the home page (no role yet), and
+  **never on `/test`**: the screening area must stay plain white (S-14).
+- **Changing `sw.js`:** bump `VERSION` so phones drop the old cache.
+- **Testing offline:** `npm run build && npm start` (the service worker is off in `npm run dev`),
+  open `/app` once, then in Chrome DevTools > Application > Service workers tick **Offline** and
+  reload. Lighthouse no longer has a PWA check (removed in 2024); use DevTools > Application >
+  **Manifest** for installability instead.
+
+## Home screens and sample data
+
+Each role lands on a home that shows what needs doing first, then totals:
+
+- **Distributor (`/app`):** the screening first (their core job), then **To do** (stock
+  deliveries to confirm, low lens powers, referred customers to follow up, records not sent
+  yet) and **This month** (screenings, sales, earnings).
+- **Admin (`/admin`):** **Needs attention** (quality flags, low store stock, unconfirmed
+  allocations, overdue credit, open referrals, payouts due) and **This week**. Admins never
+  run screenings.
+
+The numbers come from `src/lib/sampleData.ts` until their endpoints exist; each field has a
+`TODO(#…)` naming the ticket that replaces it, and both screens say "Sample numbers" on screen.
+Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs doing right
+now" otherwise) and `StatTiles` in `src/components/dashboard`.
