@@ -8,6 +8,8 @@ Swagger shows what is built.
 | --- | --- | --- | --- |
 | GET | `/api/health` | none | Server up and database reachable (`200` ok / `503` degraded) |
 | GET | `/api/me` | any signed-in user | Who is signed in: see below |
+| POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
+| DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
 
 ### GET /api/me
 
@@ -34,6 +36,24 @@ The signed-in user, so the client knows which screens to show. Needs
 - The phone number is never returned.
 - `401` without a valid token, `403` for a deactivated account or a user with no profile
   (error shape below).
+
+### POST /api/admin/admins
+
+Invite an admin. Body: `{ "email": "esi@example.test", "full_name": "Esi Owusu" }`.
+Supabase emails them a link to set their password, and they become an active admin.
+
+- `201` with `{ "data": { "id", "full_name", "role": "admin", "status": "active" } }`.
+- Inviting someone who hasn't accepted yet sends the email again (`201`, same `id`).
+- `422` with `details.email` when the email is invalid or already has an account.
+
+### DELETE /api/admin/admins/{id}
+
+Remove an admin: their profile is deactivated and their Supabase login banned, so their
+access ends at once, even with a token that hasn't expired.
+
+- `204` when removed. Removing an admin again is fine.
+- `404` when `{id}` isn't an admin account (distributors are removed elsewhere).
+- `409` (`code: conflict`) when an admin tries to remove themselves.
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.
