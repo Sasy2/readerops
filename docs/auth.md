@@ -4,12 +4,34 @@ How people sign in and how the API knows who they are. Kept deliberately minimal
 
 ## Sign-in
 
-- **Everyone signs in with email + password** through Supabase Auth: admins and
-  distributors alike. Passwords are at least 6 characters.
-- **The client talks to Supabase directly** (`supabase.auth.signInWithPassword`). Laravel
-  never sees a password and has no login or logout endpoint.
+- **Admins sign in with email + password**; **distributors sign in with phone + PIN**
+  (a 6-digit PIN: Supabase passwords are at least 6 characters). Both go through Supabase
+  Auth password sign-in; see "Distributor sign-in" below for how a phone becomes a login.
+- **The client talks to Supabase directly** (`signInWithPassword`, in `client/src/lib/auth.ts`).
+  Laravel never sees a password or PIN and has no login or logout endpoint.
 - **Only admins create accounts.** Public sign-up is turned off in Supabase. An admin
   endpoint in Laravel creates the user through the Supabase Admin API (see below).
+
+## Distributor sign-in: phone + PIN
+
+Supabase can sign in by phone + password only with a paid SMS provider configured, even if
+no SMS is ever sent. So a distributor's Supabase account uses an **internal login email built
+from their phone number**, and their **PIN is the password**:
+
+| Step | Example |
+| --- | --- |
+| Phone as typed | `024 123 4567` (also `+233 24 123 4567`, `233241234567`) |
+| Normalised (E.164) | `+233241234567` |
+| Login email | `233241234567@phone.readerops.invalid` |
+
+- The `.invalid` top-level domain is reserved (RFC 2606) and can never receive mail, and the
+  account is created already confirmed, so **no email is ever sent**.
+- **Client and server must build the login email the same way.** The client does it in
+  `client/src/lib/phone.ts`. When an admin registers a distributor, the server should take the
+  phone number and build this email itself, then call `createDistributorLogin` with it, so
+  admins never type the internal email.
+- A forgotten PIN is reset by an admin (`resetPassword`, #93). There is no self-service
+  recovery: there is no email to send it to.
 
 ## Request flow
 

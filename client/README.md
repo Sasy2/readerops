@@ -201,3 +201,42 @@ The numbers come from `src/lib/sampleData.ts` until their endpoints exist; each 
 `TODO(#…)` naming the ticket that replaces it, and both screens say "Sample numbers" on screen.
 Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
 now" otherwise) and `StatTiles` in `src/components/dashboard`.
+
+## Auth (`src/lib/auth.ts`)
+
+The one auth module the whole app uses. Sign-in goes straight to Supabase Auth (Laravel never
+sees a password); the role comes from `GET /api/me`. Built on `@supabase/auth-js` only, not the
+full `supabase-js`: the client never queries the database, and the auth package is less than
+half the size (X-18). Needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+| Function                        | Use it for                                                                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `signInDistributor(phone, pin)` | Distributor sign-in screen (#83). Accepts Ghana numbers as typed (`024 123 4567`); PIN is 6 digits                           |
+| `signInAdmin(email, password)`  | Admin sign-in screen (#82)                                                                                                   |
+| `getSession()`                  | Is anyone signed in on this device? Works offline. `null` when signed out                                                    |
+| `getUser()`                     | The signed-in person's profile (`id`, `full_name`, `role`, `status`) from `/api/me`. Cached per user. `null` when signed out |
+| `onChange(callback)`            | Re-render when someone signs in or out. Returns the function that stops listening                                            |
+| `signOut()`                     | Sign out on this device (works offline)                                                                                      |
+
+```ts
+import { getUser, signInDistributor, SignInError } from "@/lib/auth";
+
+try {
+  await signInDistributor(phone, pin);
+  const me = await getUser(); // me.role === "distributor" → go to /app (#84)
+} catch (error) {
+  if (error instanceof SignInError) {
+    // error.reason: "invalid_phone" | "wrong_credentials" | "deactivated"
+    //             | "too_many_attempts" | "network_error"
+  }
+}
+```
+
+- **Tokens:** importing `@/lib/auth` connects it to the API client, so every `apiRequest`
+  sends `Authorization: Bearer <access token>`. Supabase refreshes the token by itself.
+- **Session:** kept on the device (`localStorage`, key `readerops-auth`), so a distributor stays
+  signed in through days without a network (D-03, #84).
+- **Phone logins:** a phone becomes the internal login `233241234567@phone.readerops.invalid`
+  (`src/lib/phone.ts`); see `docs/auth.md` > Distributor sign-in.
+- Route guards (#86, #89) should check `getSession()` first (offline-safe), then `getUser()`
+  for the role.
