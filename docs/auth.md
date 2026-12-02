@@ -123,10 +123,19 @@ the Admin API.
 
 | Method | Supabase Admin API | Profile |
 | --- | --- | --- |
+| `createDistributorPhoneLogin($phone, $pin, $fullName)` | Create the user with the **login email built from the phone** (`233241234567@phone.readerops.invalid`, `App\Auth\GhanaPhone`) and the 6-digit PIN as password, already confirmed | Insert an active distributor profile with the phone as `+233XXXXXXXXX`; if that fails, delete the Supabase user again |
 | `createDistributorLogin($email, $password, $fullName, $phone)` | Create the user with email + password, email already confirmed (no email is sent) | Insert an active distributor profile; if that fails, delete the Supabase user again |
 | `resetPassword($userId, $password)` | Update the user's password | — |
 | `inviteAdmin($email, $fullName)` | Invite the user: Supabase emails a link to set a password | Insert an active admin profile (a re-invite keeps the existing one); if that fails, delete the Supabase user again |
 | `disable($userId)` | Ban the user for 100 years (no new sign-ins or refreshes) | First set `status = deactivated`, which blocks the user's current tokens at once |
+
+**Distributors sign in with phone + PIN or with a real email + password**: the admin chooses
+when registering them. For a phone login, the server builds the login email from the phone
+itself, so admins never type it. `App\Auth\GhanaPhone` (server) and
+`client/src/lib/phone.ts` (client) **must build exactly the same email**; `GhanaPhoneTest`
+uses the client's test cases. A phone that already has a login gets `isEmailTaken()`. For
+phone fields, validate with `['required', 'string', new App\Rules\GhanaPhoneNumber]` and a
+PIN with `['required', 'digits:6']`.
 
 Failures throw `App\Auth\SupabaseAdminException`, which carries the HTTP status and
 Supabase's error code but never the response body (it can contain the email):

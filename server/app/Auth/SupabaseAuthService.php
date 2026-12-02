@@ -9,6 +9,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Throwable;
@@ -27,8 +28,10 @@ class SupabaseAuthService
     private const DISABLED_BAN_DURATION = '876000h';
 
     /**
-     * Create a distributor's login and profile. If the profile cannot be saved, the Supabase
-     * user is deleted again, so no login exists without a profile.
+     * Create a distributor login they sign in to with a real email + password, and their
+     * profile. For phone + PIN sign-in use createDistributorPhoneLogin(). Pass a phone already
+     * normalized (GhanaPhone::normalize). If the profile cannot be saved, the Supabase user is
+     * deleted again, so no login exists without a profile.
      *
      * @throws SupabaseAdminException e.g. isEmailTaken(), isWeakPassword()
      */
@@ -55,6 +58,27 @@ class SupabaseAuthService
 
             throw $profileFailed;
         }
+    }
+
+    /**
+     * Create a distributor login they sign in to with phone + PIN, with no SMS provider
+     * (docs/auth.md > Distributor sign-in). The Supabase email is built from the phone
+     * (GhanaPhone::loginEmail), the 6-digit PIN is the password, and the profile keeps the
+     * phone as +233XXXXXXXXX.
+     *
+     * @throws InvalidArgumentException when the phone is not a Ghana number or the PIN is not 6 digits
+     * @throws SupabaseAdminException e.g. isEmailTaken() when this phone already has a login
+     */
+    public function createDistributorPhoneLogin(string $phone, string $pin, string $fullName): Profile
+    {
+        $e164Phone = GhanaPhone::normalize($phone)
+            ?? throw new InvalidArgumentException('The phone number is not a Ghana number.');
+
+        if (preg_match('/^\d{6}$/', $pin) !== 1) {
+            throw new InvalidArgumentException('The PIN must be exactly 6 digits.');
+        }
+
+        return $this->createDistributorLogin(GhanaPhone::loginEmail($e164Phone), $pin, $fullName, $e164Phone);
     }
 
     /**
