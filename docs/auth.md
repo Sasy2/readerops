@@ -75,7 +75,9 @@ takes effect on their next request, not when their token expires.
 | Distributor | `server/routes/api/distributor.php` | `/api/distributor/*` | active distributors (`role:distributor`) |
 
 The files are already wrapped in `auth.supabase` and their role, so a new route there needs
-no auth middleware of its own. A wrong role gets `403`. `ApiRouteProtectionTest` fails CI if
+no auth middleware of its own. Swagger can't see middleware, so give the controller method
+`@throws AuthenticationException` (401) and `@throws AuthorizationException` (403) in its
+PHPDoc so the docs list those responses. See `MeController`. A wrong role gets `403`. `ApiRouteProtectionTest` fails CI if
 an `/api` route has no sign-in check, or an admin or distributor route has no role check.
 
 **Ownership:** a distributor only ever sees their own data (X-01). A model that belongs to a

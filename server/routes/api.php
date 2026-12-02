@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\MeController;
 use Illuminate\Support\Facades\Route;
 
 // Every route here is served under /api and documented in Swagger at /docs/api.
@@ -9,6 +10,9 @@ Route::get('/health', HealthController::class)->name('health');
 
 // docs/auth.md: a verified token and an active profile, then the role for each area.
 Route::middleware('auth.supabase')->group(function (): void {
+    // Any signed-in user, whatever their role.
+    Route::get('/me', MeController::class)->name('me');
+
     Route::prefix('admin')->name('admin.')->middleware('role:admin')
         ->group(base_path('routes/api/admin.php'));
 

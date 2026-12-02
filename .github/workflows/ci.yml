@@ -46,7 +46,16 @@ jobs:
       # Tests run on in-memory SQLite (see phpunit.xml); they never touch Supabase.
       - run: php artisan test
       # A broken or incomplete OpenAPI spec (Swagger at /docs/api) fails the build.
-      - run: php artisan scramble:export --stdout --fail-on-unknown > /dev/null
+      # Scramble reads model columns from the database to type API Resources, and CI has no
+      # Supabase, so it gets a throwaway SQLite file with our migrations run on it.
+      - name: Check the API docs (Swagger) build
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ runner.temp }}/api-docs.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --force --no-interaction
+          php artisan scramble:export --path="$RUNNER_TEMP/api.json" --fail-on-unknown
 
   secrets:
     name: No secrets committed

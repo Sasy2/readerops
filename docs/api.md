@@ -7,6 +7,33 @@ Swagger shows what is built.
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/health` | none | Server up and database reachable (`200` ok / `503` degraded) |
+| GET | `/api/me` | any signed-in user | Who is signed in: see below |
+
+### GET /api/me
+
+The signed-in user, so the client knows which screens to show. Needs
+`Authorization: Bearer <Supabase access token>`.
+
+```json
+{
+  "data": {
+    "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e",
+    "full_name": "Kofi Asante",
+    "role": "distributor",
+    "status": "active",
+    "region": null,
+    "community": null
+  }
+}
+```
+
+- `role` is `admin`, `distributor` or `reviewer`, and `status` is `active` (a `deactivated`
+  account gets `403` instead).
+- `region` and `community` are only present for a distributor. They are `null` until
+  regions exist (#19, #20).
+- The phone number is never returned.
+- `401` without a valid token, `403` for a deactivated account or a user with no profile
+  (error shape below).
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.
@@ -14,7 +41,6 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/me` | any | Who is signed in: id, name, role, status |
 | GET | `/api/protocol/active` | distributor | Current thresholds, ladder, power table |
 | GET | `/api/customers?phone=` | distributor | Find a returning customer |
 | POST | `/api/customers` | distributor | Register, requires recorded consent |
