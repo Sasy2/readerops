@@ -15,12 +15,17 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Verify lint and production build before pushing:
+Format, then verify lint, formatting and production build before pushing (CI runs the same checks):
 
 ```bash
+npm run format
 npm run lint
+npm run format:check
 npm run build
 ```
+
+Prettier owns formatting (double quotes, semicolons) and sorts Tailwind classes in a fixed
+order. ESLint uses `eslint-config-prettier`, so it never reports formatting issues.
 
 ## Design Tokens (`src/app/globals.css`)
 
@@ -28,25 +33,25 @@ All design tokens are defined with Tailwind v4 `@theme` in [`src/app/globals.css
 
 ### Colours
 
-| Token / Utility | Hex | Role | WCAG contrast |
-| --- | --- | --- | --- |
-| `bg-canvas` | `#f6f8fa` | App shell and page backdrop | — |
-| `bg-surface` | `#ffffff` | Cards, panels, and screening test area (`S-14`) | — |
-| `bg-surface-subtle` | `#eef2f6` | Recessed inputs, table headers, subtle fills | — |
-| `bg-surface-hover` | `#e3e9f0` | Hover state for subtle surfaces | — |
-| `text-ink` | `#0f172a` | Primary headings and body copy | `17.85:1` on `surface`, `16.77:1` on `canvas` |
-| `text-ink-muted` | `#475569` | Secondary labels and supporting copy | `7.58:1` on `surface`, `7.12:1` on `canvas` |
-| `text-ink-subtle` | `#526071` | Placeholders, captions, metadata | `6.42:1` on `surface`, `6.03:1` on `canvas` |
-| `bg-accent` / `text-accent` | `#0b636b` | Primary action, active nav, focus ring | `6.97:1` white on `accent` |
-| `bg-accent-hover` | `#09555c` | Primary button hover | — |
-| `bg-accent-pressed` | `#084e54` | Primary button active/pressed | `9.43:1` white on pressed |
-| `bg-accent-tint` | `#e6f3f4` | Tinted selection / active pill background | `6.14:1` `accent` on `accent-tint` |
-| `border-border` | `#d5dde6` | Card dividers and table hairlines | — |
-| `border-border-strong` | `#738296` | Interactive input and control borders | `3.92:1` on `surface` (WCAG 1.4.11) |
-| `text-success` / `bg-success-tint` | `#146c3b` / `#e7f5ed` | `BUY` / verified / synced status | `6.49:1` on `surface`, `5.77:1` on tint |
-| `text-warning` / `bg-warning-tint` | `#9a4300` / `#fff3e6` | `REFER` / low stock / quality flag | `6.61:1` on `surface`, `6.05:1` on tint |
-| `text-danger` / `bg-danger-tint` | `#b91c1c` / `#feecec` | `BLOCKED` / destructive / error state | `6.47:1` on `surface`, `5.68:1` on tint |
-| `text-info` / `bg-info-tint` | `#0b5394` / `#e8f1fa` | Protocol / informational notice | `7.84:1` on `surface`, `6.87:1` on tint |
+| Token / Utility                    | Hex                   | Role                                            | WCAG contrast                                 |
+| ---------------------------------- | --------------------- | ----------------------------------------------- | --------------------------------------------- |
+| `bg-canvas`                        | `#f6f8fa`             | App shell and page backdrop                     | —                                             |
+| `bg-surface`                       | `#ffffff`             | Cards, panels, and screening test area (`S-14`) | —                                             |
+| `bg-surface-subtle`                | `#eef2f6`             | Recessed inputs, table headers, subtle fills    | —                                             |
+| `bg-surface-hover`                 | `#e3e9f0`             | Hover state for subtle surfaces                 | —                                             |
+| `text-ink`                         | `#0f172a`             | Primary headings and body copy                  | `17.85:1` on `surface`, `16.77:1` on `canvas` |
+| `text-ink-muted`                   | `#475569`             | Secondary labels and supporting copy            | `7.58:1` on `surface`, `7.12:1` on `canvas`   |
+| `text-ink-subtle`                  | `#526071`             | Placeholders, captions, metadata                | `6.42:1` on `surface`, `6.03:1` on `canvas`   |
+| `bg-accent` / `text-accent`        | `#0b636b`             | Primary action, active nav, focus ring          | `6.97:1` white on `accent`                    |
+| `bg-accent-hover`                  | `#09555c`             | Primary button hover                            | —                                             |
+| `bg-accent-pressed`                | `#084e54`             | Primary button active/pressed                   | `9.43:1` white on pressed                     |
+| `bg-accent-tint`                   | `#e6f3f4`             | Tinted selection / active pill background       | `6.14:1` `accent` on `accent-tint`            |
+| `border-border`                    | `#d5dde6`             | Card dividers and table hairlines               | —                                             |
+| `border-border-strong`             | `#738296`             | Interactive input and control borders           | `3.92:1` on `surface` (WCAG 1.4.11)           |
+| `text-success` / `bg-success-tint` | `#146c3b` / `#e7f5ed` | `BUY` / verified / synced status                | `6.49:1` on `surface`, `5.77:1` on tint       |
+| `text-warning` / `bg-warning-tint` | `#9a4300` / `#fff3e6` | `REFER` / low stock / quality flag              | `6.61:1` on `surface`, `6.05:1` on tint       |
+| `text-danger` / `bg-danger-tint`   | `#b91c1c` / `#feecec` | `BLOCKED` / destructive / error state           | `6.47:1` on `surface`, `5.68:1` on tint       |
+| `text-info` / `bg-info-tint`       | `#0b5394` / `#e8f1fa` | Protocol / informational notice                 | `7.84:1` on `surface`, `6.87:1` on tint       |
 
 > Do not use status colours (`success`, `warning`, `danger`, `info`) for decorative accents.
 
