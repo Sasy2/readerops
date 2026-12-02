@@ -68,3 +68,25 @@ All design tokens are defined with Tailwind v4 `@theme` in [`src/app/globals.css
 - **Radius:** `rounded-control` (`10px`), `rounded-card` (`14px`), `rounded-sheet` (`20px`), `rounded-pill` (`9999px`).
 - **Shadows:** `shadow-card`, `shadow-elevated`, `shadow-focus`.
 - **Accessibility defaults:** `3px` `:focus-visible` outline (`--color-focus`), `touch-action: manipulation` on interactive controls, `.skip-link` helper, and `prefers-reduced-motion` safeguards.
+
+## UI Components (`src/components/ui`)
+
+Shared building blocks for every screen. See them all, with every state, at
+[`/dev/components`](http://localhost:3000/dev/components) (no real data; not indexed).
+
+| Component                                                  | Use it for                                                   | Notes                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                                   | Every action                                                 | Full width, at least 48px tall. `variant`: `primary` (the one main action per screen), `tinted` (other actions), `inverse` (on an accent background), `danger` (hard-to-undo actions; confirm first). Optional `icon` and `loading`. Defaults to `type="button"`: pass `type="submit"` in forms |
+| `Input`                                                    | Text, phone and number fields                                | Always has a visible `label`; optional `hint` and `error`, linked for screen readers                                                                                                                                                                                                            |
+| `Select`                                                   | Choosing one option                                          | The native `<select>`, so Android shows its own large picker. Pass `<option>` children                                                                                                                                                                                                          |
+| `Card`                                                     | Grouping one item (a customer, a stock line)                 | White panel with border and shadow                                                                                                                                                                                                                                                              |
+| `StepIndicator`                                            | Multi-step flows                                             | "Step 2 of 5" text plus a progress bar                                                                                                                                                                                                                                                          |
+| `ToastProvider`, `useToast`                                | Short confirmations that need no decision ("Customer saved") | Announced to screen readers; disappears after 6 seconds or on tap. Wrap the app (or a layout) in `ToastProvider`                                                                                                                                                                                |
+| `LoadingState`, `EmptyState`, `ErrorState`, `OfflineState` | The four states every screen needs                           | Icon, short title, one sentence, at most one action                                                                                                                                                                                                                                             |
+
+Rules these components follow, from research on older users and users with low literacy:
+
+- **No greyed-out disabled buttons.** They fail contrast and do not say what is missing (NHS and GOV.UK design systems). Let the tap happen and show an `error` instead. Use `loading` to stop a slow save being sent twice.
+- **One `primary` button per screen**, labelled with a short verb ("Save customer", not "OK").
+- **Icons never replace words.** Every icon sits next to a text label.
+- **Native controls first** (`<select>`, `<input type="tel">`): they are faster on low-end phones and work with TalkBack.
