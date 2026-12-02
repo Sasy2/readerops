@@ -93,8 +93,9 @@ ID in the class doc block when there is one (`S-62: …`).
 starts from an empty, freshly migrated database. `phpunit.xml` forces this even if your
 shell exports `DB_*`, and `tests/TestCase.php` stops the run before any migration if the
 connection is anything else, because `RefreshDatabase` drops every table. Don't remove
-either safeguard. Keep migrations portable (no Postgres-only SQL) so they run on SQLite.
-If something truly needs Postgres, open an issue first.
+either safeguard. Keep migrations portable so they run on SQLite. A Postgres-only
+statement must be skipped on SQLite and explained, like
+`database/migrations/*_revoke_supabase_api_access_to_public_schema.php`.
 
 Never call the network or real services in a test. Fake them (`Http::fake()`,
 `Mail::fake()`, `DB::shouldReceive(...)`) as `HealthTest` does for a database outage.
