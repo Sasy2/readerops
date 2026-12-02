@@ -205,4 +205,5 @@ can be asked about any part of this repository.
 
 - [Architecture](docs/architecture.md)
 - [API reference](docs/api.md)
+- [Auth](docs/auth.md): sign-in, tokens, roles and accounts
 - [Test protocol](docs/test-protocol.md) — the clinical specification and its sources

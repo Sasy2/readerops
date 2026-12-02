@@ -8,13 +8,13 @@ Swagger shows what is built.
 | --- | --- | --- | --- |
 | GET | `/api/health` | none | Server up and database reachable (`200` ok / `503` degraded) |
 
-All endpoints return JSON. All state-changing calls require authentication and a
-valid CSRF token. Roles are checked on the server for every request.
+All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
+token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.
+Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`).
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/auth/login` | any | Phone + PIN, or email + password |
-| POST | `/api/auth/logout` | any | End session |
+| GET | `/api/me` | any | Who is signed in: id, name, role, status |
 | GET | `/api/protocol/active` | distributor | Current thresholds, ladder, power table |
 | GET | `/api/customers?phone=` | distributor | Find a returning customer |
 | POST | `/api/customers` | distributor | Register, requires recorded consent |
