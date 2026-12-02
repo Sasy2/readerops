@@ -99,6 +99,20 @@ If something truly needs Postgres, open an issue first.
 Never call the network or real services in a test. Fake them (`Http::fake()`,
 `Mail::fake()`, `DB::shouldReceive(...)`) as `HealthTest` does for a database outage.
 
+## AI agent guidelines (server)
+
+`server/CLAUDE.md` and `server/AGENTS.md` are **generated** by
+[Laravel Boost](https://laravel.com/docs/boost), so don't edit them by hand. To change what
+agents are told about the server:
+
+1. Edit or add a file in `server/.ai/guidelines/`. `readerops.md` holds our project
+   rules. A file with the same path as a Boost guideline (e.g. `php/core.blade.php`)
+   replaces it. These are Blade files, so avoid `@word` and `{{ }}` in plain text.
+2. Regenerate from `server/`: `php artisan boost:install --guidelines --no-interaction`.
+3. Commit the guideline change and the regenerated files together.
+
+The root `AGENTS.md` always wins over these guidelines.
+
 ## Commit messages
 
 Present tense, says what changed:
