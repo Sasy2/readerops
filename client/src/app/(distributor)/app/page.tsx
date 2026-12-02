@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Home · ReaderOps" };
 
 /**
  * /app: the distributor's home. The screening comes first because it is their core job; below
- * it, what needs doing today and how the month is going. Sample data until the endpoints exist.
+ * it, what needs their attention and how the month is going. Sample data until the endpoints exist.
  */
 export default function DistributorHomePage() {
   const summary = sampleDistributorSummary();
@@ -37,9 +37,12 @@ export default function DistributorHomePage() {
         </ButtonLink>
       </section>
 
-      <section aria-labelledby="todo-heading" className="flex flex-col gap-3">
-        <h2 id="todo-heading" className="text-heading font-semibold">
-          To do
+      <section
+        aria-labelledby="attention-heading"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="attention-heading" className="text-heading font-semibold">
+          Needs attention
         </h2>
         <AttentionList
           items={[

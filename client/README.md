@@ -188,14 +188,16 @@ The distributor app installs on Android and keeps working without a network (D-3
 
 Each role lands on a home that shows what needs doing first, then totals:
 
-- **Distributor (`/app`):** the screening first (their core job), then **To do** (stock
+- **Distributor (`/app`):** the screening first (their core job), then **Needs attention** (stock
   deliveries to confirm, low lens powers, referred customers to follow up, records not sent
   yet) and **This month** (screenings, sales, earnings).
 - **Admin (`/admin`):** **Needs attention** (quality flags, low store stock, unconfirmed
-  allocations, overdue credit, open referrals, payouts due) and **This week**. Admins never
+  allocations, overdue credit, open referrals, payouts due), each opening its section, and
+  **This week**. Sections under `/admin/<section>` show a placeholder until their ticket builds
+  them (`adminSections.ts`). Admins never
   run screenings.
 
 The numbers come from `src/lib/sampleData.ts` until their endpoints exist; each field has a
 `TODO(#…)` naming the ticket that replaces it, and both screens say "Sample numbers" on screen.
-Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs doing right
+Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
 now" otherwise) and `StatTiles` in `src/components/dashboard`.

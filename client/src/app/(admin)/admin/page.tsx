@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AttentionList } from "@/components/dashboard/AttentionList";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { SampleDataNote, StatTiles } from "@/components/dashboard/StatTiles";
 import {
   AlertIcon,
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Admin · ReaderOps" };
 
 /**
  * /admin: what needs an admin's attention across the programme, then this week's totals.
- * Detailed charts live in Analytics (#113). Admins manage the programme; they never screen.
+ * Each item opens the section where it is handled; detailed charts live in Analytics (#113). Admins manage the programme; they never screen.
  * Sample data until the endpoints exist.
  */
 export default function AdminHomePage() {
@@ -22,7 +23,14 @@ export default function AdminHomePage() {
 
   return (
     <>
-      <h1 className="text-title font-semibold">Dashboard</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-title font-semibold">Dashboard</h1>
+        <div className="sm:w-56">
+          <ButtonLink href="/admin/distributors" variant="tinted">
+            View all distributors
+          </ButtonLink>
+        </div>
+      </div>
 
       <section
         aria-labelledby="attention-heading"
@@ -42,6 +50,7 @@ export default function AdminHomePage() {
                 other: "quality flags to review",
               },
               tone: "warning",
+              href: "/admin/analytics",
             },
             {
               icon: <AlertIcon className="size-5" />,
@@ -51,6 +60,7 @@ export default function AdminHomePage() {
                 other: "lens powers low in the store",
               },
               tone: "warning",
+              href: "/admin/stock",
             },
             {
               icon: <BoxIcon className="size-5" />,
@@ -59,6 +69,7 @@ export default function AdminHomePage() {
                 one: "allocation not confirmed",
                 other: "allocations not confirmed",
               },
+              href: "/admin/stock",
             },
             {
               icon: <WalletIcon className="size-5" />,
@@ -69,11 +80,13 @@ export default function AdminHomePage() {
               },
               detail: `${formatCedis(summary.overdueCredit.cedis)} overdue`,
               tone: "warning",
+              href: "/admin/credit",
             },
             {
               icon: <PeopleIcon className="size-5" />,
               count: summary.openReferrals,
               label: { one: "open referral", other: "open referrals" },
+              href: "/admin/referrals",
             },
             {
               icon: <WalletIcon className="size-5" />,
@@ -83,6 +96,7 @@ export default function AdminHomePage() {
                 other: "distributors to pay",
               },
               detail: `${formatCedis(summary.payoutsDue.cedis)} due this cycle`,
+              href: "/admin/payouts",
             },
           ]}
         />
