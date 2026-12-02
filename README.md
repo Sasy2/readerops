@@ -34,7 +34,7 @@ See `docs/test-protocol.md`.
 | --- | --- |
 | `client/` | Next.js 16 (TypeScript, App Router, Tailwind): distributor PWA and admin dashboard |
 | `server/` | Laravel 13 (PHP 8.5): API, server-side scoring, integrity flags |
-| Database | Supabase (Postgres 17): local in Docker for development now, Supabase cloud later |
+| Database | Supabase (Postgres 17): local in Docker for development, the shared **ReaderOps** cloud project for the team |
 
 ---
 
@@ -150,18 +150,54 @@ which keeps POSTs as POSTs. If the host ends HTTPS at a proxy or load balancer, 
 `TRUSTED_PROXIES`. Without it, every request looks like HTTP and redirects forever.
 Never set it when there's no proxy, because clients could then fake their IP.
 
-### Moving to Supabase cloud later
+### Database: Supabase cloud
 
-Nothing in the code depends on the database being local, so the switch is configuration:
+The team's shared database is the **ReaderOps** project in the **ReaderOps Org** on
+Supabase (Postgres 17, region eu-west-1, project ref `hbaksbcnmbrcckgahyof`). Ask the
+project owner to invite you to the organisation.
 
-1. Create the cloud project (Postgres 17, same as local).
-2. In `server/.env`, replace the `DB_*` and `SUPABASE_*` values with the commented cloud
-   lines in `.env.example` (Connect > Session pooler, `DB_SSLMODE=require`). Share the
-   password privately, never in an issue, PR or commit.
-3. Run `php artisan migrate` once against cloud: the migrations build the same schema.
-4. Point the client's `NEXT_PUBLIC_SUPABASE_*` at the cloud project's URL and anon key.
+**Day-to-day development stays on local Supabase** (`server/.env`). Cloud settings live in
+a second file, `server/.env.cloud`. Laravel uses it only when a command gets `--env=cloud`,
+so you never switch files back and forth.
 
-Local data is not copied: test data is recreated by migrations and seeders.
+**Connect to cloud (once per machine):**
+
+1. Copy your local settings: `cd server && cp .env .env.cloud`. `.env.cloud` is
+   gitignored, like `.env`.
+2. In `.env.cloud`, replace the database and Supabase lines with the cloud values (the
+   commented cloud block in `.env.example` shows them):
+
+   | Setting | Value | Where to find it |
+   | --- | --- | --- |
+   | `DB_HOST` | e.g. `aws-1-eu-west-1.pooler.supabase.com` | Dashboard > **Connect** > **Session pooler**. Copy it exactly, and don't use "Direct", which needs IPv6 |
+   | `DB_PORT` | `5432` | |
+   | `DB_USERNAME` | `postgres.hbaksbcnmbrcckgahyof` | |
+   | `DB_PASSWORD` | the database password | From the project owner, shared privately |
+   | `DB_SSLMODE` | `require` | |
+   | `SUPABASE_URL` | `https://hbaksbcnmbrcckgahyof.supabase.co` | |
+   | `SUPABASE_SERVICE_ROLE_KEY` | the secret key (`sb_secret_…`) | Project Settings > **API Keys**. Server only |
+
+3. Check the connection: `php artisan db:show --env=cloud`.
+
+**Keep cloud migrated:** after a pull request with a new migration is merged to `main`,
+pull `main` and run:
+
+```bash
+php artisan migrate:status --env=cloud   # what has run, what is pending
+php artisan migrate --env=cloud          # run the pending migrations
+```
+
+Run new migrations on local first. Only run them on cloud from `main`, never from a
+feature branch, so cloud never holds a table that isn't merged. Never edit cloud tables
+in the dashboard: migrations are the only source of the schema.
+
+`Migration table not found` from `migrate:status --env=cloud` means you're connected but
+nothing has run yet. Connection errors look like `password authentication failed` or
+`could not translate host name`.
+
+**Client:** point `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` at the
+cloud project's URL and publishable key (Project Settings > API Keys) to use cloud. Local
+data is not copied to cloud: test data comes from migrations and seeders.
 
 ---
 

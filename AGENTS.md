@@ -10,7 +10,7 @@ Requirements doc; cite requirement IDs (A-, D-, S-, C-, X-) when you implement t
 | --- | --- | --- |
 | `client/` | Next.js 16 (TypeScript, App Router, Tailwind), npm | Distributor PWA + admin dashboard. Next 16 has breaking changes: read `client/AGENTS.md` and the docs in `client/node_modules/next/dist/docs/` before writing Next code |
 | `server/` | Laravel 13, PHP 8.5 | REST API, server-side scoring, integrity flags |
-| Database | Supabase (Postgres 17) | Local Supabase in Docker for development (`server/supabase/`), Supabase cloud later. Schema changes only via Laravel migrations |
+| Database | Supabase (Postgres 17) | Local Supabase in Docker for development (`server/supabase/`); the shared **ReaderOps** cloud project, migrated with `php artisan migrate --env=cloud` from `main` (README > Database: Supabase cloud). Schema changes only via Laravel migrations |
 
 Core rule: **the phone observes, the server decides.** The client sends raw records only;
 every outcome that counts (BUY / REFER / BLOCKED / NO_CORRECTION_NEEDED, commission,

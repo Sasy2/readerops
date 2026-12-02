@@ -97,4 +97,4 @@ a user id inside the record.
 | --- | --- |
 | `server/.env` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 | `client/.env.local` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-| Supabase (`server/supabase/config.toml`, and later the cloud dashboard) | Sign-up off; minimum password length 6 |
+| Supabase (`server/supabase/config.toml` locally; Authentication settings in the cloud dashboard) | Sign-up off; minimum password length 6 |
