@@ -121,3 +121,40 @@ Rules these components follow, from research on older users and users with low l
 - **One `primary` button per screen**, labelled with a short verb ("Save customer", not "OK").
 - **Icons never replace words.** Every icon sits next to a text label.
 - **Native controls first** (`<select>`, `<input type="tel">`): they are faster on low-end phones and work with TalkBack.
+
+## Calling the API (`src/lib/api.ts`)
+
+Every call to the Laravel API goes through `apiRequest`. Never call `fetch` directly.
+
+```ts
+import { apiRequest, ApiError } from "@/lib/api";
+import { useApiErrorToast } from "@/components/useApiErrorToast";
+
+const showApiError = useApiErrorToast();
+try {
+  const customer = await apiRequest<Customer>("/api/customers", {
+    method: "POST",
+    body: { name, phone },
+  });
+} catch (error) {
+  if (error instanceof ApiError && error.code === "validation_failed") {
+    // show error.details next to the fields
+  } else {
+    showApiError(error); // the one consistent error toast
+  }
+}
+```
+
+- **Config:** `NEXT_PUBLIC_API_URL` in `.env.local` (see `.env.example`). It is read in `src/lib/env.ts`.
+- **Errors:** every failure throws `ApiError` with `status`, `code`, `message`, `details`,
+  `requestId` and `retryAfterSeconds`, matching the server's error shape (`docs/api.md`).
+  Branch on `code`, never on `message`. The client adds three codes of its own:
+  `network_error` (no connection), `timeout` and `invalid_response`.
+- **Timeout:** 15 seconds by default (`timeoutMs` to change it). Built with `AbortController`
+  because `AbortSignal.timeout()` is missing on older Chrome for Android (X-17).
+- **Request IDs:** each call sends a new `X-Request-Id`, and the server logs it. Toasts for
+  server faults show the first 8 characters ("Ref 9f1c2a4e") so a problem can be traced.
+- **No automatic retries:** repeating a write is only safe through the offline queue (#107).
+- **Sign-in:** the auth module (#81) calls `setAccessTokenProvider` once; every request then
+  sends `Authorization: Bearer <token>`.
+- **Server status:** `checkServerHealth()` reads `/api/health`; `<ServerStatus />` shows it.

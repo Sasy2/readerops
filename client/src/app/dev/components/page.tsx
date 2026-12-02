@@ -12,7 +12,7 @@ import {
   OfflineState,
 } from "@/components/ui/StateMessage";
 import { StepIndicator } from "@/components/ui/StepIndicator";
-import { LoadingButtonDemo, ToastDemo } from "./Demos";
+import { ApiErrorDemo, LoadingButtonDemo, ToastDemo } from "./Demos";
 
 export const metadata: Metadata = {
   title: "Components · ReaderOps",
@@ -110,6 +110,7 @@ export default function ComponentsPage() {
 
       <Section title="Toast">
         <ToastDemo />
+        <ApiErrorDemo />
       </Section>
 
       <Section title="States">
