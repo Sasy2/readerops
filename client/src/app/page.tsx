@@ -1,3 +1,4 @@
+import { ServerStatus } from "@/components/ServerStatus";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 
 /**
@@ -22,6 +23,7 @@ export default function Home() {
           Admin
         </ButtonLink>
       </div>
+      <ServerStatus />
     </main>
   );
 }

@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { ToastProvider, useToast } from "@/components/ui/Toast";
+import { useToast } from "@/components/ui/Toast";
+import { useApiErrorToast } from "@/components/useApiErrorToast";
+import { apiRequest } from "@/lib/api";
 
 /** A button that shows its loading state for two seconds after a tap. */
 export function LoadingButtonDemo() {
@@ -20,7 +22,8 @@ export function LoadingButtonDemo() {
   );
 }
 
-function ToastButtons() {
+/** Toast buttons. The ToastProvider is in the root layout. */
+export function ToastDemo() {
   const showToast = useToast();
   return (
     <div className="flex flex-col gap-3">
@@ -43,11 +46,25 @@ function ToastButtons() {
   );
 }
 
-/** Toast buttons wrapped in their own provider, so the demo works without a root provider. */
-export function ToastDemo() {
+/** Calls an API route that does not exist, to show the real error toast (#65). */
+export function ApiErrorDemo() {
+  const showApiError = useApiErrorToast();
+  const [loading, setLoading] = useState(false);
+
+  async function callMissingRoute() {
+    setLoading(true);
+    try {
+      await apiRequest("/api/this-route-does-not-exist");
+    } catch (error) {
+      showApiError(error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <ToastProvider>
-      <ToastButtons />
-    </ToastProvider>
+    <Button variant="tinted" loading={loading} onClick={callMissingRoute}>
+      Call a missing API route
+    </Button>
   );
 }

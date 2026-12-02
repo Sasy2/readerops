@@ -10,7 +10,7 @@ import {
 } from "react";
 import { AlertIcon, CheckIcon, InfoIcon } from "./icons";
 
-type Tone = "success" | "info" | "warning";
+type Tone = "success" | "info" | "warning" | "danger";
 
 type Toast = { id: number; message: string; tone: Tone };
 
@@ -22,6 +22,11 @@ const TONES: Record<Tone, { className: string; Icon: typeof CheckIcon }> = {
   info: { className: "border-info bg-info-tint text-info", Icon: InfoIcon },
   warning: {
     className: "border-warning bg-warning-tint text-warning",
+    Icon: AlertIcon,
+  },
+  // Failed requests (#65): use useApiErrorToast rather than calling this tone directly.
+  danger: {
+    className: "border-danger bg-danger-tint text-danger",
     Icon: AlertIcon,
   },
 };

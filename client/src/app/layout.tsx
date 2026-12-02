@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -42,7 +43,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-canvas font-sans text-ink">
-        {children}
+        {/* Every page can show toasts, including the one API error toast (#65). */}
+        <ToastProvider>{children}</ToastProvider>
         <ServiceWorker />
       </body>
     </html>
