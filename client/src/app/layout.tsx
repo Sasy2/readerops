@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas text-ink font-sans">
+      <body className="flex min-h-full flex-col bg-canvas font-sans text-ink">
         {children}
       </body>
     </html>
