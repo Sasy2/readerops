@@ -63,8 +63,31 @@ Roles live in the **`profiles` table** (#10), not in the token:
 | `status` | `active` or `deactivated` |
 
 Because the profile is read on every request, changing a role or deactivating someone
-takes effect on their next request, not when their token expires. Route groups check
-the role (`role:admin`, `role:distributor`), and policies check ownership (#12).
+takes effect on their next request, not when their token expires.
+
+## Where endpoints go, and who can call them
+
+| Area | File | URL | Who |
+| --- | --- | --- | --- |
+| Public | `server/routes/api.php` (top block) | `/api/health` | anyone (listed in `ApiRouteProtectionTest`) |
+| Any signed-in user | `server/routes/api.php` (inside `auth.supabase`) | e.g. `/api/me` | any active profile |
+| Admin | `server/routes/api/admin.php` | `/api/admin/*` | active admins (`role:admin`) |
+| Distributor | `server/routes/api/distributor.php` | `/api/distributor/*` | active distributors (`role:distributor`) |
+
+The files are already wrapped in `auth.supabase` and their role, so a new route there needs
+no auth middleware of its own. A wrong role gets `403`. `ApiRouteProtectionTest` fails CI if
+an `/api` route has no sign-in check, or an admin or distributor route has no role check.
+
+**Ownership:** a distributor only ever sees their own data (X-01). A model that belongs to a
+distributor has a `distributor_id` column, and its policy extends
+`App\Policies\DistributorOwnedPolicy`:
+
+- a distributor may `view` and `update` only records with their own `distributor_id`;
+- an admin may `view` any record, and changes one only through an admin endpoint built for it.
+
+Every distributor endpoint that loads a record calls `Gate::authorize('view', $record)` (or
+`update`). Lists must filter by `distributor_id` in the query, because a policy checks one
+record at a time.
 
 ## Creating and managing accounts
 
