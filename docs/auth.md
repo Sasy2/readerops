@@ -33,12 +33,23 @@ The `auth.supabase` middleware (#11) checks every protected request:
 | Expiry | `exp` is in the future |
 | Audience | `aud` is `authenticated` |
 | Issuer | `iss` is `SUPABASE_URL/auth/v1` |
-| User | `sub` (the Supabase user id) has a `profiles` row |
+| Expiry present | A token without `exp` is refused |
+| User | `sub` (the Supabase user id) has a `profiles` row, otherwise `403` |
 | Status | The profile is `active`, otherwise `403` |
 
-A missing or invalid token gets `401`. Laravel holds **no signing secret**: it only uses
-public keys. Local Supabase (Docker) and Supabase cloud both sign with ES256 and publish
-their keys the same way, so the same code works in both.
+A missing, malformed or invalid token gets `401`. Laravel holds **no signing secret**: it
+only uses public keys. Local Supabase (Docker) and Supabase cloud both sign with ES256 and
+publish their keys the same way, so the same code works in both.
+
+**Public keys:** fetched from Supabase and cached for an hour. A token signed with a key id
+the cache doesn't know (Supabase rotated its keys) triggers one refetch, at most once a
+minute, so made-up key ids can't make Laravel hammer Supabase. A token that is not a JWT,
+or names no key, is refused before any network call. If the keys can't be fetched, the
+API answers `503`.
+
+**Code:** `App\Auth\SupabaseTokenVerifier` (the checks) and
+`App\Http\Middleware\AuthenticateWithSupabase` (`auth.supabase`: token, profile, status).
+On success `$request->user()` is the `Profile`, and the rate limit counts per user (#6).
 
 ## Roles
 

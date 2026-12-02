@@ -84,6 +84,27 @@ php artisan test --filter=HealthTest     # one class (or one test method name)
 - Errors: `tests/Feature/ApiErrorShapeTest.php`. Every failure must have the
   `{ error: { code, … } }` shape (`docs/api.md` > Errors).
 
+### Signed-in requests
+
+Protected routes use the `auth.supabase` middleware (`docs/auth.md`). In a test, sign in
+with a helper from `tests/TestCase.php`. There's no real Supabase, and the request still
+goes through every real check:
+
+```php
+use RefreshDatabase;
+
+$admin = $this->actingAsAdmin();             // creates an active admin profile
+$distributor = $this->actingAsDistributor(); // or an active distributor
+$this->actingAsProfile($profile);            // any profile you built with the factory
+
+$this->getJson('/api/me')->assertOk();
+```
+
+The helpers sign a real ES256 token with a test key and fake Supabase's key endpoint. To
+test a bad token, build one with `supabaseToken([...claims])`, e.g.
+`supabaseToken(['exp' => time() - 1])`. Every outgoing HTTP call in a test must be faked:
+`Http::preventStrayRequests()` is on for all tests.
+
 **Naming:** class `<Thing>Test` (`ScreeningSyncTest`). Method names say the
 behaviour in a sentence:
 `test_a_sale_is_refused_without_a_buy_screening`, not `test_sale_2`. Cite the requirement
