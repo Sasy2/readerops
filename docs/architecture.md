@@ -40,6 +40,9 @@ is the product.
 - Role checked server-side on every request, never inferred from the UI
 - CORS allows only the client at `CLIENT_URL`; production is HTTPS only (HTTP → 308)
 - `/api` is rate limited per user, or per IP when signed out (`API_RATE_LIMIT_PER_MINUTE`)
+- Laravel's tables are not reachable through Supabase's REST/GraphQL API: a migration
+  revokes the `anon` and `authenticated` roles' rights on the `public` schema, including
+  tables created later. The client only ever calls Laravel
 - Account lock after repeated failed logins
 - `screenings`, `screening_trials` and `audit_log` are append only, enforced by
   database grants rather than by remembering not to write an UPDATE
