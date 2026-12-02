@@ -27,6 +27,36 @@ npm run build
 Prettier owns formatting (double quotes, semicolons) and sorts Tailwind classes in a fixed
 order. ESLint uses `eslint-config-prettier`, so it never reports formatting issues.
 
+## Project Structure
+
+```
+src/
+  app/                      Routes only (App Router)
+    layout.tsx              Root layout: fonts, tokens, service worker
+    page.tsx                /       Home: links to both sides until #84 redirects by role
+    not-found.tsx           404 for any unknown URL
+    (distributor)/          Route group: not part of the URL
+      layout.tsx            Distributor layout (phone first; app shell in #90)
+      app/page.tsx          /app    Distributor home
+    (admin)/                Route group: not part of the URL
+      layout.tsx            Admin layout (360 to 1920px; dashboard shell in #87)
+      admin/page.tsx        /admin  Admin dashboard
+    test/page.tsx           /test   Standalone near vision screening (#67)
+    dev/components/         /dev/components  Component demo page (#63)
+  components/               Shared UI; reusable building blocks in components/ui
+  lib/                      Shared logic with no UI (API client, auth, offline queue)
+  screening/                The near vision screening flow and its logic
+```
+
+- **Distributor pages go under `app/(distributor)/app/`** so their URLs start with `/app`, and
+  **admin pages under `app/(admin)/admin/`** so they start with `/admin`. The route guards
+  (#86, #89) protect `/admin/*` and `/app/*`. Two groups must never produce the same URL.
+- The groups let each side have its own layout while sharing one root layout, so moving
+  between them is a client-side navigation, not a full reload.
+- `/test` stays outside both groups: the screening area must be plain white with nothing else
+  on screen (S-14), so it must not inherit a layout with a header or navigation.
+- Use `<Link>` (or `ButtonLink`) for links between pages, never a plain `<a>` to an internal URL.
+
 ## Design Tokens (`src/app/globals.css`)
 
 All design tokens are defined with Tailwind v4 `@theme` in [`src/app/globals.css`](src/app/globals.css) and loaded with `IBM Plex Sans` + `IBM Plex Mono` in [`src/app/layout.tsx`](src/app/layout.tsx). The palette is daylight-first for outdoor phone readability (`360px` to `1920px`, `X-19`) and reserves pure `#ffffff` / `#000000` for the near-vision screening area (`S-14`).
@@ -77,6 +107,7 @@ Shared building blocks for every screen. See them all, with every state, at
 | Component                                                  | Use it for                                                   | Notes                                                                                                                                                                                                                                                                                           |
 | ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`                                                   | Every action                                                 | Full width, at least 48px tall. `variant`: `primary` (the one main action per screen), `tinted` (other actions), `inverse` (on an accent background), `danger` (hard-to-undo actions; confirm first). Optional `icon` and `loading`. Defaults to `type="button"`: pass `type="submit"` in forms |
+| `ButtonLink`                                               | Going to another page ("Go to home")                         | Looks like `Button` (same `variant`s) but is a real link, built on Next.js `<Link>`                                                                                                                                                                                                             |
 | `Input`                                                    | Text, phone and number fields                                | Always has a visible `label`; optional `hint` and `error`, linked for screen readers                                                                                                                                                                                                            |
 | `Select`                                                   | Choosing one option                                          | The native `<select>`, so Android shows its own large picker. Pass `<option>` children                                                                                                                                                                                                          |
 | `Card`                                                     | Grouping one item (a customer, a stock line)                 | White panel with border and shadow                                                                                                                                                                                                                                                              |

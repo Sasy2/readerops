@@ -93,10 +93,6 @@
   --font-mono:
     var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
-
-  /* Aliases retained so starter template classes remain valid until #61 removes them */
-  --color-background: var(--color-canvas);
-  --color-foreground: var(--color-ink);
 }
 
 /* Reusable minimum touch-target helpers (48px standard, 64px screening controls) */
