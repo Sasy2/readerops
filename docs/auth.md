@@ -96,11 +96,27 @@ record at a time.
 Only Laravel talks to the Supabase Admin API, using `SUPABASE_SERVICE_ROLE_KEY` from
 `server/.env`. That key **never** goes to the client (#14).
 
-| Action | Supabase Admin API | Profile |
+`App\Auth\SupabaseAuthService` does this. Admin endpoints call it; nothing else talks to
+the Admin API.
+
+| Method | Supabase Admin API | Profile |
 | --- | --- | --- |
-| Create a login | Create the user with email + password, email already confirmed | Insert the profile; if that fails, delete the Supabase user |
-| Reset a password | Update the user's password | — |
-| Disable | Ban the user (no new sign-ins or refreshes) | Set `status = deactivated` (blocks current tokens at once) |
+| `createDistributorLogin($email, $password, $fullName, $phone)` | Create the user with email + password, email already confirmed (no email is sent) | Insert an active distributor profile; if that fails, delete the Supabase user again |
+| `resetPassword($userId, $password)` | Update the user's password | — |
+| `disable($userId)` | Ban the user for 100 years (no new sign-ins or refreshes) | First set `status = deactivated`, which blocks the user's current tokens at once |
+
+Failures throw `App\Auth\SupabaseAdminException`, which carries the HTTP status and
+Supabase's error code but never the response body (it can contain the email):
+`isEmailTaken()`, `isWeakPassword()`, `isUserNotFound()`. An endpoint turns these into a
+`422` on the right field. If Supabase can't be reached, the API answers `503`.
+
+**Sign-up is off**, so nobody can create their own account:
+
+- **Local:** `[auth] enable_signup = false` in `server/supabase/config.toml`. Leave
+  `[auth.email] enable_signup = true`: in the local CLI that switch turns email sign-in
+  itself on or off.
+- **Cloud:** Dashboard > Authentication > Sign In / Providers > turn off **Allow new users
+  to sign up**. Leave the Email provider on.
 
 ## Offline
 
@@ -122,4 +138,4 @@ a user id inside the record.
 | --- | --- |
 | `server/.env` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 | `client/.env.local` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-| Supabase (`server/supabase/config.toml` locally; Authentication settings in the cloud dashboard) | Sign-up off; minimum password length 6 |
+| Supabase (`server/supabase/config.toml` locally; Authentication settings in the cloud dashboard) | Sign-up off (see above); minimum password length 6 |
