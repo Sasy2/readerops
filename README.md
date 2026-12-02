@@ -34,36 +34,91 @@ See `docs/test-protocol.md`.
 | --- | --- |
 | `client/` | Next.js 16 (TypeScript, App Router, Tailwind): distributor PWA and admin dashboard |
 | `server/` | Laravel 13 (PHP 8.5): API, server-side scoring, integrity flags |
-| Database | Supabase cloud (Postgres). There is no local database |
+| Database | Supabase (Postgres 17): local in Docker for development now, Supabase cloud later |
 
 ---
 
 ## Running it locally
 
-Requirements: Node 24+, PHP 8.5 with `pdo_pgsql`, Composer, and access to the team's
-Supabase project.
+Requirements: Node 24+, PHP 8.5 with `pdo_pgsql` (check with `php -m | grep pdo_pgsql`),
+Composer, Docker (Docker Desktop or OrbStack) and the
+[Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
+(`brew install supabase/tap/supabase`).
 
 ```bash
-git clone https://github.com/<OWNER>/readerops.git
+git clone https://github.com/Sasy2/readerops.git
 cd readerops
 
-# Server (Laravel) → http://localhost:8000
+# 1. Database: local Supabase in Docker (Docker must be running)
 cd server
+supabase start            # first run downloads the images and takes a few minutes
+
+# 2. Server (Laravel) → http://localhost:8000
 composer install
-cp .env.example .env
+cp .env.example .env      # DB_* already point at local Supabase
 php artisan key:generate
-# fill DB_* from Supabase: Project Settings > Database > Connect > Session pooler
+supabase status           # copy the Secret / service_role key into SUPABASE_SERVICE_ROLE_KEY in .env
+php artisan migrate
 php artisan serve
 
-# Client (Next.js) → http://localhost:3000, in a second terminal
+# 3. Client (Next.js) → http://localhost:3000, in a second terminal
 cd client
 npm install
 cp .env.example .env.local
-# fill NEXT_PUBLIC_SUPABASE_* from Supabase: Project Settings > API
+# NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321, NEXT_PUBLIC_SUPABASE_ANON_KEY = the
+# Publishable / anon key from `supabase status`
 npm run dev
 ```
 
+Check it worked: `php artisan migrate:status` lists the migrations as `Ran`.
+
 Never commit `.env` / `.env.local`, and never put the Supabase service role key in `client/`.
+
+### Database: local Supabase
+
+`server/supabase/config.toml` defines the local stack. Laravel migrations define the
+schema; Supabase seeding is off.
+
+| What | Where |
+| --- | --- |
+| Postgres | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| Supabase API (auth, REST) | <http://127.0.0.1:54321> |
+| Studio (browse tables) | <http://127.0.0.1:54323> |
+| Mailpit (local emails) | <http://127.0.0.1:54324> |
+
+These local URLs, passwords and keys are the same on every machine and are not secrets.
+
+Everyday commands, run in `server/`:
+
+```bash
+supabase start                 # start the database (after a reboot or Docker restart)
+supabase stop                  # stop it, keep the data
+supabase status                # show URLs and keys
+php artisan migrate:fresh      # wipe your local tables and rerun every migration
+```
+
+Troubleshooting:
+
+- `Cannot connect to the Docker daemon`: start Docker Desktop / OrbStack, then retry.
+- `toomanyrequests: Rate exceeded` while pulling images: wait, the CLI retries and falls
+  back to another registry by itself. Run `supabase start` again if it gives up.
+- Port already in use (54321–54324): another Supabase project is running; `supabase stop`
+  it, or `docker ps` to find what holds the port.
+- Laravel cannot connect: check `supabase status` shows the database running and that
+  `.env` has `DB_PORT=54322` and `DB_SSLMODE=disable`.
+
+### Moving to Supabase cloud later
+
+Nothing in the code depends on the database being local, so the switch is configuration:
+
+1. Create the cloud project (Postgres 17, same as local).
+2. In `server/.env`, replace the `DB_*` and `SUPABASE_*` values with the commented cloud
+   lines in `.env.example` (Connect > Session pooler, `DB_SSLMODE=require`). Share the
+   password privately, never in an issue, PR or commit.
+3. Run `php artisan migrate` once against cloud: the migrations build the same schema.
+4. Point the client's `NEXT_PUBLIC_SUPABASE_*` at the cloud project's URL and anon key.
+
+Local data is not copied: test data is recreated by migrations and seeders.
 
 ---
 
