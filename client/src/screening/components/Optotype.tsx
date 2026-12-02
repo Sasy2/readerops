@@ -1,4 +1,10 @@
-import { CROWDING_PATH, DRAWING_UNITS, E_PATH, ROTATION, type Direction } from "../optotype";
+import {
+  CROWDING_PATH,
+  DRAWING_UNITS,
+  E_PATH,
+  ROTATION,
+  type Direction,
+} from "../optotype";
 
 /**
  * A tumbling E with its crowding bar, drawn at an exact physical size.
@@ -28,7 +34,11 @@ export function Optotype({
       className="text-optotype-fg"
     >
       <path d={CROWDING_PATH} fillRule="evenodd" fill="currentColor" />
-      <path d={E_PATH} fill="currentColor" transform={`rotate(${ROTATION[direction]} 2.5 2.5)`} />
+      <path
+        d={E_PATH}
+        fill="currentColor"
+        transform={`rotate(${ROTATION[direction]} 2.5 2.5)`}
+      />
     </svg>
   );
 }

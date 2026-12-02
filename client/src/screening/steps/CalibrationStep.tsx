@@ -26,14 +26,25 @@ const MIN_PX = 150;
  * Step 0: match an on-screen outline to a real bank card (S-01 to S-09).
  * A valid stored calibration is reused; S-06 means there is no way past this step without one.
  */
-export function CalibrationStep({ protocol, setCalibration, next, step, totalSteps }: StepProps) {
+export function CalibrationStep({
+  protocol,
+  setCalibration,
+  next,
+  step,
+  totalSteps,
+}: StepProps) {
   // This step only mounts after the customer step, in the browser, so localStorage exists.
   const [stored] = useState<Calibration | null>(loadCalibration);
   const [recalibrating, setRecalibrating] = useState(false);
   // The outline's long side (down the screen), in CSS px. The short side follows from it.
   const [lengthPx, setLengthPx] = useState(GUESS_PX);
-  const [problem, setProblem] = useState<{ title: string; message: string } | null>(null);
-  const dragStart = useRef<{ x: number; y: number; length: number } | null>(null);
+  const [problem, setProblem] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
+  const dragStart = useRef<{ x: number; y: number; length: number } | null>(
+    null,
+  );
 
   const frame = { holder: "distributor" as const, step, totalSteps };
 
@@ -62,7 +73,9 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
         <Group footer="Calibrate again if the screen setting or browser has changed.">
           <Row>
             <span>Screen scale</span>
-            <span className="ml-auto text-ink-muted">{stored.pxPerMm.toFixed(2)} px per mm</span>
+            <span className="ml-auto text-ink-muted">
+              {stored.pxPerMm.toFixed(2)} px per mm
+            </span>
           </Row>
         </Group>
       </ScreenFrame>
@@ -70,7 +83,8 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
   }
 
   // S-02: plus and minus change the outline by 0.1 mm at the current scale.
-  const nudge = (mm: number) => setLengthPx((l) => Math.max(MIN_PX, l + mm * pxPerMmFromCardLength(l)));
+  const nudge = (mm: number) =>
+    setLengthPx((l) => Math.max(MIN_PX, l + mm * pxPerMmFromCardLength(l)));
 
   const pxPerMm = pxPerMmFromCardLength(lengthPx);
   const widthPx = lengthPx * (CARD_SHORT_MM / CARD_LONG_MM);
@@ -81,7 +95,8 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
     if (calibration.pxPerMm < min || calibration.pxPerMm > max) {
       setProblem({
         title: "That isn't a bank card size",
-        message: "Hold the card flat against the glass, push it against the left edge, and match the outline again.",
+        message:
+          "Hold the card flat against the glass, push it against the left edge, and match the outline again.",
       });
       return;
     }
@@ -89,7 +104,8 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
       // S-08: this screen cannot draw the smallest symbols sharply enough.
       setProblem({
         title: "This phone can't be used",
-        message: "Its screen can't show the smallest symbols clearly. Use a different phone for screening.",
+        message:
+          "Its screen can't show the smallest symbols clearly. Use a different phone for screening.",
       });
       return;
     }
@@ -106,10 +122,17 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
       bleed={
         // Full width with no padding: the outline starts at the screen's very left edge, so the
         // card can be pushed against the edge of the glass and only two edges need matching.
-        <div className="relative w-full bg-surface" style={{ height: lengthPx + 64 }}>
+        <div
+          className="relative w-full bg-surface"
+          style={{ height: lengthPx + 64 }}
+        >
           <div
             className="absolute top-2 left-0 box-border border-2 border-accent bg-accent-tint/40"
-            style={{ width: widthPx, height: lengthPx, borderRadius: CARD_CORNER_MM * pxPerMm }}
+            style={{
+              width: widthPx,
+              height: lengthPx,
+              borderRadius: CARD_CORNER_MM * pxPerMm,
+            }}
           />
           <div
             role="slider"
@@ -123,7 +146,11 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
             }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
-              dragStart.current = { x: e.clientX, y: e.clientY, length: lengthPx };
+              dragStart.current = {
+                x: e.clientX,
+                y: e.clientY,
+                length: lengthPx,
+              };
             }}
             onPointerMove={(e) => {
               const start = dragStart.current;
@@ -140,7 +167,10 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
             style={{ left: widthPx + 2, top: 8 + lengthPx + 2 }}
           />
           {/* S-02: fine steps of 0.1 mm, in the free strip to the right of the card. */}
-          <div className="absolute right-2 flex flex-col gap-3" style={{ top: 8 + lengthPx / 2 - 50 }}>
+          <div
+            className="absolute right-2 flex flex-col gap-3"
+            style={{ top: 8 + lengthPx / 2 - 50 }}
+          >
             <button
               type="button"
               aria-label="Make the outline 0.1 millimetre bigger"
@@ -162,7 +192,13 @@ export function CalibrationStep({ protocol, setCalibration, next, step, totalSte
       }
       actions={
         <>
-          {problem && <TopModal title={problem.title} message={problem.message} onClose={() => setProblem(null)} />}
+          {problem && (
+            <TopModal
+              title={problem.title}
+              message={problem.message}
+              onClose={() => setProblem(null)}
+            />
+          )}
           <Button onClick={confirm}>The outline matches my card</Button>
         </>
       }

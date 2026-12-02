@@ -11,7 +11,11 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-control bg-surface-subtle p-0.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-control bg-surface-subtle p-0.5"
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (

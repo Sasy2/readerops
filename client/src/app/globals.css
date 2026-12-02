@@ -184,8 +184,14 @@
 
 /* TopModal drops in from the top, away from the action buttons at the bottom. */
 @keyframes top-modal-in {
-  from { translate: 0 -24px; opacity: 0; }
-  to { translate: 0 0; opacity: 1; }
+  from {
+    translate: 0 -24px;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
 }
 
 .top-modal {
@@ -195,8 +201,15 @@
 /* S-42: in practice, the chevron nudges in the swipe direction. It is rotated per
    direction, so moving it along its own x axis always points the right way. */
 @keyframes swipe-hint {
-  0%, 100% { translate: 0 0; opacity: 1; }
-  50% { translate: 6px 0; opacity: 0.55; }
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  50% {
+    translate: 6px 0;
+    opacity: 0.55;
+  }
 }
 
 .swipe-hint {

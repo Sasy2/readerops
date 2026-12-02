@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DIRECTIONS, randomDirection, strokeDevicePx, strokeMm, symbolHeightMm, testFieldMm } from "./optotype";
+import {
+  DIRECTIONS,
+  randomDirection,
+  strokeDevicePx,
+  strokeMm,
+  symbolHeightMm,
+  testFieldMm,
+} from "./optotype";
 
 describe("symbol geometry (S-53, S-54, S-58)", () => {
   // Expected values from tests/README.md (the project's geometry check).
@@ -26,7 +33,8 @@ describe("symbol geometry (S-53, S-54, S-58)", () => {
 
 describe("orientation (S-62)", () => {
   it("only returns one of the four directions", () => {
-    for (let i = 0; i < 200; i++) expect(DIRECTIONS).toContain(randomDirection());
+    for (let i = 0; i < 200; i++)
+      expect(DIRECTIONS).toContain(randomDirection());
   });
 });
 

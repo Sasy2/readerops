@@ -11,7 +11,8 @@ const STORE = "screenings";
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "id" });
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore(STORE, { keyPath: "id" });
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -40,9 +41,17 @@ export async function listScreenings(): Promise<ScreeningRecord[]> {
 }
 
 /** Start a download of the given records as a JSON file. */
-export function downloadJson(records: ScreeningRecord[], filename: string): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: "application/json" }));
-  const link = Object.assign(document.createElement("a"), { href: url, download: filename });
+export function downloadJson(
+  records: ScreeningRecord[],
+  filename: string,
+): void {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(records, null, 2)], { type: "application/json" }),
+  );
+  const link = Object.assign(document.createElement("a"), {
+    href: url,
+    download: filename,
+  });
   link.click();
   URL.revokeObjectURL(url);
 }

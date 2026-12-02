@@ -1,7 +1,12 @@
 import type { Direction } from "../optotype";
 
 /** One chevron, rotated to point in each direction. */
-const ROTATE: Record<Direction, string> = { right: "", down: "rotate-90", left: "rotate-180", up: "-rotate-90" };
+const ROTATE: Record<Direction, string> = {
+  right: "",
+  down: "rotate-90",
+  left: "rotate-180",
+  up: "-rotate-90",
+};
 
 /**
  * What sits below the test area. Answers are given by swiping on the test area only
@@ -23,9 +28,23 @@ export function AnswerPad({
   return (
     <div className="flex flex-col items-center gap-4">
       {hint && (
-        <p className="flex items-center gap-3 text-body font-semibold text-accent" aria-live="polite">
-          <svg viewBox="0 0 24 24" className={`swipe-hint size-8 ${ROTATE[hint]}`} aria-hidden>
-            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <p
+          className="flex items-center gap-3 text-body font-semibold text-accent"
+          aria-live="polite"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className={`swipe-hint size-8 ${ROTATE[hint]}`}
+            aria-hidden
+          >
+            <path
+              d="M9 5l7 7-7 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           Swipe {hint} on the white area
         </p>
