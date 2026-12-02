@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { AppHeader } from "@/components/AppHeader";
+import { OfflineBanner } from "@/components/OfflineBanner";
 
 /**
  * Placeholder layout for distributor pages under /app (phone first, 360px up).
@@ -11,9 +13,11 @@ export default function DistributorLayout({
 }) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b border-border bg-surface px-gutter py-3">
-        <p className="text-heading font-semibold">ReaderOps</p>
-      </header>
+      <OfflineBanner
+        consequence="You can still do screenings."
+        widthClassName="max-w-reading"
+      />
+      <AppHeader widthClassName="max-w-reading" />
       <main
         id="main"
         className="mx-auto flex w-full max-w-reading flex-1 flex-col gap-section px-gutter py-section"

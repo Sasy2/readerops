@@ -9,10 +9,11 @@
  *
  * Bump VERSION to drop old caches after a breaking change.
  */
-const VERSION = "v1";
+const VERSION = "v2"; // v2: /app added to the app shell (#64)
 const CACHE = `readerops-${VERSION}`;
 const APP_SHELL = [
   "/test",
+  "/app", // distributor home, so it opens offline even before the first visit (#64)
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

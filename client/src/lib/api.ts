@@ -1,3 +1,4 @@
+import { reportNetworkFailure, reportNetworkSuccess } from "./connectivity";
 import { apiBaseUrl } from "./env";
 
 /**
@@ -147,6 +148,8 @@ export async function apiRequest<T>(
       });
     }
     if (signal?.aborted) throw error;
+    // #64: a failed request is the only sign of a used-up data bundle, which navigator.onLine misses.
+    reportNetworkFailure();
     throw new ApiError({
       status: 0,
       code: "network_error",
@@ -158,6 +161,7 @@ export async function apiRequest<T>(
     signal?.removeEventListener("abort", forwardAbort);
   }
 
+  reportNetworkSuccess(); // any response, even an error, proves the connection works
   const data = await readJson(response);
   if (response.ok) return data as T;
   throw toApiError(response, data, requestId);
