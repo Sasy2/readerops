@@ -6,7 +6,11 @@ use App\OpenApi\ApiErrorResponseExtension;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,6 +29,31 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureApiDocs();
+        $this->configureHttps();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * X-12: every URL the app generates is https in production (redirects are done by
+     * the RedirectToHttps middleware).
+     */
+    private function configureHttps(): void
+    {
+        URL::forceHttps($this->app->isProduction());
+    }
+
+    /**
+     * X-12: /api/* allows config('api.rate_limit_per_minute') requests per minute per
+     * signed-in user, or per IP address when signed out.
+     */
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('api', function (Request $request): Limit {
+            $userId = $request->user()?->getAuthIdentifier();
+
+            return Limit::perMinute(config('api.rate_limit_per_minute'))
+                ->by($userId !== null ? 'user:'.$userId : 'ip:'.$request->ip());
+        });
     }
 
     /**

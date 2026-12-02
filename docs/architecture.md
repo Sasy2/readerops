@@ -38,6 +38,8 @@ is the product.
 - CSRF token on every state-changing form
 - `password_hash` / `password_verify`, never a homemade hash
 - Role checked server-side on every request, never inferred from the UI
+- CORS allows only the client at `CLIENT_URL`; production is HTTPS only (HTTP → 308)
+- `/api` is rate limited per user, or per IP when signed out (`API_RATE_LIMIT_PER_MINUTE`)
 - Account lock after repeated failed logins
 - `screenings`, `screening_trials` and `audit_log` are append only, enforced by
   database grants rather than by remembering not to write an UPDATE

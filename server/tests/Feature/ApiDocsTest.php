@@ -12,8 +12,9 @@ class ApiDocsTest extends TestCase
     {
         $this->app->detectEnvironment(fn () => 'production');
 
-        $this->get('/docs/api')->assertForbidden();
-        $this->get('/docs/api.json')->assertForbidden();
+        // https: production redirects plain http before the docs gate is reached.
+        $this->get('https://localhost/docs/api')->assertForbidden();
+        $this->get('https://localhost/docs/api.json')->assertForbidden();
     }
 
     public function test_spec_lists_the_health_endpoint_and_the_bearer_scheme(): void
