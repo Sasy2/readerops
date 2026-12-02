@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -34,67 +35,56 @@ class ApiErrorShapeTest extends TestCase
 
     public function test_401_when_not_signed_in(): void
     {
-        $this->getJson('/api/test-errors/unauthenticated')
-            ->assertStatus(401)
-            ->assertExactJson($this->error('unauthenticated', 'Sign in to continue.'));
+        $this->assertApiError($this->getJson('/api/test-errors/unauthenticated'), 401, 'unauthenticated', 'Sign in to continue.');
     }
 
     public function test_403_hides_the_policy_message(): void
     {
-        $this->getJson('/api/test-errors/forbidden')
-            ->assertStatus(403)
-            ->assertExactJson($this->error('forbidden', 'You are not allowed to do this.'));
+        $this->assertApiError($this->getJson('/api/test-errors/forbidden'), 403, 'forbidden', 'You are not allowed to do this.');
     }
 
     public function test_404_for_an_unknown_route(): void
     {
-        $this->getJson('/api/does-not-exist')
-            ->assertStatus(404)
-            ->assertExactJson($this->error('not_found', 'Not found.'));
+        $this->assertApiError($this->getJson('/api/does-not-exist'), 404, 'not_found', 'Not found.');
     }
 
     public function test_404_for_a_missing_model_does_not_leak_the_model_name(): void
     {
-        $this->getJson('/api/test-errors/missing-model')
-            ->assertStatus(404)
-            ->assertExactJson($this->error('not_found', 'Not found.'));
+        $this->assertApiError($this->getJson('/api/test-errors/missing-model'), 404, 'not_found', 'Not found.');
     }
 
     public function test_405_for_a_wrong_method_keeps_the_allow_header(): void
     {
-        $this->postJson('/api/health')
-            ->assertStatus(405)
-            ->assertHeader('Allow')
-            ->assertExactJson($this->error('method_not_allowed', 'This method is not allowed here.'));
+        $response = $this->postJson('/api/health')->assertHeader('Allow');
+
+        $this->assertApiError($response, 405, 'method_not_allowed', 'This method is not allowed here.');
     }
 
     public function test_422_puts_field_errors_in_details(): void
     {
-        $this->postJson('/api/test-errors/validation', [])
-            ->assertStatus(422)
-            ->assertExactJson($this->error('validation_failed', 'Some fields are not valid.', [
-                'phone' => ['The phone field is required.'],
-            ]));
+        $this->assertApiError(
+            $this->postJson('/api/test-errors/validation', []),
+            422, 'validation_failed', 'Some fields are not valid.',
+            ['phone' => ['The phone field is required.']],
+        );
     }
 
     public function test_429_after_the_rate_limit_keeps_retry_after(): void
     {
         $this->getJson('/api/test-errors/throttled')->assertOk();
 
-        $this->getJson('/api/test-errors/throttled')
-            ->assertStatus(429)
-            ->assertHeader('Retry-After')
-            ->assertExactJson($this->error('too_many_requests', 'Too many requests. Try again later.'));
+        $response = $this->getJson('/api/test-errors/throttled')->assertHeader('Retry-After');
+
+        $this->assertApiError($response, 429, 'too_many_requests', 'Too many requests. Try again later.');
     }
 
     public function test_500_hides_sql_and_traces_when_debug_is_off(): void
     {
         config(['app.debug' => false]);
 
-        $response = $this->getJson('/api/test-errors/crash')
-            ->assertStatus(500)
-            ->assertExactJson($this->error('server_error', 'Something went wrong on the server.'));
+        $response = $this->getJson('/api/test-errors/crash');
 
+        $this->assertApiError($response, 500, 'server_error', 'Something went wrong on the server.');
         $this->assertStringNotContainsString('SQLSTATE', $response->getContent());
         $this->assertStringNotContainsString('trace', $response->getContent());
     }
@@ -112,9 +102,9 @@ class ApiErrorShapeTest extends TestCase
 
     public function test_request_id_is_echoed_from_the_request_header(): void
     {
-        $this->getJson('/api/does-not-exist', ['X-Request-Id' => 'req-123'])
+        $this->getJson('/api/does-not-exist', ['X-Request-Id' => 'req-12345'])
             ->assertStatus(404)
-            ->assertJsonPath('error.request_id', 'req-123');
+            ->assertJsonPath('error.request_id', 'req-12345');
     }
 
     public function test_a_ready_made_response_is_passed_through_untouched(): void
@@ -125,18 +115,20 @@ class ApiErrorShapeTest extends TestCase
     }
 
     /**
-     * The expected error body.
+     * Assert the exact API error body; its request_id must match the X-Request-Id header.
      *
      * @param  array<string, mixed>|null  $details
-     * @return array<string, mixed>
      */
-    private function error(string $code, string $message, ?array $details = null): array
+    private function assertApiError(TestResponse $response, int $status, string $code, string $message, ?array $details = null): void
     {
-        return ['error' => [
+        $requestId = $response->headers->get('X-Request-Id');
+        $this->assertNotEmpty($requestId);
+
+        $response->assertStatus($status)->assertExactJson(['error' => [
             'code' => $code,
             'message' => $message,
             'details' => $details,
-            'request_id' => null,
-        ]];
+            'request_id' => $requestId,
+        ]]);
     }
 }
