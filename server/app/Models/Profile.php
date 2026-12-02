@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\ProfileRole;
 use App\Enums\ProfileStatus;
 use Database\Factories\ProfileFactory;
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,8 +20,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $phone
  * @property ProfileStatus $status
  */
-class Profile extends Model
+class Profile extends Model implements AuthenticatableContract
 {
+    // The signed-in user for a request ($request->user()), set by `auth.supabase`. Supabase
+    // holds the password; the password methods of this trait are never used.
+    use Authenticatable;
+
     /** @use HasFactory<ProfileFactory> */
     use HasFactory;
 

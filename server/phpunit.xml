@@ -31,6 +31,8 @@
         <server name="DB_CONNECTION" value="sqlite" force="true"/>
         <server name="DB_DATABASE" value=":memory:" force="true"/>
         <server name="DB_URL" value="" force="true"/>
+        <!-- Fake Supabase for auth tests; its JWKS endpoint is faked with Http::fake -->
+        <env name="SUPABASE_URL" value="http://supabase.test" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

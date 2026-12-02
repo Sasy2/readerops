@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiErrorRenderer;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\AuthenticateWithSupabase;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\RedirectToHttps;
 use App\Logging\ExceptionSummary;
@@ -27,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [ForceJsonResponse::class]);
         // X-12: the `api` rate limiter is defined in AppServiceProvider.
         $middleware->throttleApi();
+        // docs/auth.md: verifies the Supabase access token and loads the profile.
+        $middleware->alias(['auth.supabase' => AuthenticateWithSupabase::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // X-14: one redacted line per unhandled exception instead of Laravel's default

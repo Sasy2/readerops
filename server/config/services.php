@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // docs/auth.md: Laravel verifies Supabase access tokens with the project's public keys.
+    'supabase' => [
+        'url' => rtrim((string) env('SUPABASE_URL'), '/'),
+        // Server only: never send it to the client (#14).
+        'service_role_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
