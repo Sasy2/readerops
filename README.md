@@ -134,6 +134,9 @@ check `/docs/api` before approving:
   bearer token.
 - CI runs `php artisan scramble:export --fail-on-unknown`, so an endpoint whose types
   Scramble cannot work out fails the build.
+- Scramble reads model columns **from the database** to type API Resources, so generating
+  the docs needs a reachable, migrated database: your local Supabase, or in CI a throwaway
+  SQLite file the workflow migrates first.
 
 ### Who can call the API (CORS, HTTPS, rate limit)
 
