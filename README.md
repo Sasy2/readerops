@@ -135,6 +135,21 @@ check `/docs/api` before approving:
 - CI runs `php artisan scramble:export --fail-on-unknown`, so an endpoint whose types
   Scramble cannot work out fails the build.
 
+### Who can call the API (CORS, HTTPS, rate limit)
+
+Set in `server/.env`:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `CLIENT_URL` | `http://localhost:3000` | The only browser origin allowed to call `/api` (comma-separate for more, e.g. a staging client) |
+| `API_RATE_LIMIT_PER_MINUTE` | `60` | Requests per minute per signed-in user, or per IP when signed out. Over it: `429` with `Retry-After` |
+| `TRUSTED_PROXIES` | empty | Production only: the IPs of the proxy in front of the API, or `*` |
+
+In production (`APP_ENV=production`), plain HTTP is redirected to HTTPS with a `308`,
+which keeps POSTs as POSTs. If the host ends HTTPS at a proxy or load balancer, set
+`TRUSTED_PROXIES`. Without it, every request looks like HTTP and redirects forever.
+Never set it when there's no proxy, because clients could then fake their IP.
+
 ### Moving to Supabase cloud later
 
 Nothing in the code depends on the database being local, so the switch is configuration:

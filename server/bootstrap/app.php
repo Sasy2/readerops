@@ -3,6 +3,7 @@
 use App\Exceptions\ApiErrorRenderer;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\RedirectToHttps;
 use App\Logging\ExceptionSummary;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,7 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // First, so the request id is in the log context before anything can fail (X-07).
         $middleware->prepend(AssignRequestId::class);
+        // After TrustProxies (built in), so a request that reached the proxy over HTTPS counts as secure.
+        $middleware->append(RedirectToHttps::class);
         $middleware->api(prepend: [ForceJsonResponse::class]);
+        // X-12: the `api` rate limiter is defined in AppServiceProvider.
+        $middleware->throttleApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // X-14: one redacted line per unhandled exception instead of Laravel's default
