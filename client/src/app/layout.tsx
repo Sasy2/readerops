@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import "./globals.css";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -20,9 +21,20 @@ export const metadata: Metadata = {
   title: "ReaderOps",
   description:
     "Near vision screening and distribution management for ready-made reading glasses.",
+  // iPhone "Add to Home Screen": open as an app, with our icon and name (D-02).
+  appleWebApp: { capable: true, title: "ReaderOps", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png", icon: "/icons/icon.svg" },
 };
 
-/** Root application layout wiring clinical typography tokens and base surface styles. */
+export const viewport: Viewport = {
+  themeColor: "#f6f8fa", // --color-canvas
+  width: "device-width",
+  initialScale: 1,
+  // Draw under the notch and home bar; screens pad with the safe-area insets.
+  viewportFit: "cover",
+};
+
+/** Root application layout wiring clinical typography tokens, base surface styles and the offline service worker. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -31,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-canvas font-sans text-ink">
         {children}
+        <ServiceWorker />
       </body>
     </html>
   );
