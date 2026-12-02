@@ -54,6 +54,51 @@ five minutes; a key sitting in git history for a week is a different problem.
   never a result, never a boolean the server could have computed itself.
 - `screenings` and `screening_trials` are append-only. No UPDATE, no DELETE.
 
+## How we test (server)
+
+Every endpoint gets a feature test and every scoring rule gets a unit test (AGENTS.md).
+CI runs the whole suite on every pull request, and a red build is not merged.
+
+**Run them** from `server/`:
+
+```bash
+php artisan test                         # everything
+php artisan test --filter=HealthTest     # one class (or one test method name)
+```
+
+### Where tests go
+
+| Kind | Folder | Base class | Use it for |
+| --- | --- | --- | --- |
+| Feature | `tests/Feature/` | `Tests\TestCase` | Anything through HTTP or the database: endpoints, middleware, policies |
+| Unit | `tests/Unit/` | `PHPUnit\Framework\TestCase` | Pure logic with no Laravel app: scoring rules, the ladder, helpers |
+
+### Examples to copy
+
+- Endpoint: `tests/Feature/HealthTest.php`. Call it with `getJson` / `postJson`,
+  assert the status and the exact JSON.
+- Database: `tests/Feature/TestDatabaseTest.php`. `use RefreshDatabase;`, build data
+  with factories, assert with `assertDatabaseHas` / `assertDatabaseCount`.
+- Pure logic: `tests/Unit/RedactorTest.php`. Plain PHPUnit, with a `#[DataProvider]`
+  for many cases.
+- Errors: `tests/Feature/ApiErrorShapeTest.php`. Every failure must have the
+  `{ error: { code, … } }` shape (`docs/api.md` > Errors).
+
+**Naming:** class `<Thing>Test` (`ScreeningSyncTest`). Method names say the
+behaviour in a sentence:
+`test_a_sale_is_refused_without_a_buy_screening`, not `test_sale_2`. Cite the requirement
+ID in the class doc block when there is one (`S-62: …`).
+
+**The database:** tests always run on **in-memory SQLite**, never Supabase. Each test
+starts from an empty, freshly migrated database. `phpunit.xml` forces this even if your
+shell exports `DB_*`, and `tests/TestCase.php` stops the run before any migration if the
+connection is anything else, because `RefreshDatabase` drops every table. Don't remove
+either safeguard. Keep migrations portable (no Postgres-only SQL) so they run on SQLite.
+If something truly needs Postgres, open an issue first.
+
+Never call the network or real services in a test. Fake them (`Http::fake()`,
+`Mail::fake()`, `DB::shouldReceive(...)`) as `HealthTest` does for a database outage.
+
 ## Commit messages
 
 Present tense, says what changed:
