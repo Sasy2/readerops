@@ -30,7 +30,8 @@ See `AGENTS.md` for the full coding rules (also followed by AI agents).
 
 Laravel migrations in `server/database/migrations` are the only place the database is
 defined. For now each of us develops against local Supabase in Docker (see README >
-Database: local Supabase); a shared Supabase cloud project comes later. If you change a
+Database: local Supabase); the shared cloud project is updated from `main` only (README >
+Database: Supabase cloud). If you change a
 table, add a migration in the same PR. Never change tables by hand in Supabase Studio or
 the dashboard — on
 the Friday before the demo we will rebuild from migrations, and anything not in them
