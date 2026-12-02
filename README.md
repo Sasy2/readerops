@@ -106,6 +106,34 @@ Troubleshooting:
   it, or `docker ps` to find what holds the port.
 - Laravel cannot connect: check `supabase status` shows the database running and that
   `.env` has `DB_PORT=54322` and `DB_SSLMODE=disable`.
+- `curl localhost:8000` hangs but `curl 127.0.0.1:8000` works: another app holds port
+  8000 on IPv6 (`lsof -nP -iTCP:8000 -sTCP:LISTEN` shows which). Use `127.0.0.1`, close
+  that app, or run `php artisan serve --port=8001`.
+
+### API docs (Swagger)
+
+With `php artisan serve` running:
+
+- Swagger UI: <http://127.0.0.1:8000/docs/api> (try requests from the browser; click
+  "Authorize" and paste a Supabase access token for protected endpoints)
+- OpenAPI spec: <http://127.0.0.1:8000/docs/api.json>
+- Health check: `curl http://127.0.0.1:8000/api/health` → `{"status":"ok","database":"ok"}`
+  (503 with `"database":"error"` when the database is unreachable)
+
+The docs are open in `local` and `staging` and closed in production.
+
+The docs are generated from the code by [Scramble](https://scramble.dedoc.co), so there
+are no hand-written annotations. Every endpoint must show up correctly, and reviewers
+check `/docs/api` before approving:
+
+- Routes go in `server/routes/api.php` (served under `/api`). Every `/api` response is JSON.
+- Validate input with a **Form Request**: its rules become the request body and the 422 response.
+- Return data through an **API Resource**: it becomes the response schema.
+- Give each controller method a **PHPDoc summary** (first line = title, then a
+  description). Mark public endpoints `@unauthenticated`; everything else requires a
+  bearer token.
+- CI runs `php artisan scramble:export --fail-on-unknown`, so an endpoint whose types
+  Scramble cannot work out fails the build.
 
 ### Moving to Supabase cloud later
 

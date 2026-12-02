@@ -1,5 +1,13 @@
 # API reference
 
+The live, always-current reference is the Swagger UI generated from the code: run the
+server and open `/docs/api` (see README > API docs). The table below is the plan;
+Swagger shows what is built.
+
+| Method | Path | Role | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/health` | none | Server up and database reachable (`200` ok / `503` degraded) |
+
 All endpoints return JSON. All state-changing calls require authentication and a
 valid CSRF token. Roles are checked on the server for every request.
 

@@ -45,6 +45,8 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       # Tests run on in-memory SQLite (see phpunit.xml); they never touch Supabase.
       - run: php artisan test
+      # A broken or incomplete OpenAPI spec (Swagger at /docs/api) fails the build.
+      - run: php artisan scramble:export --stdout --fail-on-unknown > /dev/null
 
   secrets:
     name: No secrets committed
