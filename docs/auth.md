@@ -103,12 +103,18 @@ the Admin API.
 | --- | --- | --- |
 | `createDistributorLogin($email, $password, $fullName, $phone)` | Create the user with email + password, email already confirmed (no email is sent) | Insert an active distributor profile; if that fails, delete the Supabase user again |
 | `resetPassword($userId, $password)` | Update the user's password | — |
+| `inviteAdmin($email, $fullName)` | Invite the user: Supabase emails a link to set a password | Insert an active admin profile (a re-invite keeps the existing one); if that fails, delete the Supabase user again |
 | `disable($userId)` | Ban the user for 100 years (no new sign-ins or refreshes) | First set `status = deactivated`, which blocks the user's current tokens at once |
 
 Failures throw `App\Auth\SupabaseAdminException`, which carries the HTTP status and
 Supabase's error code but never the response body (it can contain the email):
 `isEmailTaken()`, `isWeakPassword()`, `isUserNotFound()`. An endpoint turns these into a
 `422` on the right field. If Supabase can't be reached, the API answers `503`.
+
+**Invited admins** get an email whose link opens the client at `site_url`
+(`http://127.0.0.1:3000` locally; the cloud dashboard's URL configuration later). The client
+needs a page there that lets them set their password (`supabase.auth.updateUser`). That's
+UI work. Locally, the emails land in Mailpit at <http://127.0.0.1:54324>.
 
 **Sign-up is off**, so nobody can create their own account:
 

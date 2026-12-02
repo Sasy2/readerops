@@ -58,6 +58,39 @@ class SupabaseAuthService
     }
 
     /**
+     * Invite an admin by email (A-52): Supabase emails them a link to set their password,
+     * and they get an active admin profile. Inviting someone who has not accepted yet sends
+     * the email again and keeps their profile.
+     *
+     * @throws SupabaseAdminException e.g. isEmailTaken() when the email already has an account
+     */
+    public function inviteAdmin(string $email, string $fullName): Profile
+    {
+        $user = $this->send(fn (PendingRequest $supabase): Response => $supabase->post('invite', [
+            'email' => $email,
+        ]));
+        $userId = (string) $user->json('id');
+
+        $existing = Profile::find($userId);
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        try {
+            return Profile::create([
+                'id' => $userId,
+                'role' => ProfileRole::Admin,
+                'full_name' => $fullName,
+                'status' => ProfileStatus::Active,
+            ]);
+        } catch (Throwable $profileFailed) {
+            $this->deleteUserQuietly($userId);
+
+            throw $profileFailed;
+        }
+    }
+
+    /**
      * Set a new password for a login (A-06). Signed-in sessions are not ended by this.
      *
      * @throws SupabaseAdminException e.g. isUserNotFound(), isWeakPassword()
