@@ -15,12 +15,17 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Verify lint and production build before pushing:
+Format, then verify lint, formatting and production build before pushing (CI runs the same checks):
 
 ```bash
+npm run format
 npm run lint
+npm run format:check
 npm run build
 ```
+
+Prettier owns formatting (double quotes, semicolons) and sorts Tailwind classes in a fixed
+order. ESLint uses `eslint-config-prettier`, so it never reports formatting issues.
 
 ## Design Tokens (`src/app/globals.css`)
 
@@ -28,25 +33,25 @@ All design tokens are defined with Tailwind v4 `@theme` in [`src/app/globals.css
 
 ### Colours
 
-| Token / Utility | Hex | Role | WCAG contrast |
-| --- | --- | --- | --- |
-| `bg-canvas` | `#f6f8fa` | App shell and page backdrop | — |
-| `bg-surface` | `#ffffff` | Cards, panels, and screening test area (`S-14`) | — |
-| `bg-surface-subtle` | `#eef2f6` | Recessed inputs, table headers, subtle fills | — |
-| `bg-surface-hover` | `#e3e9f0` | Hover state for subtle surfaces | — |
-| `text-ink` | `#0f172a` | Primary headings and body copy | `17.85:1` on `surface`, `16.77:1` on `canvas` |
-| `text-ink-muted` | `#475569` | Secondary labels and supporting copy | `7.58:1` on `surface`, `7.12:1` on `canvas` |
-| `text-ink-subtle` | `#526071` | Placeholders, captions, metadata | `6.42:1` on `surface`, `6.03:1` on `canvas` |
-| `bg-accent` / `text-accent` | `#0b636b` | Primary action, active nav, focus ring | `6.97:1` white on `accent` |
-| `bg-accent-hover` | `#09555c` | Primary button hover | — |
-| `bg-accent-pressed` | `#084e54` | Primary button active/pressed | `9.43:1` white on pressed |
-| `bg-accent-tint` | `#e6f3f4` | Tinted selection / active pill background | `6.14:1` `accent` on `accent-tint` |
-| `border-border` | `#d5dde6` | Card dividers and table hairlines | — |
-| `border-border-strong` | `#738296` | Interactive input and control borders | `3.92:1` on `surface` (WCAG 1.4.11) |
-| `text-success` / `bg-success-tint` | `#146c3b` / `#e7f5ed` | `BUY` / verified / synced status | `6.49:1` on `surface`, `5.77:1` on tint |
-| `text-warning` / `bg-warning-tint` | `#9a4300` / `#fff3e6` | `REFER` / low stock / quality flag | `6.61:1` on `surface`, `6.05:1` on tint |
-| `text-danger` / `bg-danger-tint` | `#b91c1c` / `#feecec` | `BLOCKED` / destructive / error state | `6.47:1` on `surface`, `5.68:1` on tint |
-| `text-info` / `bg-info-tint` | `#0b5394` / `#e8f1fa` | Protocol / informational notice | `7.84:1` on `surface`, `6.87:1` on tint |
+| Token / Utility                    | Hex                   | Role                                            | WCAG contrast                                 |
+| ---------------------------------- | --------------------- | ----------------------------------------------- | --------------------------------------------- |
+| `bg-canvas`                        | `#f6f8fa`             | App shell and page backdrop                     | —                                             |
+| `bg-surface`                       | `#ffffff`             | Cards, panels, and screening test area (`S-14`) | —                                             |
+| `bg-surface-subtle`                | `#eef2f6`             | Recessed inputs, table headers, subtle fills    | —                                             |
+| `bg-surface-hover`                 | `#e3e9f0`             | Hover state for subtle surfaces                 | —                                             |
+| `text-ink`                         | `#0f172a`             | Primary headings and body copy                  | `17.85:1` on `surface`, `16.77:1` on `canvas` |
+| `text-ink-muted`                   | `#475569`             | Secondary labels and supporting copy            | `7.58:1` on `surface`, `7.12:1` on `canvas`   |
+| `text-ink-subtle`                  | `#526071`             | Placeholders, captions, metadata                | `6.42:1` on `surface`, `6.03:1` on `canvas`   |
+| `bg-accent` / `text-accent`        | `#0b636b`             | Primary action, active nav, focus ring          | `6.97:1` white on `accent`                    |
+| `bg-accent-hover`                  | `#09555c`             | Primary button hover                            | —                                             |
+| `bg-accent-pressed`                | `#084e54`             | Primary button active/pressed                   | `9.43:1` white on pressed                     |
+| `bg-accent-tint`                   | `#e6f3f4`             | Tinted selection / active pill background       | `6.14:1` `accent` on `accent-tint`            |
+| `border-border`                    | `#d5dde6`             | Card dividers and table hairlines               | —                                             |
+| `border-border-strong`             | `#738296`             | Interactive input and control borders           | `3.92:1` on `surface` (WCAG 1.4.11)           |
+| `text-success` / `bg-success-tint` | `#146c3b` / `#e7f5ed` | `BUY` / verified / synced status                | `6.49:1` on `surface`, `5.77:1` on tint       |
+| `text-warning` / `bg-warning-tint` | `#9a4300` / `#fff3e6` | `REFER` / low stock / quality flag              | `6.61:1` on `surface`, `6.05:1` on tint       |
+| `text-danger` / `bg-danger-tint`   | `#b91c1c` / `#feecec` | `BLOCKED` / destructive / error state           | `6.47:1` on `surface`, `5.68:1` on tint       |
+| `text-info` / `bg-info-tint`       | `#0b5394` / `#e8f1fa` | Protocol / informational notice                 | `7.84:1` on `surface`, `6.87:1` on tint       |
 
 > Do not use status colours (`success`, `warning`, `danger`, `info`) for decorative accents.
 
@@ -63,3 +68,25 @@ All design tokens are defined with Tailwind v4 `@theme` in [`src/app/globals.css
 - **Radius:** `rounded-control` (`10px`), `rounded-card` (`14px`), `rounded-sheet` (`20px`), `rounded-pill` (`9999px`).
 - **Shadows:** `shadow-card`, `shadow-elevated`, `shadow-focus`.
 - **Accessibility defaults:** `3px` `:focus-visible` outline (`--color-focus`), `touch-action: manipulation` on interactive controls, `.skip-link` helper, and `prefers-reduced-motion` safeguards.
+
+## UI Components (`src/components/ui`)
+
+Shared building blocks for every screen. See them all, with every state, at
+[`/dev/components`](http://localhost:3000/dev/components) (no real data; not indexed).
+
+| Component                                                  | Use it for                                                   | Notes                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                                   | Every action                                                 | Full width, at least 48px tall. `variant`: `primary` (the one main action per screen), `tinted` (other actions), `inverse` (on an accent background), `danger` (hard-to-undo actions; confirm first). Optional `icon` and `loading`. Defaults to `type="button"`: pass `type="submit"` in forms |
+| `Input`                                                    | Text, phone and number fields                                | Always has a visible `label`; optional `hint` and `error`, linked for screen readers                                                                                                                                                                                                            |
+| `Select`                                                   | Choosing one option                                          | The native `<select>`, so Android shows its own large picker. Pass `<option>` children                                                                                                                                                                                                          |
+| `Card`                                                     | Grouping one item (a customer, a stock line)                 | White panel with border and shadow                                                                                                                                                                                                                                                              |
+| `StepIndicator`                                            | Multi-step flows                                             | "Step 2 of 5" text plus a progress bar                                                                                                                                                                                                                                                          |
+| `ToastProvider`, `useToast`                                | Short confirmations that need no decision ("Customer saved") | Announced to screen readers; disappears after 6 seconds or on tap. Wrap the app (or a layout) in `ToastProvider`                                                                                                                                                                                |
+| `LoadingState`, `EmptyState`, `ErrorState`, `OfflineState` | The four states every screen needs                           | Icon, short title, one sentence, at most one action                                                                                                                                                                                                                                             |
+
+Rules these components follow, from research on older users and users with low literacy:
+
+- **No greyed-out disabled buttons.** They fail contrast and do not say what is missing (NHS and GOV.UK design systems). Let the tap happen and show an `error` instead. Use `loading` to stop a slow save being sent twice.
+- **One `primary` button per screen**, labelled with a short verb ("Save customer", not "OK").
+- **Icons never replace words.** Every icon sits next to a text label.
+- **Native controls first** (`<select>`, `<input type="tel">`): they are faster on low-end phones and work with TalkBack.
