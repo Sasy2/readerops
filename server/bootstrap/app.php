@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiErrorRenderer;
 use App\Http\Middleware\ForceJsonResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,5 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+
+        // X-13: one error shape for every /api failure (see docs/api.md > Errors).
+        $exceptions->render(
+            fn (Throwable $exception, Request $request) => $request->is('api/*')
+                ? ApiErrorRenderer::render($exception, $request)
+                : null,
         );
     })->create();

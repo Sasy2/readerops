@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\OpenApi\ApiErrorResponseExtension;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -34,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureApiDocs(): void
     {
+        Scramble::registerExtension(ApiErrorResponseExtension::class);
+
         Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi): void {
             $openApi->secure(SecurityScheme::http('bearer', 'JWT'));
         });

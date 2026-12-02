@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Route;
+use Tests\Fixtures\ErrorDocsController;
 use Tests\TestCase;
 
 class ApiDocsTest extends TestCase
@@ -24,5 +26,21 @@ class ApiDocsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('paths./health.get.operationId', 'health')
             ->assertJsonPath('components.securitySchemes.http.scheme', 'bearer');
+    }
+
+    public function test_spec_documents_errors_in_the_api_error_shape(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+        Route::middleware('api')->prefix('api')->post('error-docs', [ErrorDocsController::class, 'store']);
+
+        $responses = $this->getJson('/docs/api.json')->assertOk()->json('paths./error-docs.post.responses');
+
+        foreach ([422 => 'validation_failed', 403 => 'forbidden', 404 => 'not_found'] as $status => $code) {
+            $error = $responses[$status]['content']['application/json']['schema']['properties']['error'] ?? null;
+
+            $this->assertNotNull($error, "Swagger lists no $status response in the API error shape");
+            $this->assertSame([$code], $error['properties']['code']['enum']);
+            $this->assertSame(['code', 'message', 'details', 'request_id'], $error['required']);
+        }
     }
 }
