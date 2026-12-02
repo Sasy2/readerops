@@ -1,0 +1,89 @@
+# Auth
+
+How people sign in and how the API knows who they are. Kept deliberately minimal.
+
+## Sign-in
+
+- **Everyone signs in with email + password** through Supabase Auth: admins and
+  distributors alike. Passwords are at least 6 characters.
+- **The client talks to Supabase directly** (`supabase.auth.signInWithPassword`). Laravel
+  never sees a password and has no login or logout endpoint.
+- **Only admins create accounts.** Public sign-up is turned off in Supabase. An admin
+  endpoint in Laravel creates the user through the Supabase Admin API (see below).
+
+## Request flow
+
+```text
+1. Client  ── email + password ─────────────────────▶  Supabase Auth
+2. Client  ◀── access token (1 h) + refresh token ───  Supabase Auth
+3. Client  ── GET /api/... + Authorization: Bearer <access token> ──▶  Laravel
+4. Laravel:  verify the token → load the profile → check role and status → respond
+```
+
+The Supabase client library stores the session and refreshes the access token before it
+expires. The client sends the current access token with every API request.
+
+## How Laravel verifies a token
+
+The `auth.supabase` middleware (#11) checks every protected request:
+
+| Check | Rule |
+| --- | --- |
+| Signature | ES256, against Supabase's public keys from `SUPABASE_URL/auth/v1/.well-known/jwks.json` (cached; refetched when a token has an unknown `kid`) |
+| Expiry | `exp` is in the future |
+| Audience | `aud` is `authenticated` |
+| Issuer | `iss` is `SUPABASE_URL/auth/v1` |
+| User | `sub` (the Supabase user id) has a `profiles` row |
+| Status | The profile is `active`, otherwise `403` |
+
+A missing or invalid token gets `401`. Laravel holds **no signing secret**: it only uses
+public keys. Local Supabase (Docker) and Supabase cloud both sign with ES256 and publish
+their keys the same way, so the same code works in both.
+
+## Roles
+
+Roles live in the **`profiles` table** (#10), not in the token:
+
+| Column | Meaning |
+| --- | --- |
+| `id` | uuid, the Supabase user id (`sub` in the token) |
+| `role` | `admin`, `distributor` or `reviewer` |
+| `full_name`, `phone` | Contact details (never logged) |
+| `status` | `active` or `deactivated` |
+
+Because the profile is read on every request, changing a role or deactivating someone
+takes effect on their next request, not when their token expires. Route groups check
+the role (`role:admin`, `role:distributor`), and policies check ownership (#12).
+
+## Creating and managing accounts
+
+Only Laravel talks to the Supabase Admin API, using `SUPABASE_SERVICE_ROLE_KEY` from
+`server/.env`. That key **never** goes to the client (#14).
+
+| Action | Supabase Admin API | Profile |
+| --- | --- | --- |
+| Create a login | Create the user with email + password, email already confirmed | Insert the profile; if that fails, delete the Supabase user |
+| Reset a password | Update the user's password | — |
+| Disable | Ban the user (no new sign-ins or refreshes) | Set `status = deactivated` (blocks current tokens at once) |
+
+## Offline
+
+The first sign-in on a device needs a connection. After that the client keeps the session
+and works offline, queueing writes. When back online, it refreshes the token and sends
+the queue. The server always attributes queued records to the user in the token, never to
+a user id inside the record.
+
+## Not in scope for now
+
+- **Admin second factor (A-54):** stretch goal. Supabase supports TOTP; admin routes
+  would then require `aal2` in the token.
+- **Lockout after 5 failed sign-ins (#16, X-11):** sign-in goes straight to Supabase, so
+  this relies on Supabase's own sign-in rate limits. #16 checks whether that is enough.
+
+## Settings
+
+| Where | Setting |
+| --- | --- |
+| `server/.env` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| `client/.env.local` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| Supabase (`server/supabase/config.toml`, and later the cloud dashboard) | Sign-up off; minimum password length 6 |
