@@ -8,16 +8,27 @@ import type { StepProps } from "../flow";
 import { nextLadderState, startLadder, type LadderState } from "../ladder";
 import { countCorrect } from "../scoring";
 
-type Stage = "handover" | "string" | "practice" | "ready" | "ladder" | "handback";
+type Stage =
+  "handover" | "string" | "practice" | "ready" | "ladder" | "handback";
 
 /**
  * Protocol step 4: the near test. The customer holds the phone at 40 cm with the string
  * pulled tight (S-38 to S-70).
  */
-export function NearStep({ protocol, calibration, update, addSymbols, next, step, totalSteps }: StepProps) {
+export function NearStep({
+  protocol,
+  calibration,
+  update,
+  addSymbols,
+  next,
+  step,
+  totalSteps,
+}: StepProps) {
   const [stage, setStage] = useState<Stage>("handover");
   const [practiceRounds, setPracticeRounds] = useState(0);
-  const [ladder, setLadder] = useState<LadderState>(() => startLadder(protocol));
+  const [ladder, setLadder] = useState<LadderState>(() =>
+    startLadder(protocol),
+  );
   const frame = { step, totalSteps };
 
   if (!calibration) return null;
@@ -28,16 +39,27 @@ export function NearStep({ protocol, calibration, update, addSymbols, next, step
     const rounds = practiceRounds + 1;
     setPracticeRounds(rounds);
     // S-44: repeat the practice once when fewer than 2 of 3 are correct.
-    if (countCorrect(records) < protocol.practice.passMark && rounds < 2) return;
+    if (countCorrect(records) < protocol.practice.passMark && rounds < 2)
+      return;
     setStage("ready");
   };
 
   const finishLevel = (records: RunResult) => {
     addSymbols(records);
-    const state = nextLadderState(protocol, ladder, countCorrect(records), calibration);
+    const state = nextLadderState(
+      protocol,
+      ladder,
+      countCorrect(records),
+      calibration,
+    );
     setLadder(state);
     if (state.done) {
-      update({ ladder: { smallestPassedIndex: state.smallestPassedIndex, stopReason: state.stopReason ?? "" } });
+      update({
+        ladder: {
+          smallestPassedIndex: state.smallestPassedIndex,
+          stopReason: state.stopReason ?? "",
+        },
+      });
       setStage("handback");
     }
   };
@@ -85,7 +107,12 @@ export function NearStep({ protocol, calibration, update, addSymbols, next, step
 
     case "practice": // S-42
       return (
-        <ScreenFrame {...frame} holder="customer" title="Practice" subtitle="Swipe the way the E points.">
+        <ScreenFrame
+          {...frame}
+          holder="customer"
+          title="Practice"
+          subtitle="Swipe the way the E points."
+        >
           <SymbolRun
             key={`practice-${practiceRounds}`}
             protocol={protocol}
@@ -94,7 +121,10 @@ export function NearStep({ protocol, calibration, update, addSymbols, next, step
             levelIndex={protocol.practice.levelIndex}
             logMAR={protocol.ladder[protocol.practice.levelIndex].logMAR}
             distanceMm={protocol.nearDistanceMm}
-            meta={{ phase: "practice", n: protocol.ladder[protocol.practice.levelIndex].n }}
+            meta={{
+              phase: "practice",
+              n: protocol.ladder[protocol.practice.levelIndex].n,
+            }}
             unseenLabel="I can't see it"
             showHint={practiceRounds === 0}
             onDone={finishPractice}
@@ -111,8 +141,8 @@ export function NearStep({ protocol, calibration, update, addSymbols, next, step
           actions={<Button onClick={() => setStage("ladder")}>Start</Button>}
         >
           <p className="text-title">
-            The symbols will get smaller. Keep the string tight. If you can&apos;t see one, tap &ldquo;I can&apos;t
-            see it&rdquo;.
+            The symbols will get smaller. Keep the string tight. If you
+            can&apos;t see one, tap &ldquo;I can&apos;t see it&rdquo;.
           </p>
         </ScreenFrame>
       );
@@ -120,7 +150,12 @@ export function NearStep({ protocol, calibration, update, addSymbols, next, step
     case "ladder": {
       const level = protocol.ladder[ladder.levelIndex];
       return (
-        <ScreenFrame {...frame} holder="customer" title="Which way?" subtitle="Swipe the way the E points.">
+        <ScreenFrame
+          {...frame}
+          holder="customer"
+          title="Which way?"
+          subtitle="Swipe the way the E points."
+        >
           <SymbolRun
             key={`level-${ladder.levelIndex}-${ladder.direction}`}
             protocol={protocol}

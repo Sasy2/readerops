@@ -48,18 +48,17 @@ export function EndScreen({
 
   const result = record.provisional;
   if (!result) return null;
-  const title = result.reason === "walk_away" ? "Walk-away recorded" : OUTCOME_TITLE[result.outcome];
+  const title =
+    result.reason === "walk_away"
+      ? "Walk-away recorded"
+      : OUTCOME_TITLE[result.outcome];
   const power = record.chosenPower ?? record.recommendedPower;
 
   return (
     <ScreenFrame
       holder="distributor"
       title={title}
-      actions={
-        <Button onClick={onRestart}>
-          Start a new screening
-        </Button>
-      }
+      actions={<Button onClick={onRestart}>Start a new screening</Button>}
     >
       <PendingCheck />
       <Group footer={REASON_TEXT[result.reason]}>
@@ -69,7 +68,9 @@ export function EndScreen({
         </Row>
         <Row>
           <span>Outcome</span>
-          <span className={`ml-auto font-semibold ${OUTCOME_COLOUR[result.outcome]}`}>
+          <span
+            className={`ml-auto font-semibold ${OUTCOME_COLOUR[result.outcome]}`}
+          >
             {OUTCOME_LABEL[result.outcome]}
           </span>
         </Row>
@@ -84,20 +85,34 @@ export function EndScreen({
         )}
         {power !== null && (
           <Row>
-            <span>{record.chosenPower !== null ? "Power fitted" : "Power needed"}</span>
-            <span className="ml-auto text-title font-bold text-accent">{formatPower(power)}</span>
+            <span>
+              {record.chosenPower !== null ? "Power fitted" : "Power needed"}
+            </span>
+            <span className="ml-auto text-title font-bold text-accent">
+              {formatPower(power)}
+            </span>
           </Row>
         )}
       </Group>
-      {result.reason !== "walk_away" && <SayToCustomer text={customerMessage(result.outcome)} />}
+      {result.reason !== "walk_away" && (
+        <SayToCustomer text={customerMessage(result.outcome)} />
+      )}
 
       <Group header="On this phone">
         <Row>
-          <span>{saved.length} {saved.length === 1 ? "screening" : "screenings"} saved</span>
+          <span>
+            {saved.length} {saved.length === 1 ? "screening" : "screenings"}{" "}
+            saved
+          </span>
           <button
             type="button"
             className="ml-auto min-h-11 text-accent disabled:text-ink-subtle"
-            onClick={() => downloadJson(saved, `screenings-${new Date().toISOString().slice(0, 10)}.json`)}
+            onClick={() =>
+              downloadJson(
+                saved,
+                `screenings-${new Date().toISOString().slice(0, 10)}.json`,
+              )
+            }
             disabled={saved.length === 0}
           >
             Export JSON

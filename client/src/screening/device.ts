@@ -6,7 +6,8 @@
 /** S-10: fullscreen. Must be called from a tap (browsers require a user gesture). */
 export async function enterFullscreen(): Promise<boolean> {
   try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    if (!document.fullscreenElement)
+      await document.documentElement.requestFullscreen();
     return true;
   } catch {
     return false;
@@ -14,7 +15,8 @@ export async function enterFullscreen(): Promise<boolean> {
 }
 
 export async function exitFullscreen(): Promise<void> {
-  if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+  if (document.fullscreenElement)
+    await document.exitFullscreen().catch(() => undefined);
 }
 
 /** S-11: keep the screen awake. Returns a release function. */
@@ -29,7 +31,9 @@ export async function keepScreenAwake(): Promise<() => void> {
 
 /** S-12 (Should): lock portrait. Only works in fullscreen on Android; ignored elsewhere. */
 export async function lockPortrait(): Promise<void> {
-  const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  const orientation = screen.orientation as ScreenOrientation & {
+    lock?: (o: string) => Promise<void>;
+  };
   await orientation.lock?.("portrait").catch(() => undefined);
 }
 

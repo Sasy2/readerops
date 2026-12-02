@@ -4,12 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Group, Row } from "@/components/ui/Group";
 import { Toggle } from "@/components/ui/Toggle";
+import { TopModal } from "@/components/ui/TopModal";
 import { ScreenFrame } from "../components/ScreenFrame";
 import { SymbolRun, type RunResult } from "../components/SymbolRun";
 import type { StepProps } from "../flow";
 import { countCorrect } from "../scoring";
 
-type Stage = { kind: "setup" } | { kind: "run"; pinhole: boolean } | { kind: "failed" };
+type Stage =
+  { kind: "setup" } | { kind: "run"; pinhole: boolean } | { kind: "failed" };
 
 /**
  * Protocol step 3: the distance vision gate at 3 m, with both eyes open together
@@ -17,9 +19,19 @@ type Stage = { kind: "setup" } | { kind: "run"; pinhole: boolean } | { kind: "fa
  * vision is 6/9 or better, so the screening can go on; otherwise the customer is referred.
  * The distributor holds the phone and taps the way the customer points.
  */
-export function DistanceStep({ protocol, calibration, update, addSymbols, next, end, step, totalSteps }: StepProps) {
+export function DistanceStep({
+  protocol,
+  calibration,
+  update,
+  addSymbols,
+  next,
+  end,
+  step,
+  totalSteps,
+}: StepProps) {
   const [stage, setStage] = useState<Stage>({ kind: "setup" });
   const [stringConfirmed, setStringConfirmed] = useState(false);
+  const [askString, setAskString] = useState(false);
   const frame = { holder: "distributor" as const, step, totalSteps };
 
   if (!calibration) return null; // S-06: unreachable, the calibration step comes first
@@ -39,8 +51,9 @@ export function DistanceStep({ protocol, calibration, update, addSymbols, next, 
         subtitle="Both eyes open, from 3 metres."
         actions={
           <Button
-            disabled={!stringConfirmed}
             onClick={() => {
+              // S-28: the check cannot start until the string is confirmed.
+              if (!stringConfirmed) return setAskString(true);
               update({ distanceStringConfirmed: true });
               setStage({ kind: "run", pinhole: false });
             }}
@@ -66,8 +79,19 @@ export function DistanceStep({ protocol, calibration, update, addSymbols, next, 
         </Group>
         {/* S-28: the check cannot start until the string is confirmed. */}
         <Group>
-          <Toggle label="The 3 m string is in place" checked={stringConfirmed} onChange={setStringConfirmed} />
+          <Toggle
+            label="The 3 m string is in place"
+            checked={stringConfirmed}
+            onChange={setStringConfirmed}
+          />
         </Group>
+        {askString && (
+          <TopModal
+            title="Put the 3 m string in place"
+            message="Stretch the string between you and the customer, then switch on “The 3 m string is in place”."
+            onClose={() => setAskString(false)}
+          />
+        )}
       </ScreenFrame>
     );
   }
@@ -81,8 +105,13 @@ export function DistanceStep({ protocol, calibration, update, addSymbols, next, 
         subtitle="Hold the pinhole card close to the customer's eyes. They look through the small hole."
         actions={
           <>
-            <Button onClick={() => setStage({ kind: "run", pinhole: true })}>Retry with the pinhole card</Button>
-            <Button variant="tinted" onClick={() => end("REFER", "distance_va")}>
+            <Button onClick={() => setStage({ kind: "run", pinhole: true })}>
+              Retry with the pinhole card
+            </Button>
+            <Button
+              variant="tinted"
+              onClick={() => end("REFER", "distance_va")}
+            >
               Skip the retry
             </Button>
           </>
@@ -96,7 +125,11 @@ export function DistanceStep({ protocol, calibration, update, addSymbols, next, 
       {...frame}
       holder="customer"
       title="Which way?"
-      subtitle={stage.pinhole ? "Through the pinhole card, both eyes open." : "Both eyes open."}
+      subtitle={
+        stage.pinhole
+          ? "Through the pinhole card, both eyes open."
+          : "Both eyes open."
+      }
     >
       <SymbolRun
         key={`distance-${stage.pinhole}`}
@@ -106,7 +139,12 @@ export function DistanceStep({ protocol, calibration, update, addSymbols, next, 
         levelIndex={-1}
         logMAR={protocol.distanceCheckLogMAR}
         distanceMm={protocol.distanceCheckMm}
-        meta={{ phase: "distance", n: "6/9", eye: "both", pinhole: stage.pinhole }}
+        meta={{
+          phase: "distance",
+          n: "6/9",
+          eye: "both",
+          pinhole: stage.pinhole,
+        }}
         unseenLabel="Can't see"
         onDone={(records) => finish(stage.pinhole, records)}
       />

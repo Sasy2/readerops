@@ -12,16 +12,34 @@ export type LadderState = {
   smallestPassedIndex: number | null;
   done: boolean;
   /** Why the ladder stopped, once `done`. */
-  stopReason?: "failed_after_pass" | "passed_while_moving_up" | "smallest_level" | "no_level_passed" | "incomplete_render";
+  stopReason?:
+    | "failed_after_pass"
+    | "passed_while_moving_up"
+    | "smallest_level"
+    | "no_level_passed"
+    | "incomplete_render";
 };
 
 export function startLadder(protocol: Protocol): LadderState {
-  return { levelIndex: protocol.startLevelIndex, direction: "down", smallestPassedIndex: null, done: false };
+  return {
+    levelIndex: protocol.startLevelIndex,
+    direction: "down",
+    smallestPassedIndex: null,
+    done: false,
+  };
 }
 
 /** S-67: would this level's stroke fall below the render floor on this device? */
-export function belowRenderFloor(protocol: Protocol, levelIndex: number, pxPerMm: number, dpr: number): boolean {
-  const height = symbolHeightMm(protocol.nearDistanceMm, protocol.ladder[levelIndex].logMAR);
+export function belowRenderFloor(
+  protocol: Protocol,
+  levelIndex: number,
+  pxPerMm: number,
+  dpr: number,
+): boolean {
+  const height = symbolHeightMm(
+    protocol.nearDistanceMm,
+    protocol.ladder[levelIndex].logMAR,
+  );
   return strokeDevicePx(height, pxPerMm, dpr) < protocol.renderFloorPx;
 }
 
@@ -41,14 +59,29 @@ export function nextLadderState(
     const smallestPassedIndex = state.levelIndex;
     // Moving up after a failed start: the first pass ends the ladder (S-65).
     if (state.direction === "up") {
-      return { ...state, smallestPassedIndex, done: true, stopReason: "passed_while_moving_up" };
+      return {
+        ...state,
+        smallestPassedIndex,
+        done: true,
+        stopReason: "passed_while_moving_up",
+      };
     }
     const next = state.levelIndex + 1; // S-64: next smaller level
     if (next >= protocol.ladder.length) {
-      return { ...state, smallestPassedIndex, done: true, stopReason: "smallest_level" };
+      return {
+        ...state,
+        smallestPassedIndex,
+        done: true,
+        stopReason: "smallest_level",
+      };
     }
     if (belowRenderFloor(protocol, next, device.pxPerMm, device.dpr)) {
-      return { ...state, smallestPassedIndex, done: true, stopReason: "incomplete_render" };
+      return {
+        ...state,
+        smallestPassedIndex,
+        done: true,
+        stopReason: "incomplete_render",
+      };
     }
     return { ...state, smallestPassedIndex, levelIndex: next };
   }

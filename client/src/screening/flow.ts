@@ -5,7 +5,12 @@
  */
 import type { Protocol } from "./protocol";
 import type { RunResult } from "./components/SymbolRun";
-import type { Calibration, Outcome, OutcomeReason, ScreeningRecord } from "./types";
+import type {
+  Calibration,
+  Outcome,
+  OutcomeReason,
+  ScreeningRecord,
+} from "./types";
 
 export type StepProps = {
   protocol: Protocol;
@@ -51,6 +56,13 @@ export function newRecord(protocol: Protocol): ScreeningRecord {
 }
 
 /** S-70: a phone-generated id and idempotency key, created when the screening starts. */
-export function startScreening(): Pick<ScreeningRecord, "id" | "idempotencyKey" | "startedAt"> {
-  return { id: crypto.randomUUID(), idempotencyKey: crypto.randomUUID(), startedAt: new Date().toISOString() };
+export function startScreening(): Pick<
+  ScreeningRecord,
+  "id" | "idempotencyKey" | "startedAt"
+> {
+  return {
+    id: crypto.randomUUID(),
+    idempotencyKey: crypto.randomUUID(),
+    startedAt: new Date().toISOString(),
+  };
 }

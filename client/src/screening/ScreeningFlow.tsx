@@ -39,7 +39,9 @@ const STEPS: { name: string; Component: ComponentType<StepProps> }[] = [
 export function ScreeningFlow() {
   const protocol = DEFAULT_PROTOCOL;
   const [stepIndex, setStepIndex] = useState(0);
-  const [record, setRecord] = useState<ScreeningRecord>(() => newRecord(protocol));
+  const [record, setRecord] = useState<ScreeningRecord>(() =>
+    newRecord(protocol),
+  );
   const [calibration, setCalibration] = useState<Calibration | null>(null);
   const [ended, setEnded] = useState(false);
 
@@ -49,7 +51,13 @@ export function ScreeningFlow() {
   }, [ended]);
 
   const markStep = (index: number) =>
-    setRecord((r) => ({ ...r, stepTimes: { ...r.stepTimes, [STEPS[index].name]: new Date().toISOString() } }));
+    setRecord((r) => ({
+      ...r,
+      stepTimes: {
+        ...r.stepTimes,
+        [STEPS[index].name]: new Date().toISOString(),
+      },
+    }));
 
   const props: StepProps = {
     protocol,
@@ -63,7 +71,13 @@ export function ScreeningFlow() {
     addSymbols: (runRecords) =>
       setRecord((r) => ({
         ...r,
-        symbols: [...r.symbols, ...runRecords.map((s, i) => ({ ...s, sequence: r.symbols.length + i + 1 }))],
+        symbols: [
+          ...r.symbols,
+          ...runRecords.map((s, i) => ({
+            ...s,
+            sequence: r.symbols.length + i + 1,
+          })),
+        ],
       })),
     next: () => {
       const nextIndex = stepIndex + 1;
@@ -71,7 +85,11 @@ export function ScreeningFlow() {
       setStepIndex(nextIndex);
     },
     end: (outcome, reason) => {
-      setRecord((r) => ({ ...r, endedAt: new Date().toISOString(), provisional: { outcome, reason } }));
+      setRecord((r) => ({
+        ...r,
+        endedAt: new Date().toISOString(),
+        provisional: { outcome, reason },
+      }));
       setEnded(true);
     },
     step: stepIndex + 1,

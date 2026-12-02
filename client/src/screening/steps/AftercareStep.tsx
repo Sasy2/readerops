@@ -8,7 +8,10 @@ import type { StepProps } from "../flow";
 const CARE = [
   { title: "Wash them every day", body: "Use soap and clean water." },
   { title: "Dry them gently", body: "Wipe with a clean, soft cloth." },
-  { title: "Come back in about two years", body: "Eyes change. We will check again." },
+  {
+    title: "Come back in about two years",
+    body: "Eyes change. We will check again.",
+  },
 ];
 
 /** Protocol step 9: walk the customer through looking after their glasses (S-91, S-92). */

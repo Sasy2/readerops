@@ -13,7 +13,15 @@ import { ageOn } from "../scoring";
  * screening as a referral before any vision check runs.
  * One question per screen with one large Yes and one large No (S-23).
  */
-export function HealthStep({ protocol, record, update, next, end, step, totalSteps }: StepProps) {
+export function HealthStep({
+  protocol,
+  record,
+  update,
+  next,
+  end,
+  step,
+  totalSteps,
+}: StepProps) {
   const [index, setIndex] = useState(0);
   const age = ageOn(record.customer.dateOfBirth);
   const blockedByAge = protocol.ageGate && age < protocol.minAge;
@@ -30,7 +38,10 @@ export function HealthStep({ protocol, record, update, next, end, step, totalSte
   const question = protocol.redFlags[index];
 
   const answer = (yes: boolean) => {
-    const redFlagAnswers = [...record.redFlagAnswers, { question, answer: yes }];
+    const redFlagAnswers = [
+      ...record.redFlagAnswers,
+      { question, answer: yes },
+    ];
     update({ redFlagAnswers });
     // S-25, S-26: the first Yes ends the screening as REFER; the question is kept for the referral.
     if (yes) return end("REFER", "red_flag");
@@ -48,16 +59,27 @@ export function HealthStep({ protocol, record, update, next, end, step, totalSte
       actions={
         // Equal answers share one style (HIG buttons.md): neither is the "preferred" choice.
         <div className="grid grid-cols-2 gap-3">
-          <Button variant="tinted" className="min-h-16 text-title" onClick={() => answer(true)}>
+          <Button
+            variant="tinted"
+            className="min-h-16 text-title"
+            onClick={() => answer(true)}
+          >
             Yes
           </Button>
-          <Button variant="tinted" className="min-h-16 text-title" onClick={() => answer(false)}>
+          <Button
+            variant="tinted"
+            className="min-h-16 text-title"
+            onClick={() => answer(false)}
+          >
             No
           </Button>
         </div>
       }
     >
-      <p className="rounded-card bg-surface px-5 py-6 text-display font-bold" aria-live="polite">
+      <p
+        className="rounded-card bg-surface px-5 py-6 text-display font-bold"
+        aria-live="polite"
+      >
         {question}
       </p>
     </ScreenFrame>

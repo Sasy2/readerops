@@ -17,7 +17,9 @@ export function ageOn(dateOfBirth: string, today = new Date()): number {
 }
 
 /** Count answers that match the direction shown. Unseen (null) counts as wrong (S-47). */
-export function countCorrect(answers: { shown: Direction; answered: Direction | null }[]): number {
+export function countCorrect(
+  answers: { shown: Direction; answered: Direction | null }[],
+): number {
   return answers.filter((a) => a.answered === a.shown).length;
 }
 

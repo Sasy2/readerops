@@ -41,7 +41,8 @@ export type SymbolRecord = {
   timestamp: string;
 };
 
-export type Outcome = "BUY" | "REFER" | "BLOCKED" | "NO_CORRECTION_NEEDED" | "INCOMPLETE";
+export type Outcome =
+  "BUY" | "REFER" | "BLOCKED" | "NO_CORRECTION_NEEDED" | "INCOMPLETE";
 
 export type OutcomeReason =
   | "under_18"

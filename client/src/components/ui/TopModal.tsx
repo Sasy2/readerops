@@ -34,7 +34,10 @@ export function TopModal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center bg-ink/30 px-3 pt-[calc(env(safe-area-inset-top)+12px)]" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex flex-col items-center bg-ink/30 px-3 pt-[calc(env(safe-area-inset-top)+12px)]"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"

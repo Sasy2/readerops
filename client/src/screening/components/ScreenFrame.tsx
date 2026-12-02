@@ -43,7 +43,9 @@ export function ScreenFrame({
 }) {
   const handover = holder === "handover";
   return (
-    <main className={`flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${FRAME[holder]}`}>
+    <main
+      className={`flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${FRAME[holder]}`}
+    >
       <header className="mx-auto flex h-11 w-full max-w-lg items-center justify-between px-4 text-label">
         <span className={handover ? "text-surface/85" : "text-ink-muted"}>
           {step ? `Step ${step} of ${totalSteps}` : "Near vision screening"}
@@ -55,17 +57,27 @@ export function ScreenFrame({
         </span>
       </header>
 
-      <div className={`mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-4 pt-2 pb-6 ${handover ? "justify-center" : ""}`}>
+      <div
+        className={`mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-4 pt-2 pb-6 ${handover ? "justify-center" : ""}`}
+      >
         <div className="flex flex-col gap-1">
           <h1 className="text-display font-bold tracking-tight">{title}</h1>
-          {subtitle && <p className={handover ? "text-surface/85" : "text-ink-muted"}>{subtitle}</p>}
+          {subtitle && (
+            <p className={handover ? "text-surface/85" : "text-ink-muted"}>
+              {subtitle}
+            </p>
+          )}
         </div>
         {children}
       </div>
 
       {bleed}
 
-      {actions && <footer className="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pb-4">{actions}</footer>}
+      {actions && (
+        <footer className="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pb-4">
+          {actions}
+        </footer>
+      )}
     </main>
   );
 }

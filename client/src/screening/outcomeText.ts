@@ -21,7 +21,8 @@ export const OUTCOME_TITLE: Record<Outcome, string> = {
 /** Plain-language reasons for the distributor. */
 export const REASON_TEXT: Record<OutcomeReason, string> = {
   under_18: "Customers under 18 can't be screened.",
-  below_min_age: "The customer is younger than the minimum age for reading glasses.",
+  below_min_age:
+    "The customer is younger than the minimum age for reading glasses.",
   red_flag: "The customer answered yes to a health question.",
   distance_va: "The customer couldn't pass the distance check.",
   no_level_passed: "The customer couldn't read the largest near symbols.",

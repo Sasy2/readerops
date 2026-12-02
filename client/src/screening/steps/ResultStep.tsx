@@ -13,19 +13,31 @@ import { ageOn, formatPower } from "../scoring";
  * Protocol step 5: the provisional outcome, shown to the distributor (S-72 to S-76).
  * Labelled "pending check" because the server's result replaces it (S-73).
  */
-export function ResultStep({ protocol, record, update, next, end, step, totalSteps }: StepProps) {
+export function ResultStep({
+  protocol,
+  record,
+  update,
+  next,
+  end,
+  step,
+  totalSteps,
+}: StepProps) {
   const ladder = record.ladder;
   const smallest = ladder?.smallestPassedIndex ?? null;
   const power = startingPower(protocol, ageOn(record.customer.dateOfBirth));
-  const impaired = smallest !== null && protocol.ladder[smallest].logMAR > protocol.impairmentLogMAR;
+  const impaired =
+    smallest !== null &&
+    protocol.ladder[smallest].logMAR > protocol.impairmentLogMAR;
 
   // Outcomes that need no decision from the distributor end straight away.
   useEffect(() => {
-    if (ladder?.stopReason === "incomplete_render") end("INCOMPLETE", "incomplete_render");
+    if (ladder?.stopReason === "incomplete_render")
+      end("INCOMPLETE", "incomplete_render");
     else if (smallest === null) end("REFER", "no_level_passed");
   }, [end, ladder?.stopReason, smallest]);
 
-  if (smallest === null || ladder?.stopReason === "incomplete_render") return null;
+  if (smallest === null || ladder?.stopReason === "incomplete_render")
+    return null;
 
   const frame = { holder: "distributor" as const, step, totalSteps };
 
@@ -66,11 +78,15 @@ export function ResultStep({ protocol, record, update, next, end, step, totalSte
       <Group>
         <Row>
           <span>Reason</span>
-          <span className="ml-auto text-ink-muted">Small print is hard to read</span>
+          <span className="ml-auto text-ink-muted">
+            Small print is hard to read
+          </span>
         </Row>
         <Row>
           <span>Starting power</span>
-          <span className="ml-auto text-title font-bold text-accent">{formatPower(power)}</span>
+          <span className="ml-auto text-title font-bold text-accent">
+            {formatPower(power)}
+          </span>
         </Row>
       </Group>
       <SayToCustomer text={CUSTOMER_MESSAGE.benefit} />
@@ -91,8 +107,12 @@ export function PendingCheck() {
 export function SayToCustomer({ text }: { text: string }) {
   return (
     <figure className="flex flex-col gap-1.5">
-      <figcaption className="px-4 text-caption text-ink-muted">Tell the customer</figcaption>
-      <blockquote className="rounded-card bg-surface px-4 py-4 text-title font-semibold">{text}</blockquote>
+      <figcaption className="px-4 text-caption text-ink-muted">
+        Tell the customer
+      </figcaption>
+      <blockquote className="rounded-card bg-surface px-4 py-4 text-title font-semibold">
+        {text}
+      </blockquote>
     </figure>
   );
 }

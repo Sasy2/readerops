@@ -24,7 +24,11 @@ export function symbolHeightMm(distanceMm: number, logMAR: number): number {
  * ISO 8596: the white field must extend `marginDeg` beyond the symbol on every side.
  * Returns the field's full height (mm): symbol height plus a margin above and below.
  */
-export function testFieldMm(distanceMm: number, logMAR: number, marginDeg: number): number {
+export function testFieldMm(
+  distanceMm: number,
+  logMAR: number,
+  marginDeg: number,
+): number {
   const margin = distanceMm * Math.tan((marginDeg * Math.PI) / 180);
   return symbolHeightMm(distanceMm, logMAR) + 2 * margin;
 }
@@ -35,7 +39,11 @@ export function strokeMm(heightMm: number): number {
 }
 
 /** S-58: stroke width in device pixels = stroke mm × CSS px per mm × devicePixelRatio. */
-export function strokeDevicePx(heightMm: number, pxPerMm: number, dpr: number): number {
+export function strokeDevicePx(
+  heightMm: number,
+  pxPerMm: number,
+  dpr: number,
+): number {
   return strokeMm(heightMm) * pxPerMm * dpr;
 }
 
@@ -46,7 +54,12 @@ export function randomDirection(): Direction {
 }
 
 /** Rotation in degrees for an E whose arms point right at 0°. */
-export const ROTATION: Record<Direction, number> = { right: 0, down: 90, left: 180, up: 270 };
+export const ROTATION: Record<Direction, number> = {
+  right: 0,
+  down: 90,
+  left: 180,
+  up: 270,
+};
 
 /**
  * E with its arms pointing right, on a 5×5 grid (back bar + three arms, each one unit).

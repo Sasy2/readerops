@@ -9,7 +9,11 @@ import { useEffect } from "react";
  */
 export function ServiceWorker() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    if (
+      process.env.NODE_ENV !== "production" ||
+      !("serviceWorker" in navigator)
+    )
+      return;
 
     void navigator.serviceWorker
       .register("/sw.js", { scope: "/", updateViaCache: "none" })
@@ -19,7 +23,10 @@ export function ServiceWorker() {
           .getEntriesByType("resource")
           .map((entry) => entry.name)
           .filter((url) => url.includes("/_next/static/"));
-        registration.active?.postMessage({ type: "CACHE_URLS", urls: [location.pathname, ...urls] });
+        registration.active?.postMessage({
+          type: "CACHE_URLS",
+          urls: [location.pathname, ...urls],
+        });
       })
       .catch(() => undefined); // an app without offline support still works online
   }, []);

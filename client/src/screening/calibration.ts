@@ -22,21 +22,34 @@ export function pxPerMmFromCardLength(cardLengthCssPx: number): number {
 }
 
 /** S-07: the smallest ladder level this device can draw at or above the render floor. */
-export function smallestDrawableIndex(protocol: Protocol, pxPerMm: number, dpr: number): number {
+export function smallestDrawableIndex(
+  protocol: Protocol,
+  pxPerMm: number,
+  dpr: number,
+): number {
   let index = 0;
-  while (index + 1 < protocol.ladder.length && !belowRenderFloor(protocol, index + 1, pxPerMm, dpr)) {
+  while (
+    index + 1 < protocol.ladder.length &&
+    !belowRenderFloor(protocol, index + 1, pxPerMm, dpr)
+  ) {
     index += 1;
   }
   return index;
 }
 
 /** S-08: refuse to screen when the device cannot draw N6 at or above the render floor. */
-export function canDrawN6(protocol: Protocol, calibration: Calibration): boolean {
+export function canDrawN6(
+  protocol: Protocol,
+  calibration: Calibration,
+): boolean {
   const n6 = protocol.ladder.findIndex((level) => level.n === "N6");
   return calibration.smallestDrawableIndex >= n6;
 }
 
-export function buildCalibration(protocol: Protocol, cardLengthCssPx: number): Calibration {
+export function buildCalibration(
+  protocol: Protocol,
+  cardLengthCssPx: number,
+): Calibration {
   const pxPerMm = pxPerMmFromCardLength(cardLengthCssPx);
   const dpr = window.devicePixelRatio;
   return {

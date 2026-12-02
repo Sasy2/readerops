@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { answerVibration } from "../device";
-import { randomDirection, strokeDevicePx, symbolHeightMm, testFieldMm, type Direction } from "../optotype";
+import {
+  randomDirection,
+  strokeDevicePx,
+  symbolHeightMm,
+  testFieldMm,
+  type Direction,
+} from "../optotype";
 import type { Protocol } from "../protocol";
 import { swipeDirection } from "../swipe";
 import type { Calibration, SymbolRecord } from "../types";
@@ -37,7 +43,8 @@ export function SymbolRun({
   logMAR: number;
   distanceMm: number;
   /** Extra fields stored on every record of this run. */
-  meta: Pick<SymbolRecord, "phase" | "n"> & Partial<Pick<SymbolRecord, "eye" | "pinhole" | "lensPower">>;
+  meta: Pick<SymbolRecord, "phase" | "n"> &
+    Partial<Pick<SymbolRecord, "eye" | "pinhole" | "lensPower">>;
   unseenLabel: string;
   /** Practice only: highlight the right arrow (S-42). */
   showHint?: boolean;
@@ -45,7 +52,9 @@ export function SymbolRun({
 }) {
   const heightMm = symbolHeightMm(distanceMm, logMAR);
   const stroke = strokeDevicePx(heightMm, calibration.pxPerMm, calibration.dpr);
-  const fieldPx = testFieldMm(distanceMm, logMAR, protocol.testFieldMarginDeg) * calibration.pxPerMm;
+  const fieldPx =
+    testFieldMm(distanceMm, logMAR, protocol.testFieldMarginDeg) *
+    calibration.pxPerMm;
 
   const [records, setRecords] = useState<RunResult>([]);
   const [direction, setDirection] = useState<Direction>(randomDirection);
@@ -79,7 +88,17 @@ export function SymbolRun({
         setBlank(false);
       }, BLANK_MS);
     },
-    [blank, count, direction, levelIndex, logMAR, meta, onDone, records, stroke],
+    [
+      blank,
+      count,
+      direction,
+      levelIndex,
+      logMAR,
+      meta,
+      onDone,
+      records,
+      stroke,
+    ],
   );
 
   // Start the response clock when a symbol appears. There is no timeout: a symbol stays
@@ -91,7 +110,12 @@ export function SymbolRun({
 
   // Keyboard arrows also answer, so the check works on a laptop and with assistive keyboards.
   useEffect(() => {
-    const KEYS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+    const KEYS: Record<string, Direction> = {
+      ArrowUp: "up",
+      ArrowDown: "down",
+      ArrowLeft: "left",
+      ArrowRight: "right",
+    };
     const onKey = (e: KeyboardEvent) => {
       const direction = KEYS[e.key];
       if (!direction) return;
@@ -125,7 +149,10 @@ export function SymbolRun({
         aria-valuenow={records.length}
         aria-label="Symbols done"
       >
-        <div className="h-full rounded-pill bg-accent transition-[width]" style={{ width: `${(records.length / count) * 100}%` }} />
+        <div
+          className="h-full rounded-pill bg-accent transition-[width]"
+          style={{ width: `${(records.length / count) * 100}%` }}
+        />
       </div>
 
       {/* S-14: plain white test area with nothing else inside it, at least as tall as the
@@ -135,16 +162,27 @@ export function SymbolRun({
         style={{ minHeight: fieldPx }}
         aria-label="Swipe the way the E points"
         className="flex flex-1 touch-none items-center justify-center bg-optotype-bg select-none"
-        onPointerDown={(e) => (swipeStart.current = { x: e.clientX, y: e.clientY })}
+        onPointerDown={(e) =>
+          (swipeStart.current = { x: e.clientX, y: e.clientY })
+        }
         onPointerUp={(e) => {
           if (!swipeStart.current) return;
-          const swiped = swipeDirection(e.clientX - swipeStart.current.x, e.clientY - swipeStart.current.y);
+          const swiped = swipeDirection(
+            e.clientX - swipeStart.current.x,
+            e.clientY - swipeStart.current.y,
+          );
           swipeStart.current = null;
           if (swiped) answer(swiped);
         }}
         onPointerCancel={() => (swipeStart.current = null)}
       >
-        {!blank && <Optotype heightMm={heightMm} pxPerMm={calibration.pxPerMm} direction={direction} />}
+        {!blank && (
+          <Optotype
+            heightMm={heightMm}
+            pxPerMm={calibration.pxPerMm}
+            direction={direction}
+          />
+        )}
       </div>
 
       <AnswerPad

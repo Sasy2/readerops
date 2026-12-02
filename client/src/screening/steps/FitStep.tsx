@@ -9,7 +9,8 @@ import type { StepProps } from "../flow";
 import { countCorrect, formatPower } from "../scoring";
 import type { Clarity, FitAttempt } from "../types";
 
-type Decision = { kind: "fit" } | { kind: "try"; power: number } | { kind: "no_fit" };
+type Decision =
+  { kind: "fit" } | { kind: "try"; power: number } | { kind: "no_fit" };
 
 type Stage =
   | { kind: "power" }
@@ -32,8 +33,20 @@ const CLARITY: { value: Clarity; label: string }[] = [
  * Protocol steps 6–8: starting power and trial fit (S-77 to S-90).
  * Stock is not connected yet, so every power counts as in stock.
  */
-export function FitStep({ protocol, calibration, record, update, addSymbols, next, end, step, totalSteps }: StepProps) {
-  const [power, setPower] = useState(record.recommendedPower ?? protocol.powerRange.min);
+export function FitStep({
+  protocol,
+  calibration,
+  record,
+  update,
+  addSymbols,
+  next,
+  end,
+  step,
+  totalSteps,
+}: StepProps) {
+  const [power, setPower] = useState(
+    record.recommendedPower ?? protocol.powerRange.min,
+  );
   const [attempts, setAttempts] = useState<FitAttempt[]>([]);
   const [stage, setStage] = useState<Stage>({ kind: "power" });
   const frame = { step, totalSteps };
@@ -52,9 +65,14 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
     } else {
       // S-83: "farther" means too weak, "closer" means too strong.
       const nextPower = clarity === "closer" ? power - STEP : power + STEP;
-      const inRange = nextPower >= protocol.powerRange.min && nextPower <= protocol.powerRange.max;
+      const inRange =
+        nextPower >= protocol.powerRange.min &&
+        nextPower <= protocol.powerRange.max;
       const alreadyTried = tried.some((a) => a.power === nextPower);
-      decision = inRange && !alreadyTried ? { kind: "try", power: nextPower } : { kind: "no_fit" }; // S-87
+      decision =
+        inRange && !alreadyTried
+          ? { kind: "try", power: nextPower }
+          : { kind: "no_fit" }; // S-87
     }
     setStage({ kind: "handback", decision });
   };
@@ -75,7 +93,9 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
               <Button
                 variant="tinted"
                 onClick={() => {
-                  update({ recommendedPower: record.recommendedPower ?? power });
+                  update({
+                    recommendedPower: record.recommendedPower ?? power,
+                  });
                   end("BUY", "walk_away"); // S-88
                 }}
               >
@@ -87,7 +107,9 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
           <Group>
             <Row>
               <span>Trial power</span>
-              <span className="ml-auto font-semibold">{formatPower(power)}</span>
+              <span className="ml-auto font-semibold">
+                {formatPower(power)}
+              </span>
             </Row>
             <Row>
               <span>In your stock</span>
@@ -105,7 +127,10 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
           title="Give the phone to the customer"
           subtitle="They wear the trial pair for this check."
           actions={
-            <Button variant="inverse" onClick={() => setStage({ kind: "string" })}>
+            <Button
+              variant="inverse"
+              onClick={() => setStage({ kind: "string" })}
+            >
               The customer has the phone
             </Button>
           }
@@ -118,15 +143,26 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
           {...frame}
           holder="customer"
           title="Wear the trial glasses"
-          actions={<Button onClick={() => setStage({ kind: "run" })}>The string is tight</Button>}
+          actions={
+            <Button onClick={() => setStage({ kind: "run" })}>
+              The string is tight
+            </Button>
+          }
         >
-          <p className="text-title">Hold the string to your cheek and pull it tight, like before.</p>
+          <p className="text-title">
+            Hold the string to your cheek and pull it tight, like before.
+          </p>
         </ScreenFrame>
       );
 
     case "run": // S-81
       return (
-        <ScreenFrame {...frame} holder="customer" title="Which way?" subtitle="Swipe the way the E points.">
+        <ScreenFrame
+          {...frame}
+          holder="customer"
+          title="Which way?"
+          subtitle="Swipe the way the E points."
+        >
           <SymbolRun
             key={`fit-${power}`}
             protocol={protocol}
@@ -139,7 +175,10 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
             unseenLabel="I can't see it"
             onDone={(records: RunResult) => {
               addSymbols(records);
-              setStage({ kind: "clarity", passed: countCorrect(records) >= protocol.passMark });
+              setStage({
+                kind: "clarity",
+                passed: countCorrect(records) >= protocol.passMark,
+              });
             }}
           />
         </ScreenFrame>
@@ -156,7 +195,12 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
           <div className="flex flex-col gap-3">
             {/* Equal choices share one style (HIG buttons.md: style, not size, marks a preference). */}
             {CLARITY.map(({ value, label }) => (
-              <Button key={value} variant="tinted" className="min-h-16 text-title" onClick={() => decide(stage.passed, value)}>
+              <Button
+                key={value}
+                variant="tinted"
+                className="min-h-16 text-title"
+                onClick={() => decide(stage.passed, value)}
+              >
                 {label}
               </Button>
             ))}
@@ -172,7 +216,12 @@ export function FitStep({ protocol, calibration, record, update, addSymbols, nex
           title="Give the phone back"
           subtitle="The distributor continues from here."
           actions={
-            <Button variant="inverse" onClick={() => setStage({ kind: "decision", decision: stage.decision })}>
+            <Button
+              variant="inverse"
+              onClick={() =>
+                setStage({ kind: "decision", decision: stage.decision })
+              }
+            >
               The distributor has the phone
             </Button>
           }
