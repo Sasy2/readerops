@@ -1,11 +1,14 @@
 <?php
 
 use App\Exceptions\ApiErrorRenderer;
+use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Logging\ExceptionSummary;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,9 +19,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // First, so the request id is in the log context before anything can fail (X-07).
+        $middleware->prepend(AssignRequestId::class);
         $middleware->api(prepend: [ForceJsonResponse::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // X-14: one redacted line per unhandled exception instead of Laravel's default
+        // report, whose message and trace arguments can hold personal data.
+        $exceptions->report(
+            fn (Throwable $exception) => Log::error('Unhandled exception', ExceptionSummary::for($exception)),
+        )->stop();
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

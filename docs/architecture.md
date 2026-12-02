@@ -41,3 +41,44 @@ is the product.
 - Account lock after repeated failed logins
 - `screenings`, `screening_trials` and `audit_log` are append only, enforced by
   database grants rather than by remembering not to write an UPDATE
+
+## Logging
+
+Logs let us trace a problem a user reports, and must never become a copy of their
+personal data (X-07, X-14).
+
+**Request ids.** Every request gets an id (`AssignRequestId` middleware). The server
+reuses the client's `X-Request-Id` header if it is a plain id (8–128 characters: letters,
+digits, `.`, `_`, `-`), otherwise it generates a UUID. The id is returned in the
+`X-Request-Id` response header, in the `request_id` of every API error body, and on every
+log line of that request. To investigate a report, ask for the id and search the logs for
+it.
+
+**Where logs go.** Daily files in `server/storage/logs/laravel-YYYY-MM-DD.log`, kept
+`LOG_DAILY_DAYS` days (default 14). Set with `LOG_STACK=daily` in `.env`.
+
+**What is logged.**
+
+- Every 5xx, exactly once, as one line with its request id:
+  - an unhandled exception → `Unhandled exception` with the exception class, message,
+    `file:line` and a short trace of `file:line Class::method` (never call arguments);
+  - any other 5xx (e.g. `abort(503)`, the health check's 503) → `Server error response`
+    with status, method and path (never the query string).
+- Failed queries keep the database's error text, never the SQL or its bound values.
+- 4xx responses are not logged: they are the client's mistake, not the server's.
+
+**What is never logged.** Phone numbers, PINs, passwords, tokens (including
+`Authorization` headers and cookies), secrets and keys, and screening results (outcome,
+reason, acuity, trials, powers). Every file channel runs `App\Logging\Redactor` on each
+line (`RedactSensitiveData` tap in `config/logging.php`):
+
+- context keys like `phone`, `customer_phone`, `pin`, `password`, `token`,
+  `authorization`, `outcome`, `trials`, `recommended_power` → `[redacted]`, at any depth;
+- phone numbers (`0244123456`, `+233 24 412 3456`), `Bearer …` and JWTs in any text →
+  `[redacted]`.
+
+The redaction is a safety net, not permission. When you write `Log::…`:
+
+- log ids (`customer_id`, `screening_id`), never the person's details;
+- pass data as context (`Log::info('Sale recorded', ['sale_id' => $id])`), not in the message;
+- a new kind of personal field means a new entry in `Redactor::SENSITIVE_KEYS`, with a test.
