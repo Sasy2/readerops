@@ -17,7 +17,9 @@ const LOGIN_DOMAIN = "phone.readerops.invalid";
  * into E.164 ("+233241234567"). Returns null when it is not a Ghana number.
  */
 export function normalizeGhanaPhone(input: string): string | null {
-  const digits = input.replace(/[\s\-().]/g, "").replace(/^\+/, "");
+  // Same characters as the server's GhanaPhone::normalize (PHP's Unicode \s): JS \s plus
+  // U+0085 (next line) and U+180E (Mongolian vowel separator), which JS \s leaves out.
+  const digits = input.replace(/[\s\u0085\u180e\-().]/g, "").replace(/^\+/, "");
   if (!/^\d+$/.test(digits)) return null;
 
   // National numbers are 0 + 9 digits; international ones are 233 + the same 9 digits.

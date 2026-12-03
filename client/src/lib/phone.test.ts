@@ -9,7 +9,14 @@ describe("normalizeGhanaPhone", () => {
     ["+233 24 123 4567", "+233241234567"],
     ["233241234567", "+233241234567"],
     ["(055) 123 4567", "+233551234567"],
-  ])("accepts %s", (input, expected) => {
+    // Unicode spaces, matching the server's GhanaPhone (#154): no-break, thin, BOM, next
+    // line (U+0085) and Mongolian vowel separator (U+180E).
+    ["024 123 4567", "+233241234567"],
+    ["024 123 4567", "+233241234567"],
+    ["﻿0241234567", "+233241234567"],
+    ["024\u0085123\u00854567", "+233241234567"],
+    ["024\u180e123\u180e4567", "+233241234567"],
+  ])("accepts %j", (input, expected) => {
     expect(normalizeGhanaPhone(input)).toBe(expected);
   });
 
