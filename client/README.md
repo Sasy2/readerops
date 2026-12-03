@@ -240,3 +240,23 @@ try {
   (`src/lib/phone.ts`); see `docs/auth.md` > Distributor sign-in.
 - Route guards (#86, #89) should check `getSession()` first (offline-safe), then `getUser()`
   for the role.
+
+## Route guards
+
+**Admin pages (`/admin/*`, #86):** `AdminGuard` in `app/(admin)/layout.tsx` shows a page only to a
+signed-in, active admin. It uses `checkRoleAccess("admin")` from `src/lib/roleAccess.ts`:
+
+| Who                                                 | What they see                                                     |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| Signed out, or an expired token (401)               | Sent to `/admin/sign-in?next=<page>`                              |
+| Active admin                                        | The page                                                          |
+| Distributor                                         | 403 "This page is for admins", with **Go to the distributor app** |
+| Deactivated or missing profile (403 from `/api/me`) | "Your account is turned off", with **Sign out**                   |
+| Server unreachable                                  | "Cannot connect", with **Try again** (admin works online only)    |
+| While checking                                      | "Loading…" (admin content never flashes)                          |
+
+- The guard is for screens only. The real protection is the API: every `/api/admin/*` request
+  checks the role on the server, and admin pages hold no data of their own.
+- `/admin/sign-in` lives in the `(auth)` route group, outside the guard, so it never redirects to
+  itself. #82 replaces its placeholder with the form and returns the admin to `next`.
+- The distributor guard (#89) can reuse `checkRoleAccess("distributor")`.
