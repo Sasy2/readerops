@@ -257,6 +257,10 @@ signed-in, active admin. It uses `checkRoleAccess("admin")` from `src/lib/roleAc
 
 - The guard is for screens only. The real protection is the API: every `/api/admin/*` request
   checks the role on the server, and admin pages hold no data of their own.
-- `/admin/sign-in` lives in the `(auth)` route group, outside the guard, so it never redirects to
-  itself. #82 replaces its placeholder with the form and returns the admin to `next`.
+- `/admin/sign-in` (#82) lives in the `(auth)` route group, outside the guard, so it never
+  redirects to itself. It signs in with `signInAdmin`, then returns the admin to `next` only if
+  `safeAdminNext` (`src/lib/adminSignIn.ts`) says it is an admin page on this site, so a crafted
+  link cannot forward them elsewhere. Field mistakes show next to the field; sign-in failures
+  (wrong details, account turned off, too many tries, no connection) show in `TopModal`. No
+  second-factor step yet: MFA is off and out of scope (docs/auth.md, A-54).
 - The distributor guard (#89) can reuse `checkRoleAccess("distributor")`.
