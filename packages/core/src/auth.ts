@@ -6,6 +6,7 @@ import {
 } from "@supabase/auth-js";
 import { apiRequest, setAccessTokenProvider } from "./api";
 import { supabaseAnonKey, supabaseUrl } from "./env";
+import { readSavedSession, withinOfflineGrace } from "./offlineSession";
 import { normalizeGhanaPhone, phoneLoginEmail } from "./phone";
 
 /**
@@ -52,12 +53,15 @@ export class SignInError extends Error {
 
 let client: GoTrueClient | null = null;
 
+/** Where the session is saved on the device (localStorage). */
+const STORAGE_KEY = "readerops-auth";
+
 /** Created on first use, in the browser only: the session lives in localStorage. */
 function authClient(): GoTrueClient {
   client ??= new GoTrueClient({
     url: `${supabaseUrl()}/auth/v1`,
     headers: { apikey: supabaseAnonKey() },
-    storageKey: "readerops-auth",
+    storageKey: STORAGE_KEY,
     persistSession: true,
     autoRefreshToken: true,
     // Lets an invited admin's email link sign them in to set a password (docs/auth.md).
@@ -68,11 +72,23 @@ function authClient(): GoTrueClient {
 
 const isBrowser = () => typeof window !== "undefined";
 
-/** The current session, or null when signed out. Works offline: it is read from the device. */
+/**
+ * The current session, or null when signed out. Works offline: it is read from the device.
+ *
+ * D-03 (#84): the access token lasts an hour. Offline, Supabase cannot refresh it, so the
+ * client keeps the session saved but reports none. When the refresh failed only because the
+ * network is down, the saved session is used for up to OFFLINE_SESSION_DAYS since its last
+ * refresh, so a distributor stays signed in through days without a network. A rejected token
+ * still signs them out, and the client refreshes it normally once the phone is back online.
+ */
 export async function getSession(): Promise<Session | null> {
   if (!isBrowser()) return null;
-  const { data } = await authClient().getSession();
-  return data.session;
+  const { data, error } = await authClient().getSession();
+  if (data.session) return data.session;
+  if (!isAuthRetryableFetchError(error)) return null;
+
+  const saved = readSavedSession(window.localStorage, STORAGE_KEY);
+  return saved && withinOfflineGrace(saved) ? saved : null;
 }
 
 // Every API call sends the current token (#65's hook), refreshed by auth-js when needed.
