@@ -44,6 +44,8 @@ class AllocationResource extends JsonResource
             'note' => $this->note,
             /** The admin who allocated it (Supabase user id). */
             'created_by' => $this->created_by,
+            /** A-41: confirmed with a different number of pairs than were sent, on any line. */
+            'mismatch' => $this->hasMismatch(),
             'confirmed_at' => $this->confirmed_at,
             'created_at' => $this->created_at,
         ];

@@ -39,6 +39,23 @@ class StockLevels
     }
 
     /**
+     * D-22: the pairs one distributor holds, lowest power first, each with the store's
+     * low-stock threshold for that power as `low_stock_threshold` (null when none is set).
+     * Stock reaches a distributor only by confirming an allocation, so pending ones don't count.
+     *
+     * @return Collection<int, DistributorStock>
+     */
+    public function heldBy(string $distributorId): Collection
+    {
+        return DistributorStock::query()
+            ->leftJoin('store_stock', 'store_stock.lens_power', '=', 'distributor_stock.lens_power')
+            ->where('distributor_stock.distributor_id', $distributorId)
+            ->select('distributor_stock.*', 'store_stock.low_stock_threshold')
+            ->orderBy('distributor_stock.lens_power')
+            ->get();
+    }
+
+    /**
      * A-25: active distributors holding fewer pairs of a lens power than its threshold (A-24),
      * fewest pairs first. Each row carries the threshold it is below as `low_stock_threshold`.
      *

@@ -11,14 +11,15 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Creates allocations (A-19, A-61). An allocation only records what is on its way: no stock
- * moves and no stock_movements row is written until the distributor confirms it (A-21, #39).
+ * moves and no stock_movements row is written until the distributor confirms it (A-21, see
+ * AllocationConfirmer).
  */
 class StockAllocator
 {
     /**
      * Allocate stock to a distributor. Each line may ask for at most the pairs still free in
      * the store: its quantity minus what other pending allocations already promise, so the
-     * confirmations that move the stock (#39) can never take the store below zero.
+     * confirmations that move the stock can never take the store below zero.
      *
      * @param  list<array{lens_power: float|string, quantity: int}>  $lines
      * @param  string  $repaymentDueOn  `Y-m-d`

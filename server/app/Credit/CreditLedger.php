@@ -24,7 +24,7 @@ class CreditLedger
      * never rewrites this debt. Charging the same allocation again returns the first charge
      * (X-06), so a retried confirmation never charges twice.
      *
-     * TODO(#39): the confirm endpoint calls this once it has set received_quantity.
+     * Called by App\Stock\AllocationConfirmer once it has set received_quantity.
      *
      * @throws ValidationException on `unit_cost_pesewas` when no unit cost is set yet (Q-05, Q-06)
      */
