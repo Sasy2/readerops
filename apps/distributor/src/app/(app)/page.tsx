@@ -70,6 +70,7 @@ export default function DistributorHomePage() {
                 one: "referred customer to follow up",
                 other: "referred customers to follow up",
               },
+              href: "/referrals",
             },
             {
               icon: <SyncIcon className="size-5" />,

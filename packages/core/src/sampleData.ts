@@ -9,7 +9,7 @@ export type DistributorSummary = {
   // TODO(#108): from GET /api/stock/mine
   allocationsToConfirm: number;
   lowStock: { lensPower: string; left: number }[];
-  // TODO(#111): from GET /api/referrals/mine
+  // TODO(#42): from the distributor's referrals endpoint; #111 shows the same sample list
   referralsToFollowUp: number;
   // TODO(#107): from the offline queue (D-38)
   waitingToSync: number;

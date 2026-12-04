@@ -37,7 +37,7 @@ type NavItem = {
  * navigation, because the test area must be plain white (S-14).
  */
 const NAV: NavItem[] = [
-  { href: "/", label: "Home", icon: HomeIcon },
+  { href: "/", label: "Home", icon: HomeIcon, includes: ["/referrals"] },
   { href: "/customers", label: "Customers", icon: PeopleIcon },
   { href: "/test", label: "Screen", icon: ScreeningIcon },
   { href: "/stock", label: "Stock", icon: BoxIcon },
@@ -120,10 +120,12 @@ function BottomNav() {
     >
       <ul className="mx-auto grid w-full max-w-reading grid-cols-5">
         {NAV.map(({ href, label, icon: Icon, includes = [] }) => {
+          // "/" is a prefix of every path, so Home matches exactly, plus its own includes.
           const current =
-            href === "/"
-              ? pathname === "/"
-              : [href, ...includes].some((path) => pathname.startsWith(path));
+            (href === "/" ? includes : [href, ...includes]).some((path) =>
+              pathname.startsWith(path),
+            ) ||
+            (href === "/" && pathname === "/");
           return (
             <li key={href}>
               <Link
