@@ -164,6 +164,9 @@ describe("CAPTCHA (#151)", () => {
     expect(
       await failure(signInDistributor("024 123 4567", "123456", "t")),
     ).toBe("captcha_failed");
+  });
+});
+
 describe("getSession offline (#84, D-03)", () => {
   const saved = (refreshedAgoMs: number) => {
     const refreshedAtS = Math.floor((Date.now() - refreshedAgoMs) / 1000);
