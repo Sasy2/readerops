@@ -160,6 +160,7 @@ Shared building blocks for every screen. See them all, with every state, at
 | `StepIndicator`                                            | Multi-step flows                                             | "Step 2 of 5" text plus a progress bar                                                                                                                                                                                                                                                          |
 | `ToastProvider`, `useToast`                                | Short confirmations that need no decision ("Customer saved") | Announced to screen readers; disappears after 6 seconds or on tap. Wrap the app (or a layout) in `ToastProvider`                                                                                                                                                                                |
 | `LoadingState`, `EmptyState`, `ErrorState`, `OfflineState` | The four states every screen needs                           | Icon, short title, one sentence, at most one action                                                                                                                                                                                                                                             |
+| `useApiData`, `ApiDataError` (`@readerops/ui/ApiData`)       | Pages that read from the API                                 | `useApiData<T>(path)` GETs on open and returns `{ data, loading, error, reload }`; `data` keeps the last answer while `reload()` runs, so a refresh after a save does not blank the page. `ApiDataError` shows the offline or error state with "Try again" |
 
 Rules these components follow, from research on older users and users with low literacy:
 
@@ -204,6 +205,17 @@ try {
 - **Sign-in:** the auth module (#81) calls `setAccessTokenProvider` once; every request then
   sends `Authorization: Bearer <token>`.
 - **Server status:** `checkServerHealth()` reads `/api/health`; `<ServerStatus />` shows it.
+- **Lists:** `ApiList<T>` is a whole list (`{ data }`); `ApiPage<T>` is one page of a
+  paginated one (`{ data, meta: { current_page, last_page, total } }`, 50 per page).
+
+### Shared stock helpers (`packages/core/src`)
+
+| Module | What it gives |
+| --- | --- |
+| `lensPower.ts` | `stockedLensPowers()` (+1.00 to +3.00 in 0.25 steps, A-78, same as `server/config/protocol.php`) and `formatLensPower(2.25)` → `"+2.25"` |
+| `quantity.ts` | `quantityError(text, max, min = 1)`: the message for a typed number of pairs, or undefined |
+| `formatDate.ts` | `formatDate` ("4 Dec 2026") and `formatDateTime` ("4 Dec 2026, 14:05") |
+| `stockRequest.ts` | The `StockRequest` type both apps receive (D-24) |
 
 ## Offline (PWA)
 
@@ -247,6 +259,23 @@ The numbers come from `packages/core/src/sampleData.ts` until their endpoints ex
 `TODO(#…)` naming the ticket that replaces it, and both screens say "Sample numbers" on screen.
 Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
 now" otherwise) and `StatTiles` in `packages/ui/src`.
+
+## Admin pages
+
+### Stock (`/stock`, #95)
+
+`apps/admin/src/app/(dashboard)/stock`, rules in `apps/admin/src/lib/stock.ts`.
+
+- **Totals** (A-23): pairs in the store, with distributors and in all (`GET /api/admin/stock`).
+- **Distributors low on stock** (A-25): `GET /api/admin/stock/low`.
+- **Stock by lens power**: every stocked power, with zeros for those not yet received, so an
+  alert level (A-24) can be set before the first delivery. "Change" edits it inline
+  (`PUT /api/admin/stock/thresholds`); an empty field turns the alert off.
+- **Receive stock** (A-18): one line per power, all or nothing (`POST /api/admin/stock/receipts`).
+- **Stock requests** (D-24): what distributors asked for, newest first, paged
+  (`GET /api/admin/stock-requests`). Read only; stock is sent with an allocation (#96).
+
+A delivery or a new alert level reloads the totals and the low-stock list.
 
 ## Auth (`packages/core/src/auth.ts`)
 
