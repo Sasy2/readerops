@@ -288,6 +288,15 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
   for more than is free shows the server's message on that line. From a distributor's page,
   `?distributor=<id>` chooses them and the form returns there.
 
+- **Record a return** (`/stock/return`, #97, A-26): a distributor (deactivated ones too), the
+  powers they hold with their counts, an optional note (`POST /api/admin/stock/returns`). The
+  store goes up; what they owe goes down.
+- **Write off** (`/stock/write-off`, #97, A-27): from Eyecon's store or a distributor, with a
+  **required reason** (`POST /api/admin/stock/write-offs`). A red button, because it removes
+  stock for good. Rules in `apps/admin/src/lib/stockAdjustments.ts`.
+- Both open from `/stock` or the distributor's **Stock they hold** (`?distributor=<id>`, and the
+  form returns there). Asking for more than is held shows the server's message on that line.
+
 Every stock form (receive, send, return, write off) uses `StockLines` for its power lines.
 `useDistributorOptions()` (`apps/admin/src/lib`) reads every page of distributors for pickers.
 

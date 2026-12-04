@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
+import { ButtonLink } from "@readerops/ui/ButtonLink";
 import { LoadingState } from "@readerops/ui/StateMessage";
 import type { ApiList } from "@readerops/core/api";
 import { formatLensPower } from "@readerops/core/lensPower";
@@ -20,15 +21,34 @@ export function HeldStockList({ distributorId }: { distributorId: string }) {
 
   return (
     <section aria-labelledby="held-heading" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="held-heading" className="text-heading font-semibold">
-          Stock they hold
-        </h2>
-        <p className="text-ink-muted">
-          {rows && rows.length > 0
-            ? `${formatPairs(total)} in all. Deliveries count once they confirm them.`
-            : "Deliveries count once they confirm them."}
-        </p>
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 id="held-heading" className="text-heading font-semibold">
+            Stock they hold
+          </h2>
+          <p className="text-ink-muted">
+            {rows && rows.length > 0
+              ? `${formatPairs(total)} in all. Deliveries count once they confirm them.`
+              : "Deliveries count once they confirm them."}
+          </p>
+        </div>
+        {total > 0 && (
+          // #97: stock in their hands comes back to the store, or is written off.
+          <div className="grid grid-cols-2 gap-3 md:w-96">
+            <ButtonLink
+              href={`/stock/return?distributor=${distributorId}`}
+              variant="tinted"
+            >
+              Record a return
+            </ButtonLink>
+            <ButtonLink
+              href={`/stock/write-off?distributor=${distributorId}`}
+              variant="tinted"
+            >
+              Write off
+            </ButtonLink>
+          </div>
+        )}
       </div>
       {stock.error ? (
         <ApiDataError
