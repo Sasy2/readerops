@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\StockController;
+use App\Http\Controllers\Admin\StockRequestController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,3 +24,6 @@ Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
 Route::post('/stock/receipts', [StockController::class, 'receive'])->name('stock.receipts.store');
 Route::put('/stock/thresholds', [StockController::class, 'setThreshold'])->name('stock.thresholds.update');
 Route::get('/stock/low', [StockController::class, 'low'])->name('stock.low');
+
+// D-24: what distributors have asked for.
+Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
