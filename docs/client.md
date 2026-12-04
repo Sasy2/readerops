@@ -163,6 +163,7 @@ Shared building blocks for every screen. See them all, with every state, at
 | `useApiData`, `ApiDataError` (`@readerops/ui/ApiData`)       | Pages that read from the API                                 | `useApiData<T>(path)` GETs on open and returns `{ data, loading, error, reload }`; `data` keeps the last answer while `reload()` runs, so a refresh after a save does not blank the page. `ApiDataError` shows the offline or error state with "Try again" |
 | `Badge`                                                    | A status word ("Active", "Overdue")                          | Tinted pill; `tone`: `success`, `warning`, `danger`, `info`, `neutral`. The word carries the meaning, never the colour alone |
 | `Pager`                                                    | The server's 50-per-page lists                               | "Page 2 of 5" with Previous and Next (labels can change); renders nothing when there is one page |
+| `TopModal`                                                 | Messages that need attention, and confirmations              | Drops in at the top. Pass `onAction` to make it a confirmation: action plus **Cancel**, focus starts on Cancel, `actionVariant="danger"` for hard-to-undo actions, `loading` while it runs. `children` go above the buttons (e.g. a field the action needs) |
 
 Rules these components follow, from research on older users and users with low literacy:
 
@@ -216,7 +217,7 @@ try {
 | --- | --- |
 | `lensPower.ts` | `stockedLensPowers()` (+1.00 to +3.00 in 0.25 steps, A-78, same as `server/config/protocol.php`) and `formatLensPower(2.25)` → `"+2.25"` |
 | `quantity.ts` | `quantityError(text, max, min = 1)`: the message for a typed number of pairs, or undefined |
-| `formatDate.ts` | `formatDate` ("4 Dec 2026") and `formatDateTime` ("4 Dec 2026, 14:05") |
+| `formatDate.ts` | `formatDate` ("4 Dec 2026"), `formatDateTime` ("4 Dec 2026, 14:05") and `todayIso()` ("2026-12-04", for date fields) |
 | `stockRequest.ts` | The `StockRequest` type both apps receive (D-24) |
 
 ## Offline (PWA)
@@ -315,6 +316,10 @@ A delivery or a new alert level reloads the totals and the low-stock list.
   (`PATCH`, A-07); training date, registration and last activity; the stock they hold by lens
   power (`GET /api/admin/distributors/{id}/stock`, A-22). An unknown id says "Distributor not
   found".
+- **Access** (#93), beside the details: **Record training** / **Correct date** (A-03; until it is
+  set they cannot screen, A-04), **Reset PIN** (A-06, the new PIN typed in a confirmation, handed
+  over in person) and **Deactivate** (A-05, a danger confirmation; there is no way back in the
+  app). Each shows its result in a toast and reloads the distributor.
 
 ## Auth (`packages/core/src/auth.ts`)
 

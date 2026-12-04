@@ -11,12 +11,13 @@ import { ApiError } from "@readerops/core/api";
 import { formatDate } from "@readerops/core/formatDate";
 import { distributorStatus, type Distributor } from "@/lib/distributors";
 import { AllocationsList } from "../../stock/AllocationsList";
+import { DistributorActions } from "./DistributorActions";
 import { HeldStockList } from "./HeldStockList";
 import { PlaceForm } from "./PlaceForm";
 
 /**
  * GET /api/admin/distributors/{id}: who they are, where they work, the stock they hold and the
- * stock sent to them (#96).
+ * stock sent to them (#96), and the actions that control their access (#93).
  * Every change reloads the distributor from the server, so the page always matches it.
  */
 export function DistributorDetail({ id }: { id: string }) {
@@ -66,31 +67,43 @@ export function DistributorDetail({ id }: { id: string }) {
         </p>
       </div>
 
-      <Details distributor={person} onSaved={distributor.reload} />
-      <HeldStockList distributorId={person.id} />
-      <section aria-labelledby="sent-heading" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <h2 id="sent-heading" className="text-heading font-semibold">
-              Stock sent
-            </h2>
-            <p className="text-ink-muted">
-              Newest first. Not confirmed means they have not said it arrived.
-            </p>
-          </div>
-          {person.status === "active" && (
-            <div className="sm:w-56">
-              <ButtonLink
-                href={`/stock/allocate?distributor=${person.id}`}
-                variant="tinted"
-              >
-                Send stock
-              </ButtonLink>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-section xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-section">
+          <Details distributor={person} onSaved={distributor.reload} />
+          <HeldStockList distributorId={person.id} />
+          <section
+            aria-labelledby="sent-heading"
+            className="flex flex-col gap-3"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex flex-col gap-1">
+                <h2 id="sent-heading" className="text-heading font-semibold">
+                  Stock sent
+                </h2>
+                <p className="text-ink-muted">
+                  Newest first. Not confirmed means they have not said it
+                  arrived.
+                </p>
+              </div>
+              {person.status === "active" && (
+                <div className="sm:w-56">
+                  <ButtonLink
+                    href={`/stock/allocate?distributor=${person.id}`}
+                    variant="tinted"
+                  >
+                    Send stock
+                  </ButtonLink>
+                </div>
+              )}
             </div>
-          )}
+            <AllocationsList distributorId={person.id} />
+          </section>
         </div>
-        <AllocationsList distributorId={person.id} />
-      </section>
+        <DistributorActions
+          distributor={person}
+          onChanged={distributor.reload}
+        />
+      </div>
     </>
   );
 }
@@ -144,15 +157,6 @@ function Details({
           </div>
         )}
         <dl className="grid gap-x-6 gap-y-3 border-t border-border pt-4 sm:grid-cols-2">
-          <Fact term="Trained on">
-            {distributor.trained_on ? (
-              formatDate(distributor.trained_on)
-            ) : (
-              <span className="text-warning">
-                Not yet. They cannot screen until it is recorded.
-              </span>
-            )}
-          </Fact>
           <Fact term="Registered">{formatDate(distributor.created_at)}</Fact>
           <Fact term="Last active">
             {formatDate(distributor.last_activity_at) || (

@@ -4,7 +4,6 @@ import {
   allocationStatus,
   hasAllocationErrors,
   serverAllocationErrors,
-  todayIso,
   validateAllocation,
   type Allocation,
   type AllocationForm,
@@ -87,11 +86,5 @@ describe("allocationStatus (A-20)", () => {
     expect(allocationStatus({ ...pending, status: "confirmed" }).label).toBe(
       "Confirmed",
     );
-  });
-});
-
-describe("todayIso", () => {
-  it("formats as YYYY-MM-DD", () => {
-    expect(todayIso()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

@@ -12,12 +12,12 @@ import { EmptyState, LoadingState } from "@readerops/ui/StateMessage";
 import { useToast } from "@readerops/ui/Toast";
 import { useApiErrorToast } from "@readerops/ui/useApiErrorToast";
 import { ApiError, apiRequest } from "@readerops/core/api";
+import { todayIso } from "@readerops/core/formatDate";
 import { stockedLensPowers } from "@readerops/core/lensPower";
 import {
   allocationBody,
   hasAllocationErrors,
   serverAllocationErrors,
-  todayIso,
   validateAllocation,
   type Allocation,
   type AllocationErrors,
