@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AppHeader } from "@readerops/ui/AppHeader";
 import { Button } from "@readerops/ui/Button";
 import { ButtonLink } from "@readerops/ui/ButtonLink";
 import { ErrorState, LoadingState } from "@readerops/ui/StateMessage";
@@ -12,9 +13,10 @@ import {
   distributorGuardDecision,
 } from "@/lib/distributorSignIn";
 import { checkRoleAccess, type RoleAccess } from "@readerops/core/roleAccess";
+import { DistributorShell } from "./DistributorShell";
 
 /**
- * Shows distributor pages (/app/*) only to signed-in, active distributors (#89). Everyone else
+ * Shows distributor pages only to signed-in, active distributors (#89). Everyone else
  * sees why, in plain words, and what to do next; signed-out people go to sign-in (#83) and come
  * back to the page they asked for. It re-checks whenever the session changes.
  *
@@ -48,46 +50,63 @@ export function DistributorGuard({ children }: { children: ReactNode }) {
     router.replace(DISTRIBUTOR_SIGN_IN_PATH);
   }
 
-  switch (decision) {
-    case "show":
-      return children;
+  // Only a signed-in distributor gets the app frame and navigation (#90); every other state
+  // shows in a plain header, so nobody sees distributor navigation they cannot use.
+  if (decision === "show")
+    return <DistributorShell>{children}</DistributorShell>;
 
-    case "wrong_role":
-      // 403. An admin may land here from an old link, so show them the way back.
-      return (
-        <ErrorState
-          title="This page is for distributors"
-          message="Your account cannot open the distributor app."
-          action={
-            access?.status === "wrong_role" && access.user.role === "admin" ? (
-              <ButtonLink href={adminAppUrl()}>
-                Go to the admin dashboard
-              </ButtonLink>
-            ) : (
+  return (
+    <div className="flex flex-1 flex-col">
+      <AppHeader widthClassName="max-w-reading" />
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-reading flex-1 flex-col gap-section px-gutter py-section"
+      >
+        {accessMessage()}
+      </main>
+    </div>
+  );
+
+  function accessMessage() {
+    switch (decision) {
+      case "wrong_role":
+        // 403. An admin may land here from an old link, so show them the way back.
+        return (
+          <ErrorState
+            title="This page is for distributors"
+            message="Your account cannot open the distributor app."
+            action={
+              access?.status === "wrong_role" &&
+              access.user.role === "admin" ? (
+                <ButtonLink href={adminAppUrl()}>
+                  Go to the admin dashboard
+                </ButtonLink>
+              ) : (
+                <Button variant="tinted" onClick={signOutAndLeave}>
+                  Sign out
+                </Button>
+              )
+            }
+          />
+        );
+
+      case "deactivated":
+        // A-05: an admin turned the account off.
+        return (
+          <ErrorState
+            title="Your account is turned off"
+            message="You cannot use the app. Call Eyecon to turn it back on."
+            action={
               <Button variant="tinted" onClick={signOutAndLeave}>
                 Sign out
               </Button>
-            )
-          }
-        />
-      );
+            }
+          />
+        );
 
-    case "deactivated":
-      // A-05: an admin turned the account off.
-      return (
-        <ErrorState
-          title="Your account is turned off"
-          message="You cannot use the app. Call Eyecon to turn it back on."
-          action={
-            <Button variant="tinted" onClick={signOutAndLeave}>
-              Sign out
-            </Button>
-          }
-        />
-      );
-
-    default:
-      // Still checking, or on the way to sign-in: never flash distributor content.
-      return <LoadingState />;
+      default:
+        // Still checking, or on the way to sign-in: never flash distributor content.
+        return <LoadingState />;
+    }
   }
 }
