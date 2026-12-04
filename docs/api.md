@@ -10,6 +10,8 @@ Swagger shows what is built.
 | GET | `/api/me` | any signed-in user | Who is signed in: see below |
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
+| GET | `/api/admin/demand-activities` | admin | List logged outreach activities: see below |
+| POST | `/api/admin/demand-activities` | admin | Log an outreach activity: see below |
 
 ### GET /api/me
 
@@ -54,6 +56,26 @@ access ends at once, even with a token that hasn't expired.
 - `204` when removed. Removing an admin again is fine.
 - `404` when `{id}` isn't an admin account (distributors are removed elsewhere).
 - `409` (`code: conflict`) when an admin tries to remove themselves.
+
+### POST /api/admin/demand-activities
+
+Log a demand-building (outreach) activity (A-37). Body:
+`{ "activity_date": "2026-12-03", "area": "Makola Market", "people_reached": 120 }`.
+
+- `activity_date` is `YYYY-MM-DD`, today or earlier. `area` is free text (max 120
+  characters) until regions exist (#19, #20). `people_reached` is an estimate, a whole
+  number from 0 to 1,000,000.
+- `201` with `{ "data": { "id", "activity_date", "area", "people_reached", "logged_by" } }`.
+  `logged_by` is always the signed-in admin's id; a `logged_by` in the body is ignored.
+- `422` with `details` for a missing or invalid field.
+
+### GET /api/admin/demand-activities
+
+Every logged activity, newest `activity_date` first, 50 per page (`?page=2`). Each item
+has the shape above. Laravel's pagination `links` and `meta` (`meta.total`,
+`meta.last_page`) come with `data`. An empty log is `200` with `"data": []`.
+
+Both endpoints are admin only: a distributor gets `403`.
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.
