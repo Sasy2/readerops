@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Distributor;
 
 use App\Credit\CreditLedger;
+use App\Credit\CreditSummary;
 use App\Enums\CreditEntryType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\RepaymentResource;
@@ -38,14 +39,25 @@ class CreditController extends Controller
         $summary = $this->ledger->summarize($entries);
 
         return response()->json(['data' => [
-            /** Whole pesewas owed now. */
-            'balance_pesewas' => $summary->balancePesewas,
-            /** The due date of the oldest unpaid charge; null when nothing is owed. */
-            'next_due_on' => $summary->nextDueOn?->toDateString(),
-            /** True once the next due date has passed. */
-            'overdue' => $summary->overdue,
+            ...$this->summaryArray($summary),
             'unpaid_charges' => UnpaidChargeResource::collection($summary->unpaidCharges),
             'repayments' => RepaymentResource::collection($entries->where('type', CreditEntryType::Repayment)->values()),
         ]]);
+    }
+
+    /**
+     * The balance part of the response (D-41): whole pesewas owed now, the due date of the oldest
+     * unpaid charge (null when nothing is owed) and whether it has passed. The array shape types
+     * `next_due_on` for the API docs, which cannot infer it from the nullable date.
+     *
+     * @return array{balance_pesewas: int, next_due_on: string|null, overdue: bool}
+     */
+    private function summaryArray(CreditSummary $summary): array
+    {
+        return [
+            'balance_pesewas' => $summary->balancePesewas,
+            'next_due_on' => $summary->nextDueOn?->toDateString(),
+            'overdue' => $summary->overdue,
+        ];
     }
 }
