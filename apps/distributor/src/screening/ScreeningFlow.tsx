@@ -10,14 +10,16 @@ import {
   useState,
   type ComponentType,
 } from "react";
+import { LoadingState } from "@readerops/ui/StateMessage";
 import { useToast } from "@readerops/ui/Toast";
 import { TopModal } from "@readerops/ui/TopModal";
 import { customerIdFrom } from "@/lib/selectedCustomer";
+import { downloadProtocol, savedProtocol } from "./activeProtocol";
 import { clearCheckpoint, readCheckpoint, saveCheckpoint } from "./checkpoint";
 import { StopScreeningContext } from "./components/ScreenFrame";
 import { exitFullscreen } from "./device";
 import { newRecord, type StepProps } from "./flow";
-import { DEFAULT_PROTOCOL } from "./protocol";
+import { DEFAULT_PROTOCOL, type Protocol } from "./protocol";
 import { AftercareStep } from "./steps/AftercareStep";
 import { CalibrationStep } from "./steps/CalibrationStep";
 import { CustomerStep } from "./steps/CustomerStep";
@@ -49,8 +51,9 @@ const STEPS: { name: string; Component: ComponentType<StepProps> }[] = [
 /**
  * Runs a full near vision screening on the phone. It starts from a customer found or registered
  * on the server, or typed in when that is not possible, and can be stopped from any distributor
- * screen. A reload carries on at the step it was on (see checkpoint.ts). Protocol values come from the local default config; scoring stays on the phone until
- * #106 sends screenings to the server.
+ * screen. A reload carries on at the step it was on (see checkpoint.ts). It runs under the
+ * server's active protocol (#106, A-13), and the end screen sends the screening for the
+ * server's outcome (S-105).
  */
 export function ScreeningFlow() {
   // Next.js keeps /test alive, hidden, after the distributor leaves it (cacheComponents uses
@@ -58,12 +61,55 @@ export function ScreeningFlow() {
   // throws that run away: after Stop, after the end, or for another customer.
   const [run, setRun] = useState(0);
   const startAfresh = useCallback(() => setRun((count) => count + 1), []);
-  return <ScreeningRun key={run} onStartAfresh={startAfresh} />;
+  const protocol = useActiveProtocol();
+
+  if (!protocol) {
+    return (
+      <main className="flex min-h-dvh flex-col justify-center bg-canvas">
+        <LoadingState title="Opening the screening…" />
+      </main>
+    );
+  }
+  return (
+    <ScreeningRun key={run} protocol={protocol} onStartAfresh={startAfresh} />
+  );
+}
+
+/**
+ * A-13: the protocol saved on the phone at once, then the server's active one, saved for
+ * offline use. A run keeps the protocol it started with, so a download never changes the
+ * numbers mid-screening; the next run uses the new one. With nothing saved and no answer
+ * from the server (first use offline), the built-in v1.0.0 defaults, the same values the
+ * server was seeded with.
+ */
+function useActiveProtocol(): Protocol | null {
+  const [protocol, setProtocol] = useState<Protocol | null>(() =>
+    typeof window === "undefined" ? null : savedProtocol(),
+  );
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    downloadProtocol(controller.signal)
+      .then(setProtocol)
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  return protocol ?? (failed ? DEFAULT_PROTOCOL : null);
 }
 
 /** One screening, from choosing the customer to the end screen. */
-function ScreeningRun({ onStartAfresh }: { onStartAfresh: () => void }) {
-  const protocol = DEFAULT_PROTOCOL;
+function ScreeningRun({
+  protocol: latestProtocol,
+  onStartAfresh,
+}: {
+  protocol: Protocol;
+  onStartAfresh: () => void;
+}) {
+  const [protocol] = useState(latestProtocol);
   const customerId = customerIdFrom(useSearchParams().get("customer"));
   // Read once, on the phone: /test renders in the browser only (see its Suspense boundary).
   const [resumed] = useState(() => readCheckpoint(customerId, STEPS.length));

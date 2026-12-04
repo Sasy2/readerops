@@ -4,27 +4,11 @@
  */
 
 import type { BadgeTone } from "@readerops/ui/Badge";
+import type { Allocation } from "@readerops/core/allocation";
 import { todayIso } from "@readerops/core/formatDate";
 import { validateReceipt, type ReceiptErrors, type ReceiptLine } from "./stock";
 
-/** AllocationResource. */
-export type Allocation = {
-  id: number;
-  distributor: { id: string; full_name: string };
-  status: "pending" | "confirmed";
-  lines: {
-    lens_power: number;
-    quantity: number;
-    /** D-23: what the distributor confirmed; null while pending. */
-    received_quantity: number | null;
-  }[];
-  total_quantity: number;
-  /** A-61: YYYY-MM-DD. */
-  repayment_due_on: string;
-  note: string | null;
-  confirmed_at: string | null;
-  created_at: string;
-};
+export type { Allocation };
 
 export type AllocationForm = {
   distributorId: string;
