@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { SampleDataNote, StatTiles } from "@readerops/ui/StatTiles";
 import { ButtonLink } from "@readerops/ui/ButtonLink";
+import { AlertIcon, BoxIcon, PeopleIcon, SyncIcon } from "@readerops/ui/icons";
+import { sampleDistributorSummary } from "@readerops/core/sampleData";
+import { EarningsCard } from "@/components/EarningsCard";
 import {
   formatCedis,
   sampleDistributorSummary,
@@ -96,13 +99,11 @@ export default function DistributorHomePage() {
           stats={[
             { value: String(summary.month.screenings), label: "Screenings" },
             { value: String(summary.month.sales), label: "Sales" },
-            {
-              value: formatCedis(summary.month.earnedCedis),
-              label: "Earned",
-              note: `${formatCedis(summary.month.verifiedCedis)} verified so far`,
-              wide: true,
-            },
           ]}
+        />
+        <EarningsCard
+          earnedCedis={summary.month.earnedCedis}
+          verifiedCedis={summary.month.verifiedCedis}
         />
         <SampleDataNote />
       </section>
