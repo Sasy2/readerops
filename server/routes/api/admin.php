@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\DistributorController;
 use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Admin\SmsMessageController;
 use App\Http\Controllers\Admin\SmsTemplateController;
@@ -29,6 +30,11 @@ Route::get('/regions', [RegionController::class, 'index'])->name('regions.index'
 Route::post('/regions', [RegionController::class, 'store'])->name('regions.store');
 Route::get('/regions/{region}', [RegionController::class, 'show'])->whereNumber('region')->name('regions.show');
 Route::patch('/regions/{region}', [RegionController::class, 'update'])->whereNumber('region')->name('regions.update');
+// A-01, A-02, A-07: admins register distributors, see them all and move them between regions.
+Route::get('/distributors', [DistributorController::class, 'index'])->name('distributors.index');
+Route::post('/distributors', [DistributorController::class, 'store'])->name('distributors.store');
+Route::get('/distributors/{distributor}', [DistributorController::class, 'show'])->whereUuid('distributor')->name('distributors.show');
+Route::patch('/distributors/{distributor}', [DistributorController::class, 'update'])->whereUuid('distributor')->name('distributors.update');
 // A-55: search the audit log. Read only: no route edits or deletes an entry (A-56).
 Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 
