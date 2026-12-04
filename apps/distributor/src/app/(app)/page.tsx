@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
 import { SampleDataNote, StatTiles } from "@readerops/ui/StatTiles";
 import { ButtonLink } from "@readerops/ui/ButtonLink";
-import { AlertIcon, BoxIcon, PeopleIcon, SyncIcon } from "@readerops/ui/icons";
 import { sampleDistributorSummary } from "@readerops/core/sampleData";
 import { EarningsCard } from "@/components/EarningsCard";
-import {
-  formatCedis,
-  sampleDistributorSummary,
-} from "@readerops/core/sampleData";
 import { HomeAttention } from "@/components/HomeAttention";
 
 export const metadata: Metadata = { title: "Home · ReaderOps" };
@@ -44,46 +39,6 @@ export default function DistributorHomePage() {
         <h2 id="attention-heading" className="text-heading font-semibold">
           Needs attention
         </h2>
-        <AttentionList
-          items={[
-            {
-              icon: <BoxIcon className="size-5" />,
-              count: summary.allocationsToConfirm,
-              label: {
-                one: "stock delivery to confirm",
-                other: "stock deliveries to confirm",
-              },
-            },
-            {
-              icon: <AlertIcon className="size-5" />,
-              count: summary.lowStock.length,
-              label: {
-                one: "lens power running low",
-                other: "lens powers running low",
-              },
-              detail:
-                lowStock && `${lowStock.lensPower}: ${lowStock.left} left`,
-              tone: "warning",
-            },
-            {
-              icon: <PeopleIcon className="size-5" />,
-              count: summary.referralsToFollowUp,
-              label: {
-                one: "referred customer to follow up",
-                other: "referred customers to follow up",
-              },
-              href: "/referrals",
-            },
-            {
-              icon: <SyncIcon className="size-5" />,
-              count: summary.waitingToSync,
-              label: {
-                one: "record not sent yet",
-                other: "records not sent yet",
-              },
-              detail: "They send when you are online.",
-            },
-          ]}
         <HomeAttention
           referralsToFollowUp={summary.referralsToFollowUp}
           waitingToSync={summary.waitingToSync}
@@ -113,14 +68,6 @@ export default function DistributorHomePage() {
               label: "Walk-aways",
               note: `Last month ${summary.lastMonth.walkAways}`,
             },
-            {
-              value: formatCedis(summary.month.earnedCedis),
-              label: "Earned",
-              note: `${formatCedis(summary.month.verifiedCedis)} verified so far`,
-              wide: true,
-            },
-            { value: String(summary.month.screenings), label: "Screenings" },
-            { value: String(summary.month.sales), label: "Sales" },
           ]}
         />
         <EarningsCard

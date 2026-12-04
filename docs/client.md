@@ -255,13 +255,12 @@ Each role lands on a home that shows what needs doing first, then totals:
 
 - **Distributor (distributor app `/`):** the screening first (their core job), then **Needs attention** (stock
   deliveries to confirm, low lens powers, referred customers to follow up, records not sent
-  yet) and **This month**: screenings, sales and walk-aways (customers who needed a power the
-  distributor had none of), each with last month's count under it (#121), then earnings.
-  Sample numbers until the server's #58.
-  yet) and **This month**: screenings and sales, then the earnings card (#119,
-  `components/EarningsCard.tsx`): what was earned, split into **verified** (counts for pay) and
-  **waiting** (checked once the sales are sent), with a bar showing the split. It opens
-  `/earnings`. Sample numbers until the server's #47 and #58.
+  yet; referrals open `/referrals`) and **This month**: screenings, sales and walk-aways
+  (customers who needed a power the distributor had none of), each with last month's count
+  under it (#121), then the earnings card (#119, `components/EarningsCard.tsx`): what was
+  earned, split into **verified** (counts for pay) and **waiting** (checked once the sales are
+  sent), with a bar showing the split. It opens `/earnings`. Sample numbers until the server's
+  #47 and #58.
 - **Admin (admin app `/`):** **Needs attention** (quality flags, low store stock, unconfirmed
   allocations, overdue credit, open referrals, payouts due), each opening its section, and
   **This week**. Sections under `/<section>` (admin app) show a placeholder until their ticket builds
