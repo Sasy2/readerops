@@ -145,6 +145,17 @@ class RegionsTest extends TestCase
             ->assertJsonValidationErrors(['name'], 'error.details');
     }
 
+    public function test_creating_and_editing_a_region_is_audited(): void
+    {
+        $admin = $this->actingAsAdmin();
+
+        $id = $this->postJson('/api/admin/regions', ['name' => 'Ashanti'])->assertCreated()->json('data.id');
+        $this->patchJson("/api/admin/regions/{$id}", ['name' => 'Ashanti North'])->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', ['entity_type' => 'regions', 'entity_id' => (string) $id, 'action' => 'created', 'user_id' => $admin->id]);
+        $this->assertDatabaseHas('audit_logs', ['entity_type' => 'regions', 'entity_id' => (string) $id, 'action' => 'updated', 'user_id' => $admin->id]);
+    }
+
     public function test_an_unknown_region_is_404(): void
     {
         $this->actingAsAdmin();
