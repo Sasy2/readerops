@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReceiveStockRequest;
+use App\Http\Requests\Admin\ReturnStockRequest;
 use App\Http\Requests\Admin\SetLowStockThresholdRequest;
+use App\Http\Requests\Admin\WriteOffStockRequest;
 use App\Http\Resources\LowStockResource;
 use App\Http\Resources\StockMovementResource;
 use App\Http\Resources\StockTotalResource;
@@ -21,7 +23,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Eyecon's stock by lens power: receiving it (A-18), the totals (A-23), the low-stock
- * thresholds (A-24) and the distributors below them (A-25).
+ * thresholds (A-24) and the distributors below them (A-25), returns (A-26) and write-offs
+ * (A-27).
  */
 class StockController extends Controller
 {
@@ -64,6 +67,54 @@ class StockController extends Controller
     public function receive(ReceiveStockRequest $request): JsonResponse
     {
         $movements = $this->ledger->receive($request->validated('items'), $request->validated('note'));
+
+        return StockMovementResource::collection($movements)->response()->setStatusCode(201);
+    }
+
+    /**
+     * Record stock returned.
+     *
+     * A distributor brings pairs back to the store, one line per lens power, all or nothing
+     * (A-26). Each line writes two `returned` movements, both returned: the pairs leaving the
+     * distributor (negative) and arriving in the store (positive).
+     *
+     * @status 201
+     *
+     * @throws AuthenticationException 401: not signed in
+     * @throws AuthorizationException 403: not an active admin
+     * @throws ValidationException 422: not a distributor, or more pairs than they hold
+     */
+    public function returnToStore(ReturnStockRequest $request): JsonResponse
+    {
+        $movements = $this->ledger->returnToStore(
+            $request->validated('distributor_id'),
+            $request->validated('items'),
+            $request->validated('note'),
+        );
+
+        return StockMovementResource::collection($movements)->response()->setStatusCode(201);
+    }
+
+    /**
+     * Write off stock.
+     *
+     * Removes pairs that are lost, broken or stolen, from a distributor's stock or from the
+     * store (no `distributor_id`), all or nothing (A-27). The reason is required and kept as
+     * the note of each `written_off` movement.
+     *
+     * @status 201
+     *
+     * @throws AuthenticationException 401: not signed in
+     * @throws AuthorizationException 403: not an active admin
+     * @throws ValidationException 422: no reason, or more pairs than are held
+     */
+    public function writeOff(WriteOffStockRequest $request): JsonResponse
+    {
+        $movements = $this->ledger->writeOff(
+            $request->validated('distributor_id'),
+            $request->validated('items'),
+            $request->validated('reason'),
+        );
 
         return StockMovementResource::collection($movements)->response()->setStatusCode(201);
     }

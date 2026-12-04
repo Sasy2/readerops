@@ -32,18 +32,10 @@ class AdminResource extends JsonResource
             /** The Supabase user id. */
             'id' => $this->id,
             'full_name' => $this->full_name,
-            /**
-             * Empty only if the Supabase login is gone.
-             *
-             * @var string|null
-             */
+            /** Empty only if the Supabase login is gone. */
             'email' => $this->login->email,
             'role' => $this->role,
-            /**
-             * `invited` until they first sign in through the invite link.
-             *
-             * @var 'invited'|'active'
-             */
+            /** `invited` until they first sign in through the invite link. */
             'status' => $this->login->invited ? 'invited' : 'active',
             /** The signed-in admin. They cannot remove themselves (409). */
             'is_me' => $this->resource->is($request->user()),

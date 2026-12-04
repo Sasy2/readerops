@@ -28,6 +28,8 @@ Swagger shows what is built.
 | GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
 | GET | `/api/admin/stock` | admin | Stock totals by lens power: see below |
 | POST | `/api/admin/stock/receipts` | admin | Record stock received: see below |
+| POST | `/api/admin/stock/returns` | admin | Record stock a distributor returns to the store: see below |
+| POST | `/api/admin/stock/write-offs` | admin | Write off lost or broken stock, with a reason: see below |
 | PUT | `/api/admin/stock/thresholds` | admin | Set a low-stock threshold: see below |
 | GET | `/api/admin/stock/low` | admin | Distributors low on stock: see below |
 | GET | `/api/admin/allocations` | admin | Stock sent to distributors, pending or confirmed: see below |
@@ -333,6 +335,42 @@ A-18: add a delivery to Eyecon's store, one line per lens power. All lines are s
   `distributor_id` is `null` because the stock went to the store.
 - `422` with `details` when `items` is empty, a power is repeated or not a stocked power, or a
   quantity is not a whole number from 1 to 100000.
+
+### POST /api/admin/stock/returns
+
+A-26: a distributor brings pairs back to the store, one line per lens power, all or nothing.
+Works for a deactivated distributor too.
+
+```json
+{
+  "distributor_id": "e6253f9f-0cab-46f7-bf66-616d8f21809e",
+  "items": [{ "lens_power": 2.0, "quantity": 3 }],
+  "note": "Moving away"
+}
+```
+
+- `201` with the movements written, **two per line**: the pairs leaving the distributor
+  (`type: "returned"`, `distributor_id` set, negative `quantity`), then arriving in the store
+  (`distributor_id: null`, positive `quantity`). The store's count goes up, the distributor's
+  down.
+- `422` on `items.N.quantity` when the distributor holds fewer pairs, e.g. "The distributor
+  holds only 0 pairs of this power." Nothing is saved then. `422` on `distributor_id` when
+  it isn't a distributor.
+- Any lens power the distributor holds can be returned, even one outside today's protocol
+  range.
+- A return lowers what the distributor owes (A-66) once balances exist (#27).
+
+### POST /api/admin/stock/write-offs
+
+A-27: remove pairs that are lost, broken or stolen, all or nothing. Body: `items` as above, a
+required `reason` (up to 255 characters), and `distributor_id` for a distributor's stock. Leave
+`distributor_id` out for Eyecon's store.
+
+- `201` with one `written_off` movement per line, negative `quantity`, and the reason as its
+  `note`.
+- `422` on `reason` when it's missing ("Say why this stock is written off."), and on
+  `items.N.quantity` when fewer pairs are held ("The store holds only 6 pairs of this
+  power."). Nothing is saved then.
 
 ### PUT /api/admin/stock/thresholds
 

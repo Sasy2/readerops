@@ -33,21 +33,13 @@ class DistributorResource extends JsonResource
             /** Null only for distributors registered before regions existed. */
             'region' => $region === null ? null : ['id' => $region->id, 'name' => $region->name],
             'community' => $this->distributor?->community,
-            /**
-             * A-03: the day they were trained; null until an admin records it.
-             *
-             * @var string|null
-             */
+            /** A-03: the day they were trained; null until an admin records it. */
             'trained_on' => $this->distributor?->trained_on?->toDateString(),
             /** `deactivated` distributors cannot sign in (A-05). */
             'status' => $this->status,
             /** A-07: pairs held across every lens power. */
             'stock_held' => (int) $this->distributor_stock_sum_quantity,
-            /**
-             * A-07: when they last did something in the app; null if never.
-             *
-             * @var string|null
-             */
+            /** A-07: when they last did something in the app; null if never. */
             'last_activity_at' => $lastActivity === null ? null : Carbon::parse($lastActivity)->toIso8601ZuluString(),
             'created_at' => $this->created_at,
         ];
