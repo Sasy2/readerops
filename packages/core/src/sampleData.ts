@@ -4,12 +4,16 @@
  * these says so, so nobody mistakes them for real figures.
  */
 
-/** What a distributor needs to act on, and how their month is going. */
+/**
+ * What a distributor needs to act on, and how their month is going. Deliveries to confirm and
+ * low stock are real (#108: StockAttention in the distributor app).
+ */
 export type DistributorSummary = {
   // TODO(#108): from GET /api/stock/mine
   allocationsToConfirm: number;
   lowStock: { lensPower: string; left: number }[];
   // TODO(#42): from the distributor's referrals endpoint; #111 shows the same sample list
+  // TODO(#111): from GET /api/referrals/mine
   referralsToFollowUp: number;
   // TODO(#107): from the offline queue (D-38)
   waitingToSync: number;
@@ -47,8 +51,6 @@ export type AdminSummary = {
 
 export function sampleDistributorSummary(): DistributorSummary {
   return {
-    allocationsToConfirm: 2,
-    lowStock: [{ lensPower: "+2.00", left: 1 }],
     referralsToFollowUp: 3,
     waitingToSync: 4,
     month: { screenings: 18, sales: 7, earnedCedis: 84, verifiedCedis: 60 },

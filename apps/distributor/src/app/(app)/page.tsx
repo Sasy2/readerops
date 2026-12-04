@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
-import { AttentionList } from "@readerops/ui/AttentionList";
 import { SampleDataNote, StatTiles } from "@readerops/ui/StatTiles";
 import { ButtonLink } from "@readerops/ui/ButtonLink";
-import { AlertIcon, BoxIcon, PeopleIcon, SyncIcon } from "@readerops/ui/icons";
 import {
   formatCedis,
   sampleDistributorSummary,
 } from "@readerops/core/sampleData";
+import { HomeAttention } from "@/components/HomeAttention";
 
 export const metadata: Metadata = { title: "Home · ReaderOps" };
 
 /**
  * /app: the distributor's home. The screening comes first because it is their core job; below
- * it, what needs their attention and how the month is going. Sample data until the endpoints exist.
+ * it, what needs their attention and how the month is going. Stock items are real (#108); the
+ * rest is sample data until the endpoints exist.
  */
 export default function DistributorHomePage() {
   const summary = sampleDistributorSummary();
-  const lowStock = summary.lowStock[0];
 
   return (
     <>
@@ -82,6 +81,9 @@ export default function DistributorHomePage() {
               detail: "They send when you are online.",
             },
           ]}
+        <HomeAttention
+          referralsToFollowUp={summary.referralsToFollowUp}
+          waitingToSync={summary.waitingToSync}
         />
       </section>
 
