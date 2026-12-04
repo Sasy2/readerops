@@ -18,10 +18,13 @@ Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('s
 Route::post('/stock-requests', [StockRequestController::class, 'store'])->name('stock-requests.store');
 Route::get('/stock-requests/{stockRequest}', [StockRequestController::class, 'show'])->whereNumber('stockRequest')->name('stock-requests.show');
 
-// D-06 to D-09, D-40: find a returning customer by phone, register a new one with consent,
-// and read a customer's history (D-07). The phone goes in a POST body, never a URL (X-14).
+// D-06 to D-09, D-40: list and search your own customers, find a returning customer by phone,
+// register a new one with consent, and read a customer's history (D-07). A phone to look up
+// goes in a POST body, never a URL (X-14).
+Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
 Route::post('/customers/lookup', [CustomerController::class, 'lookup'])->name('customers.lookup');
 Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+Route::get('/customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
 Route::get('/customers/{customer}/history', [CustomerController::class, 'history'])->whereNumber('customer')->name('customers.history');
 
 // S-93, S-106: the only way a screening enters the system. Idempotent on idempotency_key.

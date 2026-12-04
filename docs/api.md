@@ -43,8 +43,10 @@ Swagger shows what is built.
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
 | GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
+| GET | `/api/distributor/customers` | distributor | Your own customers, searchable: see below |
 | POST | `/api/distributor/customers/lookup` | distributor | Find a returning customer by phone: see below |
 | POST | `/api/distributor/customers` | distributor | Register a customer, only with consent: see below |
+| GET | `/api/distributor/customers/{id}` | distributor | One of your own customers: see below |
 | GET | `/api/distributor/customers/{id}/history` | distributor | A customer's screenings and referrals: see below |
 | GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
 | PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
@@ -601,6 +603,30 @@ customer) is found with what screening needs, and not their name or consent reco
 The date of birth drives the age gates and the starting power (S-21, S-77); the language
 runs the screening in the customer's language. Their history stays with the distributor
 who registered them.
+
+### GET /api/distributor/customers
+
+D-06: the customers **you** registered, newest first, 50 per page (`?page=2`), with `links`
+and `meta` like the other paginated lists. Each is a customer as above, plus
+`last_screened_at` (`null` when never screened):
+
+```json
+{ "id": 42, "registered_by_me": true, "name": "Akosua Boateng", "date_of_birth": "1968-03-14", "sex": "female", "language": "tw", "consented_at": "2026-12-04T10:00:00.000000Z", "last_screened_at": "2026-12-01T09:00:00.000000Z" }
+```
+
+- `?search=` matches part of the name, ignoring case.
+- **Not by phone.** A phone never goes in a URL (X-14), so find someone by phone with
+  `POST /api/distributor/customers/lookup` below. It also finds customers another distributor
+  registered (D-40), who are never listed here (X-01). The phone is encrypted, so only a whole
+  number can be found, never part of one.
+- `422` when `search` is over 120 characters; `403` for an admin.
+
+### GET /api/distributor/customers/{id}
+
+One customer **you** registered, as in the list above (with `last_screened_at`). The screening
+uses it to reopen `/test?customer={id}` after a reload. `403` for another distributor's customer:
+an id alone never reveals someone else's customer (X-01); serve them through the lookup (D-40).
+`404` when no customer has this id.
 
 ### POST /api/distributor/customers/lookup
 
