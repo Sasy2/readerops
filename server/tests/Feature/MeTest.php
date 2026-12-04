@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Distributor;
 use App\Models\Profile;
+use App\Models\Region;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,6 +32,12 @@ class MeTest extends TestCase
     public function test_a_distributor_gets_their_profile_with_region_and_community(): void
     {
         $distributor = $this->actingAsDistributor(Profile::factory()->distributor()->create(['full_name' => 'Kofi Asante']));
+        Distributor::factory()->create([
+            'profile_id' => $distributor->id,
+            'region_id' => Region::factory()->create(['name' => 'Ashanti'])->id,
+            'community' => 'Ejisu',
+            'trained_on' => '2026-11-20',
+        ]);
 
         $this->getJson('/api/me')
             ->assertOk()
@@ -38,9 +46,21 @@ class MeTest extends TestCase
                 'full_name' => 'Kofi Asante',
                 'role' => 'distributor',
                 'status' => 'active',
-                'region' => null,
-                'community' => null,
+                'region' => 'Ashanti',
+                'community' => 'Ejisu',
+                'can_screen' => true,
             ]]);
+    }
+
+    public function test_a_distributor_registered_before_regions_gets_null_region_and_community(): void
+    {
+        $this->actingAsDistributor();
+
+        $this->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('data.region', null)
+            ->assertJsonPath('data.community', null)
+            ->assertJsonPath('data.can_screen', false);
     }
 
     public function test_the_phone_number_is_not_returned(): void

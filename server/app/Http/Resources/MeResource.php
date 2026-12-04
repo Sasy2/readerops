@@ -25,13 +25,17 @@ class MeResource extends JsonResource
             'full_name' => $this->full_name,
             'role' => $this->role,
             'status' => $this->status,
-            // Only for distributors. TODO(#20): fill from the distributor's assigned region and
-            // community once regions exist (#19); until then they are always null.
-            $this->mergeWhen($this->role === ProfileRole::Distributor, [
-                /** The distributor's region; null until regions exist. */
-                'region' => null,
-                /** The distributor's community; null until regions exist. */
-                'community' => null,
+            // Only for distributors.
+            $this->mergeWhen($this->role === ProfileRole::Distributor, fn (): array => [
+                /** The distributor's region; null until an admin assigns one. */
+                'region' => $this->distributor?->region?->name,
+                /** The distributor's community; null until an admin sets it. */
+                'community' => $this->distributor?->community,
+                /**
+                 * A-04: false until an admin records their training; the app shows no screening
+                 * until it is true.
+                 */
+                'can_screen' => $this->distributor?->canScreen() ?? false,
             ]),
         ];
     }

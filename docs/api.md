@@ -18,6 +18,13 @@ Swagger shows what is built.
 | POST | `/api/admin/regions` | admin | Create a region: see below |
 | GET | `/api/admin/regions/{id}` | admin | One region: see below |
 | PATCH | `/api/admin/regions/{id}` | admin | Edit a region: see below |
+| GET | `/api/admin/distributors` | admin | List distributors: see below |
+| POST | `/api/admin/distributors` | admin | Register a distributor (creates their login): see below |
+| GET | `/api/admin/distributors/{id}` | admin | One distributor: see below |
+| PATCH | `/api/admin/distributors/{id}` | admin | Move a distributor to another region or community: see below |
+| PUT | `/api/admin/distributors/{id}/training` | admin | Record a distributor's training date: see below |
+| POST | `/api/admin/distributors/{id}/deactivate` | admin | Deactivate a distributor: see below |
+| PUT | `/api/admin/distributors/{id}/pin` | admin | Reset a distributor's PIN: see below |
 | GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
 | GET | `/api/admin/stock` | admin | Stock totals by lens power: see below |
 | POST | `/api/admin/stock/receipts` | admin | Record stock received: see below |
@@ -48,8 +55,10 @@ The signed-in user, so the client knows which screens to show. Needs
 
 - `role` is `admin`, `distributor` or `reviewer`, and `status` is `active` (a `deactivated`
   account gets `403` instead).
-- `region` and `community` are only present for a distributor. They are `null` until
-  regions exist (#19, #20).
+- `region` (the region's name), `community` and `can_screen` are only present for a
+  distributor. `region` and `community` are `null` until an admin assigns them
+  (`PATCH /api/admin/distributors/{id}`). `can_screen` is `false` until an admin records their
+  training (A-04): the app shows no screening until it is `true`.
 - The phone number is never returned.
 - `401` without a valid token, `403` for a deactivated account or a user with no profile
   (error shape below).
@@ -121,6 +130,56 @@ The operating areas distributors work in (A-01). A region looks like:
   region. `404` when `{id}` isn't a region.
 - Regions can't be deleted through the API.
 - Every create and edit is written to the audit log (`entity_type: "regions"`).
+
+### Distributors: /api/admin/distributors
+
+Admins register distributors, which creates their login, and see them all (A-01, A-02,
+A-07). `{id}` is the distributor's Supabase user id. A distributor looks like:
+
+```json
+{
+  "id": "7b2d3e4f-2222-4333-8444-555566667777",
+  "full_name": "Kofi Asante",
+  "phone": "+233241234567",
+  "region": { "id": 1, "name": "Ashanti" },
+  "community": "Ejisu",
+  "trained_on": null,
+  "status": "active",
+  "stock_held": 10,
+  "last_activity_at": "2026-12-03T10:00:00Z",
+  "created_at": "2026-12-01T09:00:00.000000Z"
+}
+```
+
+- `GET /api/admin/distributors`: every distributor, active and deactivated, sorted by name,
+  50 per page (`?page=2`). `stock_held` is the pairs they hold across every lens power.
+  `last_activity_at` is their latest stock request for now. Screenings and sales count too
+  once they are recorded (#31).
+- `POST /api/admin/distributors`: body `full_name`, `phone` (a Ghana number in any common
+  form), `region_id` and `community`, plus **one** kind of login:
+  - `pin` (6 digits): they sign in with their phone and PIN. The server builds the login
+    email from the phone (`docs/auth.md`).
+  - or `email` + `password` (at least 8 characters): they sign in with those.
+
+  `201` with `{ "data": distributor }`. `422` on `phone` when the phone already has a login,
+  on `email` when the email does, and on `pin` when both kinds of login are sent. `503` when
+  Supabase cannot be reached.
+- `GET /api/admin/distributors/{id}`: `200` with `{ "data": distributor }`.
+- `PATCH /api/admin/distributors/{id}`: send `region_id`, `community` or both. `200` with
+  `{ "data": distributor }`.
+- `404` when `{id}` isn't a distributor. Distributors registered before regions existed have
+  `region` and `community` `null` until an admin sets them with `PATCH`.
+- Status lives on the login's profile, not in `distributors`.
+- `PUT /api/admin/distributors/{id}/training`: body `{ "trained_on": "2026-11-20" }`, a
+  `YYYY-MM-DD` day not in the future (A-03). Sending it again corrects the date. Until it is
+  set the distributor can't screen (`can_screen: false` in `/api/me`, A-04). `200` with
+  `{ "data": distributor }`.
+- `POST /api/admin/distributors/{id}/deactivate`: no body. Their access ends at once, even
+  with a token that hasn't expired, and their records are kept (A-05). Deactivating again is
+  fine. `200` with `{ "data": distributor }`, `status: "deactivated"`.
+- `PUT /api/admin/distributors/{id}/pin`: body `{ "pin": "730215" }`, 6 digits (A-06). The
+  admin passes the PIN on in person; there is no self-service reset. Devices already signed in
+  stay signed in. `204`. `404` when the distributor has no login.
 
 ### GET /api/admin/audit-logs
 
