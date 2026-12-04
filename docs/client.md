@@ -685,11 +685,18 @@ Every admin page sits inside `AdminShell`, which `AdminGuard` renders only for a
 | 1024px and up                        | Sidebar, always visible                                                      |
 | Below 1024px (phones, 768px tablets) | Top bar with a labelled **Menu** button that opens the same menu in a drawer |
 
-- **Look:** a soft grey canvas (`bg-surface-subtle`) with white panels (`rounded-sheet bg-surface`)
-  separated by space, never by borders or shadows. The sidebar is its own floating panel; the top
-  bar is frosted glass (`bg-surface/70 backdrop-blur-xl`) that stays on top while the page scrolls
-  and says where you are ("Admin / Stock"). Menu items are pills; the current one is accent on the
-  accent tint. New admin panels follow the same rule: `rounded-sheet bg-surface`, no border.
+- **Look:** the mist canvas (`bg-canvas`, #f3f8f8: near-white with a breath of the accent) with
+  white panels (`rounded-sheet bg-surface`) separated by space, never by borders or shadows. The
+  sidebar is a floating deep-teal panel (`bg-accent-deep`) with white text; the current page is a
+  white pill. The top bar is frosted glass (`bg-surface/75 backdrop-blur-xl`) that stays on top
+  while the page scrolls and says where you are ("Admin / Stock").
+- **Page blocks** (`components/admin/Page.tsx`), so every page reads the same way:
+  - `PageHeader`: the section's icon on an accent tile, the title, one sentence on what the page
+    is for, and its actions (the main one filled, the rest white).
+  - `Figures`: the page's numbers in a row; the first is the lead figure on deep teal.
+  - `Panel`: one white panel per section with its title, an optional count chip and action
+    inside. Rows inside a panel sit on the canvas colour (`rounded-card bg-canvas`); tables get an
+    accent-tint header row.
 - `useAdminUser()` gives pages inside the shell the signed-in admin (the dashboard greets them).
 
 - **Sections** come from `adminSections.ts`: title, Lucide icon, and the ticket that builds the

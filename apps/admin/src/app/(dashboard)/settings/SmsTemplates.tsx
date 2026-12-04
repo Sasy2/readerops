@@ -17,6 +17,7 @@ import {
   templateTitle,
   type SmsTemplate,
 } from "@/lib/smsTemplates";
+import { Panel } from "@/components/admin/Page";
 
 /** A-57: the six SMS texts (GET /api/admin/sms-templates), each edited in place. */
 export function SmsTemplates() {
@@ -25,16 +26,11 @@ export function SmsTemplates() {
   );
 
   return (
-    <section aria-labelledby="sms-heading" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="sms-heading" className="text-heading font-semibold">
-          SMS messages
-        </h2>
-        <p className="text-ink-muted">
-          The texts customers and distributors receive. Words in {"{braces}"}{" "}
-          are filled in for each message.
-        </p>
-      </div>
+    <Panel
+      id="sms-heading"
+      title="SMS messages"
+      description="The texts customers and distributors receive. Words in {braces} are filled in for each message."
+    >
       {templates.error ? (
         <ApiDataError
           title="Could not load SMS messages"
@@ -54,7 +50,7 @@ export function SmsTemplates() {
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -103,7 +99,7 @@ function TemplateCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-sheet bg-surface p-gutter">
+    <li className="flex flex-col gap-3 rounded-card bg-canvas p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <h3 className="font-semibold">{title}</h3>

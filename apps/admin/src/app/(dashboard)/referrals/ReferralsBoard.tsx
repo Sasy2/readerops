@@ -48,7 +48,7 @@ export function ReferralsBoard() {
         />
       </div>
       {meta && meta.total > 0 && (
-        <p className="text-ink-muted">
+        <p className="text-label text-ink-muted">
           {meta.total} {status} {meta.total === 1 ? "referral" : "referrals"}
           {status === "open" ? ", longest waiting first." : "."}
         </p>
@@ -76,7 +76,7 @@ export function ReferralsBoard() {
       ) : (
         <ul
           aria-busy={list.loading || undefined}
-          className="flex flex-col gap-3"
+          className="grid items-start gap-3 xl:grid-cols-2"
         >
           {list.data.data.map((referral) => (
             <li key={referral.id}>

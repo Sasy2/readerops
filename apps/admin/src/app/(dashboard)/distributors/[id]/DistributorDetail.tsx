@@ -15,6 +15,7 @@ import { CreditSection } from "./CreditSection";
 import { DistributorActions } from "./DistributorActions";
 import { HeldStockList } from "./HeldStockList";
 import { PlaceForm } from "./PlaceForm";
+import { Panel } from "@/components/admin/Page";
 
 /**
  * GET /api/admin/distributors/{id}: who they are, where they work, the stock they hold, the
@@ -58,36 +59,37 @@ export function DistributorDetail({ id }: { id: string }) {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-title font-semibold">{person.full_name}</h1>
-          <Badge tone={status.tone}>{status.label}</Badge>
+      <div className="flex items-start gap-4 pt-2">
+        <span
+          aria-hidden="true"
+          className="flex size-14 shrink-0 items-center justify-center rounded-card bg-accent text-heading font-semibold text-surface"
+        >
+          {initials(person.full_name)}
+        </span>
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em]">
+              {person.full_name}
+            </h1>
+            <Badge tone={status.tone}>{status.label}</Badge>
+          </div>
+          <p className="text-ink-muted">
+            {person.phone ?? "Signs in with an email address"}
+          </p>
         </div>
-        <p className="text-ink-muted">
-          {person.phone ?? "Signs in with an email address"}
-        </p>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-section xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-section">
           <Details distributor={person} onSaved={distributor.reload} />
           <HeldStockList distributorId={person.id} />
-          <section
-            aria-labelledby="sent-heading"
-            className="flex flex-col gap-3"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex flex-col gap-1">
-                <h2 id="sent-heading" className="text-heading font-semibold">
-                  Stock sent
-                </h2>
-                <p className="text-ink-muted">
-                  Newest first. Not confirmed means they have not said it
-                  arrived.
-                </p>
-              </div>
-              {person.status === "active" && (
-                <div className="sm:w-56">
+          <Panel
+            id="sent-heading"
+            title="Stock sent"
+            description="Newest first. Not confirmed means they have not said it arrived."
+            action={
+              person.status === "active" && (
+                <div className="sm:w-48">
                   <ButtonLink
                     href={`/stock/allocate?distributor=${person.id}`}
                     variant="tinted"
@@ -95,10 +97,11 @@ export function DistributorDetail({ id }: { id: string }) {
                     Send stock
                   </ButtonLink>
                 </div>
-              )}
-            </div>
+              )
+            }
+          >
             <AllocationsList distributorId={person.id} />
-          </section>
+          </Panel>
           <CreditSection distributorId={person.id} name={person.full_name} />
         </div>
         <DistributorActions
@@ -178,4 +181,10 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
       <dd className="font-semibold">{children}</dd>
     </div>
   );
+}
+
+/** Up to two initials for the distributor's tile. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase();
 }

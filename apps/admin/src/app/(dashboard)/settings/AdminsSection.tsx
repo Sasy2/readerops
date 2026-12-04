@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
 import { Badge } from "@readerops/ui/Badge";
 import { Button } from "@readerops/ui/Button";
-import { Card } from "@readerops/ui/Card";
 import { LoadingState } from "@readerops/ui/StateMessage";
 import { TopModal } from "@readerops/ui/TopModal";
 import { useToast } from "@readerops/ui/Toast";
@@ -12,6 +11,7 @@ import { useApiErrorToast } from "@readerops/ui/useApiErrorToast";
 import { apiRequest, type ApiList } from "@readerops/core/api";
 import { adminStatus, type Admin } from "@/lib/admins";
 import { InviteAdminForm } from "./InviteAdminForm";
+import { Panel } from "@/components/admin/Page";
 
 /**
  * A-52, A-53: who has admin access (GET /api/admin/admins, newest first), Remove for everyone but
@@ -21,16 +21,12 @@ export function AdminsSection() {
   const admins = useApiData<ApiList<Admin>>("/api/admin/admins");
 
   return (
-    <section aria-labelledby="admins-heading" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="admins-heading" className="text-heading font-semibold">
-          Admins
-        </h2>
-        <p className="text-ink-muted">
-          Admins can manage distributors, stock, the screening protocol and
-          payouts.
-        </p>
-      </div>
+    <Panel
+      id="admins-heading"
+      title="Admins"
+      description="Admins can manage distributors, stock, the screening protocol and payouts."
+      count={admins.data?.data.length}
+    >
       {admins.error ? (
         <ApiDataError
           title="Could not load admins"
@@ -42,18 +38,18 @@ export function AdminsSection() {
       ) : (
         <ul
           aria-busy={admins.loading || undefined}
-          className="divide-y divide-border rounded-sheet bg-surface"
+          className="divide-y divide-border rounded-card bg-canvas"
         >
           {admins.data.data.map((admin) => (
             <AdminRow key={admin.id} admin={admin} onRemoved={admins.reload} />
           ))}
         </ul>
       )}
-      <Card className="flex flex-col gap-4">
-        <h3 className="font-semibold">Invite an admin</h3>
+      <div className="flex flex-col gap-4 rounded-card bg-accent-tint/60 p-4">
+        <h3 className="font-semibold text-accent-deep">Invite an admin</h3>
         <InviteAdminForm onInvited={admins.reload} />
-      </Card>
-    </section>
+      </div>
+    </Panel>
   );
 }
 

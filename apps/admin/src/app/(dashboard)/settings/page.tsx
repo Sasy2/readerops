@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { History, MessageSquareText, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ChevronRightIcon } from "@readerops/ui/icons";
-import { Card } from "@readerops/ui/Card";
 import { AdminsSection } from "./AdminsSection";
 import { PriceSettingsForm } from "./PriceSettingsForm";
 import { SmsTemplates } from "./SmsTemplates";
+import { PageHeader, Panel } from "@/components/admin/Page";
 
 export const metadata: Metadata = { title: "Settings · ReaderOps" };
 
@@ -16,44 +17,46 @@ export const metadata: Metadata = { title: "Settings · ReaderOps" };
 export default function SettingsPage() {
   return (
     <>
-      <h1 className="text-title font-semibold">Settings</h1>
+      <PageHeader
+        section="settings"
+        title="Settings"
+        description="Prices, who has admin access, the texts ReaderOps sends, and the records it keeps."
+      />
 
-      <section aria-labelledby="prices-heading" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="prices-heading" className="text-heading font-semibold">
-            Prices and commission
-          </h2>
-          <p className="text-ink-muted">
-            The amounts every sale, payout and stock debt is worked out with.
-          </p>
-        </div>
-        <Card>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-section xl:grid-cols-2">
+        <Panel
+          id="prices-heading"
+          title="Prices and commission"
+          description="The amounts every sale, payout and stock debt is worked out with."
+        >
           <PriceSettingsForm />
-        </Card>
-      </section>
+        </Panel>
+        <AdminsSection />
+      </div>
 
-      <AdminsSection />
       <SmsTemplates />
 
       <section
         aria-labelledby="records-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="records-heading" className="text-heading font-semibold">
+        <h2 id="records-heading" className="sr-only">
           Records
         </h2>
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 md:grid-cols-2">
           <li>
             <RecordLink
               href="/settings/audit-log"
-              title="Open the audit log"
+              icon={History}
+              title="Audit log"
               detail="Search every change by person, action and date."
             />
           </li>
           <li>
             <RecordLink
               href="/settings/sms-messages"
-              title="Open the SMS log"
+              icon={MessageSquareText}
+              title="SMS log"
               detail="Every text message sent, and whether it went."
             />
           </li>
@@ -66,20 +69,28 @@ export default function SettingsPage() {
 /** A read-only record kept elsewhere, opened from Settings. */
 function RecordLink({
   href,
+  icon: Icon,
   title,
   detail,
 }: {
   href: string;
+  icon: LucideIcon;
   title: string;
   detail: string;
 }) {
   return (
     <Link
       href={href}
-      className="flex min-h-touch items-center justify-between gap-3 rounded-sheet bg-surface px-4 py-4 hover:bg-surface-subtle"
+      className="group flex min-h-touch items-center gap-4 rounded-sheet bg-surface p-5 transition-colors hover:bg-accent-tint"
     >
-      <span className="flex flex-col">
-        <span className="font-semibold text-accent">{title}</span>
+      <span
+        aria-hidden="true"
+        className="flex size-11 shrink-0 items-center justify-center rounded-card bg-accent-tint text-accent transition-colors group-hover:bg-accent group-hover:text-surface"
+      >
+        <Icon className="size-5" />
+      </span>
+      <span className="flex flex-1 flex-col">
+        <span className="font-semibold">{title}</span>
         <span className="text-label text-ink-muted">{detail}</span>
       </span>
       <ChevronRightIcon

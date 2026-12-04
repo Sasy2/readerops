@@ -1,6 +1,9 @@
 import type { HTMLAttributes } from "react";
 
-/** White panel on the canvas, for grouping one piece of content (a customer, a stock line). */
+/**
+ * White panel on the mist canvas, for grouping one piece of content (a customer, a stock line).
+ * Separated by space, never by a border or shadow.
+ */
 export function Card({
   className = "",
   ...props

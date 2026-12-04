@@ -28,7 +28,7 @@ export function StockTable({
         <caption className="sr-only">
           Pairs of each lens power, and the alert level for distributors
         </caption>
-        <thead className="border-b border-border text-label text-ink-muted">
+        <thead className="bg-accent-tint/70 text-label text-accent-deep">
           <tr>
             <th scope="col" className="px-4 py-3 font-semibold">
               Power

@@ -1,4 +1,7 @@
-/** iOS segmented control (HIG segmented-controls.md): one choice from a few equal-width options. */
+/**
+ * iOS segmented control (HIG segmented-controls.md): one choice from a few equal-width options.
+ * The chosen one is filled with the accent, so it reads as on at a glance.
+ */
 export function SegmentedControl<T extends string>({
   label,
   options,
@@ -14,7 +17,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-control bg-surface-subtle p-0.5"
+      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-pill bg-accent-tint p-1"
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -25,7 +28,7 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option.value)}
-            className={`min-h-9 rounded-[8px] text-label font-semibold transition-colors ${selected ? "bg-surface shadow-card" : "text-ink"}`}
+            className={`min-h-10 rounded-pill px-3 text-label font-semibold transition-colors duration-200 ${selected ? "bg-accent text-surface" : "text-accent hover:bg-surface/70"}`}
           >
             {option.label}
           </button>

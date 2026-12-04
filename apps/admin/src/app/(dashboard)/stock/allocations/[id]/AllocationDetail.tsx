@@ -97,7 +97,7 @@ export function AllocationDetail({ id }: { id: string }) {
         </h2>
         <div className="overflow-x-auto rounded-sheet bg-surface">
           <table className="w-full min-w-md text-left tabular-nums">
-            <thead className="border-b border-border text-label text-ink-muted">
+            <thead className="bg-accent-tint/70 text-label text-accent-deep">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Power

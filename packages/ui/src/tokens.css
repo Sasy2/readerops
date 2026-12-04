@@ -13,10 +13,11 @@
  */
 @theme {
   /* Surfaces — S-14 requires plain #ffffff for the near-vision screening area */
-  --color-canvas: #f6f8fa;
+  /* Mist: near-white with a breath of the accent teal, so pages are never stark or grey. */
+  --color-canvas: #f3f8f8;
   --color-surface: #ffffff;
-  --color-surface-subtle: #eef2f6;
-  --color-surface-hover: #e3e9f0;
+  --color-surface-subtle: #ebf3f3;
+  --color-surface-hover: #deeaea;
   --color-optotype-bg: #ffffff;
   --color-optotype-fg: #000000;
 
@@ -30,6 +31,8 @@
   --color-accent-hover: #09555c;
   --color-accent-pressed: #084e54;
   --color-accent-tint: #e6f3f4;
+  /* Deep teal for the admin sidebar and lead figures; white text on it is 11:1. */
+  --color-accent-deep: #073f44;
 
   /* Structural borders (border-strong is 3.92:1 on white for form controls) */
   --color-border: #d5dde6;

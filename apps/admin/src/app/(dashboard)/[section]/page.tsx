@@ -6,6 +6,7 @@ import {
   ADMIN_SECTIONS,
   isAdminSection,
 } from "@/components/admin/adminSections";
+import { PageHeader } from "@/components/admin/Page";
 
 type Props = { params: Promise<{ section: string }> };
 
@@ -45,16 +46,18 @@ export default async function AdminSectionPage({ params }: Props) {
 
   return (
     <>
-      <h1 className="text-title font-semibold">{title}</h1>
-      <EmptyState
-        title="Coming soon"
-        message={`This page is being built (#${ticket}).`}
-        action={
-          <ButtonLink href="/" variant="tinted">
-            Back to dashboard
-          </ButtonLink>
-        }
-      />
+      <PageHeader section={section} title={title} />
+      <div className="rounded-sheet bg-surface py-6">
+        <EmptyState
+          title="Coming soon"
+          message={`This page is being built (#${ticket}).`}
+          action={
+            <ButtonLink href="/" variant="tinted">
+              Back to dashboard
+            </ButtonLink>
+          }
+        />
+      </div>
     </>
   );
 }

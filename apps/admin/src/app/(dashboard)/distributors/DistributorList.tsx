@@ -16,6 +16,7 @@ import {
   type Distributor,
 } from "@/lib/distributors";
 import { formatPairs } from "@/lib/stock";
+import { Panel } from "@/components/admin/Page";
 
 /**
  * GET /api/admin/distributors: everyone, active and deactivated, sorted by name, 50 per page.
@@ -55,16 +56,18 @@ export function DistributorList() {
   }
 
   return (
-    <section aria-labelledby="list-heading" className="flex flex-col gap-3">
-      <h2 id="list-heading" className="text-heading font-semibold">
-        {meta?.total} {meta?.total === 1 ? "distributor" : "distributors"}
-      </h2>
+    <Panel
+      id="list-heading"
+      title="All distributors"
+      description="Open someone to change their details, PIN, training or stock."
+      count={meta?.total}
+    >
       <div className="overflow-x-auto rounded-sheet bg-surface">
         <table
           aria-busy={list.loading || undefined}
           className="w-full min-w-3xl text-left tabular-nums"
         >
-          <thead className="border-b border-border text-label text-ink-muted">
+          <thead className="bg-accent-tint/70 text-label text-accent-deep">
             <tr>
               <th scope="col" className="px-4 py-3 font-semibold">
                 Name
@@ -131,6 +134,6 @@ export function DistributorList() {
           onChange={setPage}
         />
       )}
-    </section>
+    </Panel>
   );
 }

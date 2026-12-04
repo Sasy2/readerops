@@ -24,7 +24,7 @@ export function StatTiles({
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className={`flex flex-col gap-0.5 rounded-card border border-border bg-surface px-3 py-3 ${stat.wide ? "col-span-full" : ""}`}
+          className={`flex flex-col gap-0.5 rounded-sheet bg-surface px-4 py-4 ${stat.wide ? "col-span-full" : ""}`}
         >
           <dt className="order-2 text-label text-ink-muted">{stat.label}</dt>
           <dd className="order-1 text-title font-semibold tabular-nums">

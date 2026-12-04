@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ReferralsBoard } from "./ReferralsBoard";
+import { PageHeader } from "@/components/admin/Page";
 
 export const metadata: Metadata = { title: "Referrals · ReaderOps" };
 
@@ -10,13 +11,11 @@ export const metadata: Metadata = { title: "Referrals · ReaderOps" };
 export default function ReferralsPage() {
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-title font-semibold">Referrals</h1>
-        <p className="max-w-reading text-ink-muted">
-          Customers the screening sent to an eye care professional. Make sure
-          someone checks that each one went.
-        </p>
-      </div>
+      <PageHeader
+        section="referrals"
+        title="Referrals"
+        description="Customers the screening sent to an eye care professional. Make sure someone checks that each one went."
+      />
       <ReferralsBoard />
     </>
   );

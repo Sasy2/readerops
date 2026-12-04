@@ -44,7 +44,7 @@ export function ReferralCard(props: Props) {
   const Heading = props.headingLevel ?? "h3";
 
   return (
-    <article className="flex flex-col gap-4 rounded-sheet bg-surface p-gutter">
+    <article className="flex h-full flex-col gap-4 rounded-sheet bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <Heading className="text-heading font-semibold">

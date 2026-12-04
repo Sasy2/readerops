@@ -122,7 +122,7 @@ export function SmsLog() {
               aria-busy={log.loading || undefined}
               className="w-full min-w-2xl text-left"
             >
-              <thead className="border-b border-border text-label text-ink-muted">
+              <thead className="bg-accent-tint/70 text-label text-accent-deep">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     When
