@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Distributor;
 use App\Models\Profile;
 use App\Models\ProtocolVersion;
+use App\Models\Referral;
 use App\Models\Screening;
 use App\Models\ScreeningSymbol;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,9 +48,9 @@ class ScreeningSubmitTest extends TestCase
             ->assertJsonPath('data.customer_id', $this->customer->id)
             ->assertJsonPath('data.protocol_version', $this->protocol->version)
             ->assertJsonPath('data.symbol_count', 2)
-            // Not scored until #34: the phone keeps showing "pending check" (S-73).
-            ->assertJsonPath('data.outcome', null)
-            ->assertJsonPath('data.outcome_reason', null);
+            // S-105: scored by the server. Only 1 of the 5 red-flag questions was answered.
+            ->assertJsonPath('data.outcome', 'INCOMPLETE')
+            ->assertJsonPath('data.outcome_reason', 'red_flags_unanswered');
 
         $screening = Screening::findOrFail($body['id']);
         $this->assertSame($this->distributor->id, $screening->distributor_id);
@@ -57,11 +58,58 @@ class ScreeningSubmitTest extends TestCase
         $this->assertSame(['px_per_mm' => 11.4, 'dpr' => 3, 'screen_width' => 412, 'screen_height' => 915, 'user_agent' => 'Chrome/120', 'calibrated_at' => '2026-12-06T09:00:00Z', 'smallest_drawable_index' => 13], $screening->calibration);
         // S-73: the phone's provisional result is kept to compare, not trusted.
         $this->assertSame('BUY', $screening->provisional_outcome->value);
-        $this->assertNull($screening->outcome);
+        $this->assertSame('INCOMPLETE', $screening->outcome->value);
 
         $symbols = ScreeningSymbol::where('screening_id', $body['id'])->orderBy('sequence')->get();
         $this->assertSame(['up', null], $symbols->pluck('answered')->all());
         $this->assertSame('N8', $symbols[0]->n);
+    }
+
+    public function test_a_full_screening_is_scored_buy_by_the_server(): void
+    {
+        $body = $this->scorableScreening();
+
+        $this->postJson('/api/distributor/screenings', $body)
+            ->assertCreated()
+            ->assertJsonPath('data.outcome', 'BUY')
+            ->assertJsonPath('data.outcome_reason', 'fit_confirmed');
+        $this->assertSame(0, Referral::count());
+    }
+
+    public function test_the_servers_outcome_replaces_the_phones_and_a_refer_raises_a_referral(): void
+    {
+        // S-105, S-26: the phone said BUY, but the customer answered yes to a red flag.
+        $body = $this->scorableScreening();
+        $body['red_flag_answers'][2]['answer'] = true;
+
+        $this->postJson('/api/distributor/screenings', $body)
+            ->assertCreated()
+            ->assertJsonPath('data.outcome', 'REFER')
+            ->assertJsonPath('data.outcome_reason', 'red_flag');
+
+        $this->assertDatabaseHas('referrals', ['screening_id' => $body['id'], 'customer_id' => $this->customer->id, 'status' => 'open']);
+        $this->assertSame('BUY', Screening::findOrFail($body['id'])->provisional_outcome->value);
+    }
+
+    public function test_a_retried_refer_raises_one_referral(): void
+    {
+        $body = $this->scorableScreening();
+        $body['red_flag_answers'][0]['answer'] = true;
+
+        $this->postJson('/api/distributor/screenings', $body)->assertCreated();
+        $this->postJson('/api/distributor/screenings', $body)->assertOk()->assertJsonPath('data.outcome', 'REFER');
+
+        $this->assertSame(1, Referral::count());
+    }
+
+    public function test_the_customers_age_is_taken_from_their_date_of_birth(): void
+    {
+        $this->customer->forceFill(['date_of_birth' => '2010-01-01'])->save();
+
+        $this->postJson('/api/distributor/screenings', $this->scorableScreening())
+            ->assertCreated()
+            ->assertJsonPath('data.outcome', 'BLOCKED')
+            ->assertJsonPath('data.outcome_reason', 'under_18');
     }
 
     public function test_the_same_idempotency_key_returns_the_original_and_stores_nothing(): void
@@ -208,6 +256,39 @@ class ScreeningSubmitTest extends TestCase
             'chosen_power' => 2.0,
             'ladder' => ['smallest_passed_index' => 9, 'stop_reason' => 'failed_level'],
             'provisional' => ['outcome' => 'BUY', 'reason' => 'fit_confirmed'],
+        ];
+    }
+
+    /**
+     * A body the server scores BUY: all 5 red flags answered no, distance passed, near
+     * passed down to N8 and failed at N6, and +1.50 read 5 of 5, clear at the string.
+     *
+     * @return array<string, mixed>
+     */
+    private function scorableScreening(): array
+    {
+        $sequence = 0;
+        $run = function (string $phase, int $levelIndex, int $correct, ?float $power = null) use (&$sequence): array {
+            $symbols = [];
+            for ($i = 0; $i < 5; $i++) {
+                $symbols[] = [...$this->symbol(++$sequence, $i < $correct ? 'up' : null), 'phase' => $phase, 'level_index' => $levelIndex, 'lens_power' => $power];
+            }
+
+            return $symbols;
+        };
+
+        $symbols = $run('distance', 0, 5);
+        foreach ([4, 5, 6, 7, 8, 9] as $level) {
+            $symbols = [...$symbols, ...$run('near', $level, 5)];
+        }
+
+        return [
+            ...$this->screening(),
+            'red_flag_answers' => array_map(fn (int $i): array => ['question' => "Question $i", 'answer' => false], range(1, 5)),
+            'symbols' => [...$symbols, ...$run('near', 10, 1), ...$run('fit', 8, 5, 1.5)],
+            'fit_attempts' => [['power' => 1.5, 'clarity' => 'at']],
+            'recommended_power' => 1.5,
+            'chosen_power' => 1.5,
         ];
     }
 

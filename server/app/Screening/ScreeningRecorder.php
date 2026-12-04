@@ -2,22 +2,28 @@
 
 namespace App\Screening;
 
+use App\Enums\ScreeningOutcome;
+use App\Models\Customer;
+use App\Models\ProtocolVersion;
+use App\Models\Referral;
 use App\Models\Screening;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Stores a screening the phone recorded, exactly once (S-93, S-106, X-06). The only place a
- * screening is written; the rows can never change afterwards (S-107).
+ * Stores a screening the phone recorded, exactly once (S-93, S-106, X-06), with the outcome
+ * the server decided (S-105). The only place a screening is written; the rows can never
+ * change afterwards (S-107).
  */
 class ScreeningRecorder
 {
+    public function __construct(private Scorer $scorer) {}
+
     /**
-     * Stores the screening and its symbols, or returns the one already stored under the same
-     * idempotency key. `created` is false for a retry.
-     *
-     * TODO(#34): score the raw records here and store the server's outcome with the row.
+     * Scores the screening and stores it with its symbols, and a referral for a REFER (S-26);
+     * or returns the one already stored under the same idempotency key. `created` is false
+     * for a retry.
      *
      * @param  array<string, mixed>  $payload  the validated StoreScreeningRequest body
      * @param  string  $distributorId  the signed-in distributor, never taken from the body
@@ -76,6 +82,11 @@ class ScreeningRecorder
      */
     private function store(array $payload, string $distributorId): Screening
     {
+        // Scored with the protocol the phone ran (A-13) and the customer's date of birth.
+        $protocol = ProtocolVersion::where('version', $payload['protocol_version'])->firstOrFail();
+        $customer = Customer::findOrFail($payload['customer_id']);
+        $score = $this->scorer->score($payload, $customer->date_of_birth, ScoringRules::fromProtocol($protocol));
+
         $screening = Screening::create([
             'id' => $payload['id'],
             'idempotency_key' => $payload['idempotency_key'],
@@ -97,6 +108,9 @@ class ScreeningRecorder
             'provisional_ladder' => $payload['ladder'],
             'provisional_outcome' => $payload['provisional']['outcome'] ?? null,
             'provisional_reason' => $payload['provisional']['reason'] ?? null,
+            // S-105: the server's outcome replaces the phone's.
+            'outcome' => $score->outcome,
+            'outcome_reason' => $score->reason,
         ]);
 
         $screening->symbols()->createMany(array_map(fn (array $symbol): array => [
@@ -114,6 +128,11 @@ class ScreeningRecorder
             'stroke_device_px' => $symbol['stroke_device_px'],
             'shown_at' => $symbol['shown_at'],
         ], $payload['symbols']));
+
+        // S-26: every referred customer is followed up (A-45 to A-47).
+        if ($score->outcome === ScreeningOutcome::Refer) {
+            Referral::create(['screening_id' => $screening->id, 'customer_id' => $screening->customer_id]);
+        }
 
         return $screening;
     }
