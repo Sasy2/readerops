@@ -43,6 +43,9 @@ Swagger shows what is built.
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
 | GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
+| POST | `/api/distributor/customers/lookup` | distributor | Find a returning customer by phone: see below |
+| POST | `/api/distributor/customers` | distributor | Register a customer, only with consent: see below |
+| GET | `/api/distributor/customers/{id}/history` | distributor | A customer's screenings: see below |
 | GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
 | PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
 | GET | `/api/protocol/active` | admin, distributor | The protocol screenings run under now: see below |
@@ -565,6 +568,95 @@ it belongs to another distributor, `404` when it does not exist.
 
 Every distributor's requests, newest first, 50 per page, with `links` and `meta` as above.
 
+### Customers
+
+The person a distributor is serving (C-02). A distributor finds them by phone (D-06), or
+registers them with their consent (D-08, D-09, X-15). The phone number is **never** in a
+response or a log (X-14): it is stored encrypted and looked up through a keyed hash, so any
+written form of the same number (`024 123 4567`, `+233241234567`, `233241234567`) finds the
+same customer. One customer per phone, across all distributors.
+
+A customer looks like this to the distributor who registered them:
+
+```json
+{
+  "id": 42,
+  "registered_by_me": true,
+  "name": "Akosua Boateng",
+  "date_of_birth": "1968-03-14",
+  "sex": "female",
+  "language": "tw",
+  "consented_at": "2026-12-04T10:00:00.000000Z"
+}
+```
+
+**A customer another distributor registered** (D-40: any distributor can serve a returning
+customer) is found, but only as `{ "id": 42, "registered_by_me": false }`: enough to serve
+them, none of their details (X-01). What else that distributor may see is an open question
+(see #38).
+
+### POST /api/distributor/customers/lookup
+
+Body: `{ "phone": "024 123 4567" }`. The phone is in the body, not the URL, so it never lands
+in an access log or the browser history.
+
+- `200` with `{ "data": <customer> }`.
+- `404` (`not_found`) when no customer has this phone: register them.
+- `422` when `phone` is not a Ghana mobile number.
+
+### POST /api/distributor/customers
+
+Body:
+
+```json
+{
+  "phone": "024 123 4567",
+  "name": "Akosua Boateng",
+  "date_of_birth": "1968-03-14",
+  "sex": "female",
+  "language": "tw",
+  "consent": true
+}
+```
+
+`consent` must be `true` (D-09, X-15). The server records `consented_at` (now) and the
+signed-in distributor as the one who took consent; both are ignored if sent in the body. The
+phone is stored as `+233XXXXXXXXX`.
+
+- `201` with `{ "data": <customer> }`.
+- `422` with `details` when `consent` is missing or not `true` ("Ask the customer for consent
+  before saving."), the phone is not a Ghana number, `name` is empty or over 120 characters,
+  `date_of_birth` is not a past `YYYY-MM-DD`, `sex` is not `female` or `male`, or `language`
+  is missing. Nothing is saved.
+- `409` (`conflict`) when a customer with this phone is already registered, by you or by
+  another distributor. Look them up instead. The response holds none of their details.
+- `403` for an admin: only distributors register customers.
+
+### GET /api/distributor/customers/{id}/history
+
+D-07: the screenings of a customer you registered, newest first, with the outcome the server
+decided. It includes screenings another distributor did for them (`served_by_me: false`).
+Purchases and referrals are added here once those records exist.
+
+```json
+{
+  "data": {
+    "screenings": [
+      {
+        "id": "0b7c1f2e-…",
+        "started_at": "2026-12-01T09:00:00.000000Z",
+        "outcome": "BUY",
+        "chosen_power": 1.5,
+        "served_by_me": true
+      }
+    ]
+  }
+}
+```
+
+`screenings` is `[]` when there are none. `403` for another distributor's customer, `404`
+when the customer does not exist.
+
 ### GET /api/admin/price-settings
 
 The money values sales, commission and stock credit use (A-15, A-16, A-17, A-59).
@@ -717,8 +809,6 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/customers?phone=` | distributor | Find a returning customer |
-| POST | `/api/customers` | distributor | Register, requires recorded consent |
 | POST | `/api/screenings` | distributor | Submit raw trials, server scores and returns outcome |
 | POST | `/api/sales` | distributor | Only against a screening scored BUY |
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |

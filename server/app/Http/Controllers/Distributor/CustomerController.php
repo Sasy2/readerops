@@ -11,6 +11,7 @@ use App\Http\Resources\CustomerScreeningResource;
 use App\Models\Customer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -18,7 +19,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * A distributor finds a returning customer by phone (D-06, D-40), registers a new one with
@@ -37,15 +37,12 @@ class CustomerController extends Controller
      *
      * @throws AuthenticationException 401: not signed in
      * @throws AuthorizationException 403: not an active distributor
-     * @throws NotFoundHttpException 404: no customer has this phone; register them
+     * @throws ModelNotFoundException 404: no customer has this phone; register them
      * @throws ValidationException 422: not a Ghana phone number
      */
     public function lookup(FindCustomerRequest $request): CustomerResource
     {
-        $customer = Customer::withPhone($request->validated('phone'))->first()
-            ?? throw new NotFoundHttpException;
-
-        return new CustomerResource($customer);
+        return new CustomerResource(Customer::withPhone($request->validated('phone'))->firstOrFail());
     }
 
     /**
