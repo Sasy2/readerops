@@ -35,6 +35,12 @@ return [
         'service_role_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
     ],
 
+    // A-57: which App\Sms\SmsSender sends SMS. Only `log` exists: the course build logs SMS
+    // instead of sending them (docs/architecture.md > SMS).
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

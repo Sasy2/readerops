@@ -10,6 +10,9 @@ Swagger shows what is built.
 | GET | `/api/me` | any signed-in user | Who is signed in: see below |
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
+| GET | `/api/admin/sms-templates` | admin | Every SMS template and its text: see below |
+| PUT | `/api/admin/sms-templates/{key}` | admin | Edit an SMS template's text: see below |
+| GET | `/api/admin/sms-messages` | admin | Sent SMS and their delivery status: see below |
 
 ### GET /api/me
 
@@ -54,6 +57,67 @@ access ends at once, even with a token that hasn't expired.
 - `204` when removed. Removing an admin again is fine.
 - `404` when `{id}` isn't an admin account (distributors are removed elsewhere).
 - `409` (`code: conflict`) when an admin tries to remove themselves.
+
+### GET /api/admin/sms-templates
+
+The six SMS templates (A-57), in this order: `receipt`, `referral`, `reminder`,
+`second_pair_offer`, `aftercare`, `repayment_receipt`.
+
+```json
+{
+  "data": [
+    {
+      "key": "receipt",
+      "recipient": "customer",
+      "body": "Thank you for buying reading glasses from {distributor_name}. You paid GHS {amount} on {date}. Keep this SMS as your receipt.",
+      "placeholders": ["distributor_name", "amount", "date"],
+      "edited": false,
+      "updated_at": null
+    }
+  ]
+}
+```
+
+- `recipient` is `customer`, or `distributor` for `repayment_receipt` (D-44).
+- `edited` is `false` (and `updated_at` `null`) while the default text is in use.
+
+### PUT /api/admin/sms-templates/{key}
+
+Edit a template's text. Body: `{ "body": "Thanks! {distributor_name} got GHS {amount} on {date}." }`.
+The new text is used for every SMS sent from then on.
+
+- `200` with `{ "data": { …the template, as above } }`, the first edit included.
+- `404` when `{key}` isn't one of the six templates.
+- `422` with `details.body` when the text is empty, longer than 306 characters (two SMS
+  parts), or uses a placeholder this template doesn't have, e.g. `{amount}` in `referral`.
+
+### GET /api/admin/sms-messages
+
+Every SMS sent, newest first, 50 per page (`?page=2`), with its delivery status (A-58). Filter
+with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
+
+```json
+{
+  "data": [
+    {
+      "id": "9b2c4f7e-…",
+      "template": "receipt",
+      "recipient_type": "customer",
+      "recipient_id": "42",
+      "status": "sent",
+      "driver": "log",
+      "sent_at": "2026-12-04T10:00:00.000000Z",
+      "created_at": "2026-12-04T10:00:00.000000Z"
+    }
+  ],
+  "links": { "…": "…" },
+  "meta": { "current_page": 1, "per_page": 50, "total": 1, "…": "…" }
+}
+```
+
+- The phone number and the text are never returned or stored (X-14). `recipient_id` is the
+  customer id, or the distributor's profile id.
+- `422` with `details.status` or `details.template` for an unknown filter value.
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.

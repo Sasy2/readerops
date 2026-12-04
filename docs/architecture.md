@@ -87,3 +87,36 @@ The redaction is a safety net, not permission. When you write `Log::…`:
 - log ids (`customer_id`, `screening_id`), never the person's details;
 - pass data as context (`Log::info('Sale recorded', ['sale_id' => $id])`), not in the message;
 - a new kind of personal field means a new entry in `Redactor::SENSITIVE_KEYS`, with a test.
+
+## SMS
+
+Every SMS goes through `App\Sms\SmsService` (A-57, A-58). It fills the template, saves a
+row in `sms_messages` with the delivery status (`pending` → `sent` or `failed`), and hands
+the message to an `App\Sms\SmsSender`.
+
+**Drivers.** `SMS_DRIVER` picks the sender (`config/services.php` > `sms`, bound in
+`AppServiceProvider`). The course build only has `log`: SMS are written to the log, not
+sent. To add a real provider, write a class that implements `SmsSender` and add a `match`
+arm for its name; `SmsService` does not change.
+
+**No phone numbers in logs or tables.** The log driver writes one line per SMS with the
+message id, template, recipient type and recipient id, never the phone number or the text
+(the text can hold a name and an amount). `sms_messages` keeps the same ids, not the phone
+or the text. A driver that fails is recorded as `failed` and logged with the message id and
+exception class only, because a provider's error can quote the number.
+
+**When SMS are sent.** Call these after the record is committed. A failed SMS never throws,
+so it cannot undo a sale or repayment:
+
+| Event | Method | Templates |
+| --- | --- | --- |
+| Sale (C-03, S-91) | `sendSaleMessages()` | `receipt`, then `aftercare` |
+| Referral (C-04) | `sendReferral()` | `referral` |
+| Stock credit repayment (D-44) | `sendRepaymentReceipt()` | `repayment_receipt`, to the distributor |
+
+`reminder` and `second_pair_offer` are editable now and are sent on a schedule from #50.
+
+**Templates.** Admins edit the texts (`PUT /api/admin/sms-templates/{key}`). A template
+nobody has edited has no row and uses its default text (`SmsTemplateKey::defaultBody()`).
+Each template allows only its own `{placeholders}`, so an unknown one is refused when the
+admin saves, not sent to a customer as `{name}`.

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\OpenApi\ApiErrorResponseExtension;
+use App\Sms\LogSmsSender;
+use App\Sms\SmsSender;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,7 +23,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->registerSmsSender();
+    }
+
+    /**
+     * A-57: SMS_DRIVER picks the SMS sender. A real provider is one more match arm.
+     */
+    private function registerSmsSender(): void
+    {
+        $this->app->bind(SmsSender::class, fn (): SmsSender => match (config('services.sms.driver')) {
+            'log' => new LogSmsSender,
+            default => throw new InvalidArgumentException('Unknown SMS_DRIVER ['.config('services.sms.driver').'].'),
+        });
     }
 
     /**
