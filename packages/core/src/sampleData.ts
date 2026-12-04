@@ -9,6 +9,10 @@
  * low stock are real (#108: StockAttention in the distributor app).
  */
 export type DistributorSummary = {
+  // TODO(#108): from GET /api/stock/mine
+  allocationsToConfirm: number;
+  lowStock: { lensPower: string; left: number }[];
+  // TODO(#42): from the distributor's referrals endpoint; #111 shows the same sample list
   // TODO(#111): from GET /api/referrals/mine
   referralsToFollowUp: number;
   // TODO(#107): from the offline queue (D-38)

@@ -309,6 +309,20 @@ offline, those two rows are left out instead of blocking the home.
 - **Sample data** until the server's #41 (`apps/distributor/src/lib/myCredit.ts`, in the shape
   of `GET /api/admin/distributors/{id}/credit`); the page says "Sample numbers".
 
+### Follow up referrals (`/referrals`, #111)
+
+`apps/distributor/src/app/(app)/referrals`, rules in `apps/distributor/src/lib/myReferrals.ts`,
+opened from the home's "referred customers to follow up".
+
+- **List** (A-46): each referred customer assigned to the distributor, with why the screening
+  referred them in plain words (never a diagnosis, S-75), how long it has waited, a **Call**
+  button (`tel:`) and **Record follow-up**.
+- **Record follow-up** (A-47) takes over the page: how it ended, the same three outcomes an admin
+  closes a referral with (`CLOSING_OUTCOMES`, `@readerops/core/referral`, shared with the admin
+  app), and an optional note of up to 255 characters.
+- **Sample data** until the server's #42: a recorded follow-up only leaves the list until the
+  page reloads, and the page says "Sample numbers".
+
 ## Admin pages
 
 ### Stock (`/stock`, #95)
