@@ -283,7 +283,11 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 - **Deliveries to check** (D-23): allocations Eyecon sent that are still `pending`
   (`GET /api/distributor/allocations?status=pending`), first on the page because they block
   selling. Hidden when there are none.
-- **Check delivery** takes over the page (one task per screen): one field per lens power,
+- **Check delivery** opens `/stock?delivery=<id>` (#232), which takes over the page (one task
+  per screen) from `GET /api/distributor/allocations/{id}`. The screen comes from the URL only,
+  so a reload or the phone's Back button keeps it. A delivery already confirmed shows what
+  arrived; another distributor's (`403`, X-01) or an unknown one says it can't be opened. The
+  check itself: one field per lens power,
   filled in with the pairs sent, to change if fewer arrived (0 up to the pairs sent). A shortfall
   says "Eyecon will see this" (A-41). A `TopModal` asks once more, because confirming can't be
   undone: it moves the pairs into the distributor's stock and adds their cost to what they owe
@@ -297,6 +301,9 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
   says so and the form keeps what was typed. Queueing it to send later waits for the offline
   queue (#107).
 - **Your requests**: your own, newest first, 50 per page (`GET /api/distributor/stock-requests`).
+  Each opens in full at `/stock?request=<id>` (#232, `GET /api/distributor/stock-requests/{id}`).
+- `lib/idParam.ts` reads a whole-number id from the URL (`?delivery=`, `?request=`,
+  `?customer=` on `/test`); anything else is ignored, so a bad link never reaches the API.
 
 The home's "Needs attention" reads the same two endpoints (`components/HomeAttention.tsx`):
 deliveries to confirm and powers running low, each opening `/stock`. Until they load, or when
@@ -360,7 +367,11 @@ opened from **Profile → Your money**. It replaced the last distributor placeho
 
 - **Sent to distributors** (#96, A-20): allocations, newest first, paged, opening on **Not
   confirmed** (`GET /api/admin/allocations?status=`). The same list, for one distributor, is on
-  their page.
+  their page. The date opens the allocation.
+- **One allocation** (`/stock/allocations/<id>`, #232, `GET /api/admin/allocations/{id}`): who,
+  when it was sent and confirmed, pay by, the note, and sent against arrived for each power. A
+  line that arrived different is tinted red with the difference, and the page is badged
+  "Different from sent" (A-41).
 - **Send stock** (`/stock/allocate`, #96, A-19, A-61): an active distributor, one line per power
   (each option shows the pairs in the store), and the day they must pay by
   (`POST /api/admin/allocations`). Nothing leaves the store until they confirm; a line asking
@@ -387,8 +398,10 @@ A delivery or a new alert level reloads the totals and the low-stock list.
 
 - **List** (A-01): every region, sorted by name (`GET /api/admin/regions`).
 - **Add a region**: name (unique) and an optional description (`POST /api/admin/regions`).
-- **Edit** opens the same form inside the region's row (`PATCH /api/admin/regions/{id}`); a
-  blank description clears it.
+- **Edit** loads that region fresh (`GET /api/admin/regions/{id}`, #232), so the form never
+  starts from a stale list, then opens the same form inside its row
+  (`PATCH /api/admin/regions/{id}`); a blank description clears it. A region that has gone says
+  so.
 - A distributor's region is changed on their own page (#92).
 
 ### Distributors (`/distributors`, #92)
@@ -457,6 +470,12 @@ whole pesewas and shows as cedis (`@readerops/core/money`).
 - **Close referral** (A-47): a confirmation with how it ended (completed, declined,
   unreachable) and an optional note (`POST …/close`). A closed referral is final; if someone
   closed it meanwhile (`409`), the list reloads.
+- The customer's name opens **one referral** (`/referrals/<id>`, #232,
+  `GET /api/admin/referrals/{id}`): the same card and actions, and **Personal data** (C-09).
+  **Delete personal data** asks first in a danger `TopModal`, because it can't be undone, then
+  `DELETE /api/admin/customers/{id}/personal-data`. Only the name and phone go; screenings and
+  referrals stay. The referral page is the only admin screen that shows a customer, so this is
+  where a customer's request is handled.
 
 ### Settings (`/settings`)
 
@@ -478,6 +497,10 @@ whole pesewas and shows as cedis (`@readerops/core/money`).
   distributors), what they did (added, changed, removed) and a date range; filters apply on
   **Search**. Newest first, 50 per page, each change listed field by field
   ("Name: Kumasi → Kumasi North"). Read only. Rules in `apps/admin/src/lib/auditLog.ts`.
+- **SMS log** (`/settings/sms-messages`, #232, A-58): every SMS sent, newest first, 50 per page
+  (`GET /api/admin/sms-messages`), filtered by message and status as soon as one is chosen.
+  Distributors show by name and customers by their ReaderOps number; phone numbers are never
+  shown (X-14). Read only. Rules in `apps/admin/src/lib/smsMessages.ts`.
 
 ## Auth (`packages/core/src/auth.ts`)
 

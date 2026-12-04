@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Badge } from "@readerops/ui/Badge";
 import { Button } from "@readerops/ui/Button";
@@ -26,6 +27,10 @@ type Props = {
   distributorsError?: unknown;
   onRetryDistributors: () => void;
   onChanged: () => void;
+  /** On the board, the customer's name opens the referral's own page. */
+  linkToPage?: boolean;
+  /** The customer's heading: h3 under the board's heading, h2 on the referral's own page. */
+  headingLevel?: "h2" | "h3";
 };
 
 /**
@@ -36,12 +41,24 @@ export function ReferralCard(props: Props) {
   const { referral } = props;
   const badge = referralBadge(referral);
   const open = referral.status === "open";
+  const Heading = props.headingLevel ?? "h3";
 
   return (
-    <li className="flex flex-col gap-4 rounded-card border border-border bg-surface p-gutter shadow-card">
+    <article className="flex flex-col gap-4 rounded-card border border-border bg-surface p-gutter shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <p className="text-heading font-semibold">{customerName(referral)}</p>
+          <Heading className="text-heading font-semibold">
+            {props.linkToPage ? (
+              <Link
+                href={`/referrals/${referral.id}`}
+                className="text-accent hover:underline"
+              >
+                {customerName(referral)}
+              </Link>
+            ) : (
+              customerName(referral)
+            )}
+          </Heading>
           {referral.customer.phone && (
             <a
               href={`tel:${referral.customer.phone}`}
@@ -74,7 +91,7 @@ export function ReferralCard(props: Props) {
       </dl>
 
       {open && <OpenActions {...props} />}
-    </li>
+    </article>
   );
 }
 

@@ -29,9 +29,3 @@ export function rememberedCustomer(id: number): Customer | null {
 export function screeningPath(customerId: number): string {
   return `/test?customer=${customerId}`;
 }
-
-/** The customer id in `/test?customer=42`, or null when missing or not a whole number. */
-export function customerIdFrom(value: string | null): number | null {
-  if (!value || !/^\d+$/.test(value)) return null;
-  return Number(value);
-}

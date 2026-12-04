@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
 import { Button } from "@readerops/ui/Button";
@@ -8,6 +9,7 @@ import { Input } from "@readerops/ui/Input";
 import { Select } from "@readerops/ui/Select";
 import { EmptyState, LoadingState } from "@readerops/ui/StateMessage";
 import { TopModal } from "@readerops/ui/TopModal";
+import { ChevronRightIcon } from "@readerops/ui/icons";
 import { useToast } from "@readerops/ui/Toast";
 import { useApiErrorToast } from "@readerops/ui/useApiErrorToast";
 import { ApiError, apiRequest, type ApiPage } from "@readerops/core/api";
@@ -168,7 +170,10 @@ function RequestForm({ onSent }: { onSent: () => void }) {
   );
 }
 
-/** GET /api/distributor/stock-requests: your own requests, newest first, 50 per page. */
+/**
+ * GET /api/distributor/stock-requests: your own requests, newest first, 50 per page. Each one
+ * opens in full at `/stock?request={id}`.
+ */
 function RequestList({
   requests,
   page,
@@ -204,19 +209,31 @@ function RequestList({
           className="divide-y divide-border rounded-card border border-border bg-surface"
         >
           {requests.data.data.map((request) => (
-            <li key={request.id} className="flex flex-col gap-0.5 px-4 py-3">
-              <p className="flex items-baseline justify-between gap-3">
-                <span className="text-heading font-semibold tabular-nums">
-                  {formatLensPower(request.lens_power)}
+            <li key={request.id}>
+              <Link
+                href={`/stock?request=${request.id}`}
+                className="flex min-h-touch items-center gap-3 px-4 py-3 hover:bg-surface-hover"
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-heading font-semibold tabular-nums">
+                      {formatLensPower(request.lens_power)}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {request.quantity}{" "}
+                      {request.quantity === 1 ? "pair" : "pairs"}
+                    </span>
+                  </span>
+                  <span className="truncate text-label text-ink-muted">
+                    Asked {formatDate(request.created_at)}
+                    {request.note ? `. ${request.note}` : ""}
+                  </span>
                 </span>
-                <span className="font-semibold tabular-nums">
-                  {request.quantity} {request.quantity === 1 ? "pair" : "pairs"}
-                </span>
-              </p>
-              <p className="text-label text-ink-muted">
-                Asked {formatDate(request.created_at)}
-                {request.note ? `. ${request.note}` : ""}
-              </p>
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-ink-muted"
+                />
+              </Link>
             </li>
           ))}
         </ul>

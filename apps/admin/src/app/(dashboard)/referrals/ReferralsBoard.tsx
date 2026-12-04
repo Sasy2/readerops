@@ -79,14 +79,16 @@ export function ReferralsBoard() {
           className="flex flex-col gap-3"
         >
           {list.data.data.map((referral) => (
-            <ReferralCard
-              key={referral.id}
-              referral={referral}
-              distributors={active}
-              distributorsError={options.error}
-              onRetryDistributors={options.reload}
-              onChanged={list.reload}
-            />
+            <li key={referral.id}>
+              <ReferralCard
+                referral={referral}
+                distributors={active}
+                distributorsError={options.error}
+                onRetryDistributors={options.reload}
+                onChanged={list.reload}
+                linkToPage
+              />
+            </li>
           ))}
         </ul>
       )}

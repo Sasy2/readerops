@@ -19,11 +19,8 @@ import { CustomerCard } from "@/components/customers/CustomerCard";
 import { CustomerSearch } from "@/components/customers/CustomerSearch";
 import { RegisterCustomer } from "@/components/customers/RegisterCustomer";
 import type { Customer as ServerCustomer } from "@/lib/customer";
-import {
-  customerIdFrom,
-  rememberCustomer,
-  rememberedCustomer,
-} from "@/lib/selectedCustomer";
+import { idFromParam } from "@/lib/idParam";
+import { rememberCustomer, rememberedCustomer } from "@/lib/selectedCustomer";
 import { ScreenFrame } from "../components/ScreenFrame";
 import { startScreening, type StepProps } from "../flow";
 import type { Customer, Sex } from "../types";
@@ -48,7 +45,7 @@ type Mode =
 export function CustomerStep(props: StepProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const idInUrl = customerIdFrom(useSearchParams().get("customer"));
+  const idInUrl = idFromParam(useSearchParams().get("customer"));
   // The URL decides who is chosen: buttons only change the URL, and this screen follows it.
   // Changing both at once raced (the screen re-opened the old customer before the URL changed).
   const [mode, setMode] = useState<Mode>({ kind: "find" });

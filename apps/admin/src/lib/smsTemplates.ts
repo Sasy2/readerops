@@ -38,6 +38,9 @@ const TITLES: Record<string, { title: string; when: string }> = {
   },
 };
 
+/** Every template key, in the order admins see them. */
+export const TEMPLATE_KEYS = Object.keys(TITLES);
+
 export function templateTitle(key: string): { title: string; when: string } {
   return TITLES[key] ?? { title: key.replaceAll("_", " "), when: "" };
 }

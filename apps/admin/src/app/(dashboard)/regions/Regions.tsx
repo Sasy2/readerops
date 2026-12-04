@@ -7,11 +7,12 @@ import { Card } from "@readerops/ui/Card";
 import { EmptyState, LoadingState } from "@readerops/ui/StateMessage";
 import type { ApiList } from "@readerops/core/api";
 import type { Region } from "@/lib/regions";
+import { EditRegion } from "./EditRegion";
 import { RegionForm } from "./RegionForm";
 
 /**
  * The region list (GET /api/admin/regions, sorted by name) with "Add a region" beside it. Edit
- * opens the same form inside the region's row. Every save reloads the list from the server.
+ * loads that region fresh and opens the same form inside its row. Every save reloads the list.
  */
 export function Regions() {
   const regions = useApiData<ApiList<Region>>("/api/admin/regions");
@@ -44,8 +45,8 @@ export function Regions() {
               {regions.data.data.map((region) => (
                 <li key={region.id} className="px-4 py-3">
                   {editing === region.id ? (
-                    <RegionForm
-                      region={region}
+                    <EditRegion
+                      id={region.id}
                       onSaved={saved}
                       onCancel={() => setEditing(null)}
                     />
