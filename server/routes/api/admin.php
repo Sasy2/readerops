@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DistributorController;
+use App\Http\Controllers\Admin\PriceSettingController;
 use App\Http\Controllers\Admin\ProtocolVersionController;
 use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Admin\SmsMessageController;
@@ -60,3 +61,7 @@ Route::prefix('protocol-versions')->name('protocol-versions.')->whereNumber('pro
     Route::put('/{protocolVersion}', [ProtocolVersionController::class, 'update'])->name('update');
     Route::post('/{protocolVersion}/publish', [ProtocolVersionController::class, 'publish'])->name('publish');
 });
+
+// A-15, A-16, A-17, A-59: prices, commission and unit cost. Changes are audited (X-07).
+Route::get('/price-settings', [PriceSettingController::class, 'show'])->name('price-settings.show');
+Route::put('/price-settings', [PriceSettingController::class, 'update'])->name('price-settings.update');
