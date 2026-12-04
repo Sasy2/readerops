@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Distributor\AllocationController;
 use App\Http\Controllers\Distributor\ScreeningController;
+use App\Http\Controllers\Distributor\StockController;
 use App\Http\Controllers\Distributor\StockRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +13,14 @@ use Illuminate\Support\Facades\Route;
  * authorize it (a policy extending App\Policies\DistributorOwnedPolicy), so a distributor
  * only ever sees their own data.
  */
+
+// D-22, D-25: the stock I hold, with the low-stock warning.
+Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+
+// D-23, A-21, A-41, A-60: stock sent to me, and confirming what arrived.
+Route::get('/allocations', [AllocationController::class, 'index'])->name('allocations.index');
+Route::get('/allocations/{allocation}', [AllocationController::class, 'show'])->whereNumber('allocation')->name('allocations.show');
+Route::post('/allocations/{allocation}/confirm', [AllocationController::class, 'confirm'])->whereNumber('allocation')->name('allocations.confirm');
 
 // D-24: ask Eyecon for more stock of a lens power, and see your own requests.
 Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');

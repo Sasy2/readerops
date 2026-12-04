@@ -36,6 +36,10 @@ Swagger shows what is built.
 | POST | `/api/admin/allocations` | admin | Allocate stock to a distributor: see below |
 | GET | `/api/admin/allocations/{id}` | admin | One allocation: see below |
 | GET | `/api/admin/distributors/{id}/stock` | admin | What a distributor holds, by lens power: see below |
+| GET | `/api/distributor/stock` | distributor | My stock by lens power, with the low-stock warning: see below |
+| GET | `/api/distributor/allocations` | distributor | Stock sent to me, pending or confirmed: see below |
+| GET | `/api/distributor/allocations/{id}` | distributor | One allocation sent to me: see below |
+| POST | `/api/distributor/allocations/{id}/confirm` | distributor | Confirm the pairs that arrived: see below |
 | GET | `/api/admin/credit` | admin | Every distributor's balance, next due date and overdue flag: see below |
 | GET | `/api/admin/distributors/{id}/credit` | admin | One distributor's balance and full credit history: see below |
 | POST | `/api/admin/distributors/{id}/repayments` | admin | Record cash a distributor paid in person: see below |
@@ -408,7 +412,7 @@ not low. `data` is `[]` when nobody is low.
 
 Admins send stock from the store to a distributor (A-19), with the day it must be paid for
 (A-61). An allocation stays `pending` until the distributor confirms what arrived (A-20,
-#39). **Allocating moves no stock** and writes no `stock_movements` row (A-21): the store
+D-23, see "Confirming an allocation" below). **Allocating moves no stock** and writes no `stock_movements` row (A-21): the store
 keeps its pairs until the confirmation.
 
 ```json
@@ -424,6 +428,7 @@ keeps its pairs until the confirmation.
   "repayment_due_on": "2027-01-04",
   "note": "Answers request 7",
   "created_by": "5d1e…",
+  "mismatch": false,
   "confirmed_at": null,
   "created_at": "2026-12-04T14:00:00.000000Z"
 }
@@ -439,7 +444,9 @@ keeps its pairs until the confirmation.
   below zero.
 - `GET /api/admin/allocations`: newest first, 50 per page. Filter with `?distributor_id=` and
   `?status=pending` or `confirmed`. `GET /api/admin/allocations/{id}`: one allocation.
-- `received_quantity` and `confirmed_at` stay `null` until the distributor confirms (#39).
+- `received_quantity` and `confirmed_at` stay `null` until the distributor confirms.
+- `mismatch` (A-41) is `true` once the distributor confirmed a different number of pairs than
+  were sent on any line. It is always `false` while pending.
 - Every allocation and line is in the audit log.
 
 ### GET /api/admin/distributors/{id}/stock
@@ -449,6 +456,79 @@ A-22: the pairs a distributor holds now, lowest power first:
 Only confirmed allocations count; pending ones are in `GET /api/admin/allocations?status=pending`.
 A power they have run out of is listed with `0`. `404` when `{id}` isn't a distributor.
 
+### GET /api/distributor/stock
+
+D-22, D-25: the pairs the signed-in distributor holds now, lowest power first. Only
+confirmed allocations count: pending ones are in `GET /api/distributor/allocations`. A power
+they have run out of is listed with `0`. `data` is `[]` before their first confirmation.
+
+```json
+{
+  "data": [
+    { "lens_power": 1.5, "quantity": 4, "low_stock_threshold": 5, "low_stock": true },
+    { "lens_power": 2.5, "quantity": 0, "low_stock_threshold": null, "low_stock": false }
+  ]
+}
+```
+
+- `low_stock_threshold` is the level Eyecon set for that power (A-24), `null` when none is set.
+- `low_stock` is `true` when they hold fewer pairs than the threshold. Holding exactly the
+  threshold is not low, the same rule as `GET /api/admin/stock/low`.
+- Always the signed-in distributor's own stock (X-01); a `distributor_id` in the query is
+  ignored. `403` for an admin.
+
+### Confirming an allocation: /api/distributor/allocations
+
+A distributor sees the stock sent to them and confirms the pairs that actually arrived
+(D-23). Allocations look as in "Allocations" above. A distributor only ever sees and confirms
+their own (X-01): another distributor's allocation is `403`, an unknown id `404`.
+
+- `GET /api/distributor/allocations`: newest first, 50 per page, with `links` and `meta`.
+  `?status=pending` lists the ones still to confirm.
+- `GET /api/distributor/allocations/{id}`: one allocation.
+
+#### POST /api/distributor/allocations/{id}/confirm
+
+Body: one line for **every** lens power of the allocation, with the pairs that arrived:
+
+```json
+{
+  "lines": [
+    { "lens_power": 1.5, "received_quantity": 18 },
+    { "lens_power": 2.25, "received_quantity": 10 }
+  ]
+}
+```
+
+All of this happens in one transaction; if any part fails, nothing is saved:
+
+1. Each line's `received_quantity` is set, the allocation becomes `confirmed` and
+   `confirmed_at` is set.
+2. The received pairs move from the store to the distributor (A-21): two `stock_movements`
+   rows per power, `type: "allocated"`, negative on the store and positive on the
+   distributor. A line of `0` pairs moves nothing.
+3. A `charge` of received pairs × the current unit cost is added to their balance (A-60), due
+   on `repayment_due_on` (A-61). See "Stock credit" below.
+
+Responses:
+
+- `200` with `{ "data": allocation }`, now `confirmed`. `mismatch` is `true` when fewer pairs
+  arrived than were sent (A-41). The pairs that did not arrive stay counted in the store.
+- **Confirming again** with the same quantities returns `200` with the same allocation and
+  changes nothing: no stock moves and nothing is charged twice (X-06), so a retried sync is
+  safe. With **different** quantities it is `409` (`conflict`).
+- `422` with `details`:
+  - `lines` is missing or empty, a power is repeated, or `received_quantity` is not a whole
+    number of 0 or more;
+  - `lines.N.received_quantity`: more pairs than were sent ("Only 20 pairs of this power were
+    sent."), or the store now holds fewer pairs than arrived ("The store holds only 4 pairs of
+    this power.", e.g. after a write-off from the store);
+  - `lines.N.lens_power`: the power is not in the allocation;
+  - `lines`: a power of the allocation is missing ("Say how many pairs arrived of every lens
+    power: 2.25.");
+  - `unit_cost_pesewas`: no unit cost is set yet in price settings.
+- `403` for another distributor's allocation or for an admin.
+
 ### Stock credit
 
 What each distributor owes Eyecon for stock (A-60 to A-67). Every amount is **whole pesewas**
@@ -457,7 +537,7 @@ changed or deleted, so the history is complete (A-67).
 
 | Entry `type` | When | `amount_pesewas` |
 | --- | --- | --- |
-| `charge` | The distributor confirms an allocation (#39): received pairs × unit cost (A-60), due on the allocation's `repayment_due_on` (A-61) | positive |
+| `charge` | The distributor confirms an allocation (`POST /api/distributor/allocations/{id}/confirm`): received pairs × unit cost (A-60), due on the allocation's `repayment_due_on` (A-61) | positive |
 | `repayment` | An admin records cash handed over in person (A-62, A-63) | negative |
 | `return_credit` | Stock is returned to the store (`POST /api/admin/stock/returns`): pairs × the unit cost they were charged at (A-66) | negative |
 

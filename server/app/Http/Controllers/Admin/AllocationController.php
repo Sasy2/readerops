@@ -16,7 +16,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Admins send stock to distributors (A-19, A-20, A-61). Nothing moves until the distributor
- * confirms what arrived (A-21, #39).
+ * confirms what arrived (A-21, D-23).
  */
 class AllocationController extends Controller
 {
