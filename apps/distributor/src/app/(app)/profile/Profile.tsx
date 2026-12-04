@@ -73,11 +73,11 @@ export function Profile() {
     <>
       <section
         aria-labelledby="profile-name"
-        className="flex items-center gap-4 rounded-sheet border border-border bg-surface px-gutter py-5 shadow-card"
+        className="flex items-center gap-4 rounded-sheet bg-accent-deep px-gutter py-6 text-surface"
       >
         <div
           aria-hidden="true"
-          className="flex size-16 shrink-0 items-center justify-center rounded-pill bg-accent text-title font-semibold text-surface"
+          className="flex size-16 shrink-0 items-center justify-center rounded-pill bg-surface text-title font-semibold text-accent-deep"
         >
           {initials(me.full_name)}
         </div>
@@ -89,11 +89,11 @@ export function Profile() {
             {me.full_name}
           </h2>
           {phone && (
-            <p className="text-ink-muted tabular-nums">
+            <p className="text-surface/80 tabular-nums">
               {formatGhanaPhone(phone)}
             </p>
           )}
-          <p className="text-label text-ink-muted">Distributor</p>
+          <p className="text-label text-surface/80">Distributor</p>
         </div>
       </section>
 
@@ -102,7 +102,7 @@ export function Profile() {
       <Group header="Your money">
         <Link
           href="/credit"
-          className="flex min-h-touch items-center gap-3 px-4 py-2.5 hover:bg-surface-hover"
+          className="flex min-h-touch items-center gap-3 px-4 py-2.5 hover:bg-surface/80"
         >
           <BoxIcon className="size-6 shrink-0 text-accent" />
           <span className="flex-1 font-semibold">What you owe for stock</span>
@@ -130,12 +130,12 @@ export function Profile() {
 /** A-04: no screening until an admin has recorded the distributor's training. */
 function ScreeningClearance({ canScreen }: { canScreen: boolean }) {
   return canScreen ? (
-    <p className="flex items-center gap-3 rounded-card bg-success-tint px-gutter py-3 font-semibold text-success">
+    <p className="flex items-center gap-3 rounded-sheet bg-success-tint px-gutter py-3.5 font-semibold text-success">
       <CheckIcon className="size-6 shrink-0" />
       Trained to do near vision screenings
     </p>
   ) : (
-    <div className="flex items-start gap-3 rounded-card bg-warning-tint px-gutter py-3 text-warning">
+    <div className="flex items-start gap-3 rounded-sheet bg-apricot-tint px-gutter py-3.5 text-[#8a4214]">
       <AlertIcon className="mt-0.5 size-6 shrink-0" />
       <div className="flex flex-col gap-0.5">
         <p className="font-semibold">Not cleared to screen yet</p>

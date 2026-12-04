@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
 import { Badge } from "@readerops/ui/Badge";
@@ -61,6 +62,7 @@ export function Stock() {
         }
       />
       <HeldStockList stock={stock} />
+      <AskBanner />
       <StockRequests />
     </>
   );
@@ -103,12 +105,12 @@ function Deliveries({
         {pending.map((allocation) => (
           <li
             key={allocation.id}
-            className="flex flex-col gap-4 rounded-card border border-warning bg-warning-tint p-gutter"
+            className="flex flex-col gap-4 rounded-sheet bg-surface p-gutter"
           >
             <div className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-control bg-surface text-warning"
+                className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-apricot-tint text-[#a4521c]"
               >
                 <BoxIcon className="size-5" />
               </span>
@@ -124,7 +126,7 @@ function Deliveries({
                 </p>
               </div>
             </div>
-            <ul className="divide-y divide-border rounded-control bg-surface">
+            <ul className="divide-y divide-ink/5 rounded-card bg-surface/80">
               {allocation.lines.map((line) => (
                 <li
                   key={line.lens_power}
@@ -150,7 +152,10 @@ function Deliveries({
   );
 }
 
-/** D-22, D-25: every power held, with the server's low-stock warning. */
+/**
+ * D-22, D-25: every power held, as a tile each, two to a row; a power running low turns apricot
+ * with the server's warning.
+ */
 function HeldStockList({
   stock,
 }: {
@@ -186,30 +191,75 @@ function HeldStockList({
       ) : (
         <ul
           aria-busy={stock.loading || undefined}
-          className="divide-y divide-border rounded-card border border-border bg-surface"
+          className="grid grid-cols-2 gap-3"
         >
           {lines.map((line) => (
             <li
               key={line.lens_power}
-              className={`flex min-h-touch items-center gap-3 px-4 py-2.5 ${line.low_stock ? "bg-warning-tint" : ""}`}
+              className={`flex flex-col gap-3 rounded-sheet p-4 ${line.low_stock ? "bg-apricot-tint" : "bg-surface"}`}
             >
-              <span className="text-heading font-semibold tabular-nums">
-                {formatLensPower(line.lens_power)}
+              <span className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${line.low_stock ? "bg-surface text-[#a4521c]" : "bg-canvas text-accent"}`}
+                >
+                  <BoxIcon className="size-5" />
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {formatLensPower(line.lens_power)}
+                </span>
               </span>
-              <span className="ml-auto flex items-center gap-2">
-                {line.low_stock && (
+              <span className="text-[1.75rem] leading-none font-semibold tracking-[-0.02em] tabular-nums">
+                {line.quantity}
+                <span className="ml-1 text-body font-normal text-ink-muted">
+                  {line.quantity === 1 ? "pair" : "pairs"}
+                </span>
+              </span>
+              {line.low_stock && (
+                <span className="self-start">
                   <Badge tone="warning">
                     {line.quantity === 0 ? "None left" : "Running low"}
                   </Badge>
-                )}
-                <span className="min-w-16 text-right font-semibold tabular-nums">
-                  {line.quantity} {line.quantity === 1 ? "pair" : "pairs"}
                 </span>
-              </span>
+              )}
             </li>
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/**
+ * The references' help banner: a picture, one line and one small pill button. It jumps to the
+ * request form below, for a distributor who is running out.
+ */
+function AskBanner() {
+  return (
+    <section
+      aria-labelledby="ask-banner-heading"
+      className="relative isolate flex min-h-36 flex-col justify-center gap-3 overflow-hidden rounded-sheet bg-apricot-tint p-5 pr-[45%]"
+    >
+      {/* A placeholder illustration until real photos are chosen. */}
+      <Image
+        src="/images/stock-hero.svg"
+        alt=""
+        fill
+        unoptimized
+        className="-z-10 [mask-image:linear-gradient(to_right,transparent_35%,black_60%)] object-cover object-right"
+      />
+      <div className="flex flex-col gap-0.5">
+        <h2 id="ask-banner-heading" className="text-heading font-semibold">
+          Running out?
+        </h2>
+        <p className="text-label text-ink-muted">Ask Eyecon for more pairs.</p>
+      </div>
+      <a
+        href="#ask-heading"
+        className="flex min-h-touch w-fit items-center rounded-pill bg-surface px-5 text-label font-semibold"
+      >
+        Ask for stock
+      </a>
     </section>
   );
 }

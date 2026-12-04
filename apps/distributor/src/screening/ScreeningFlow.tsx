@@ -65,7 +65,7 @@ export function ScreeningFlow() {
 
   if (!protocol) {
     return (
-      <main className="flex min-h-dvh flex-col justify-center bg-canvas">
+      <main className="flex min-h-dvh flex-col justify-center">
         <LoadingState title="Opening the screening…" />
       </main>
     );

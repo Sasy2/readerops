@@ -124,7 +124,7 @@ export function ConfirmDelivery({
           return (
             <li
               key={line.lens_power}
-              className="flex flex-col gap-1.5 rounded-card border border-border bg-surface p-gutter"
+              className="flex flex-col gap-1.5 rounded-sheet bg-surface p-gutter"
             >
               <Input
                 ref={(element) => {
@@ -148,7 +148,7 @@ export function ConfirmDelivery({
         })}
       </ul>
 
-      <p className="rounded-card bg-surface-subtle px-4 py-3 text-label text-ink-muted">
+      <p className="rounded-card bg-surface/60 px-4 py-3 text-label text-ink-muted">
         Confirming adds these glasses to your stock, and their cost to what you
         owe Eyecon. Pay by {formatDate(allocation.repayment_due_on)}.
       </p>

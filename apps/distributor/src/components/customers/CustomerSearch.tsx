@@ -6,7 +6,6 @@ import { formatDate, todayIso } from "@readerops/core/formatDate";
 import { formatGhanaPhone } from "@readerops/core/phone";
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
 import { Button } from "@readerops/ui/Button";
-import { Card } from "@readerops/ui/Card";
 import { Input } from "@readerops/ui/Input";
 import { Pager } from "@readerops/ui/Pager";
 import { EmptyState, LoadingState } from "@readerops/ui/StateMessage";
@@ -51,7 +50,7 @@ export function CustomerSearch({
 
   return (
     <section aria-label="Customers" className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <Input
           label="Find a customer"
           hint="Type a name, or the whole phone number"
@@ -70,7 +69,7 @@ export function CustomerSearch({
             Register new customer
           </Button>
         )}
-      </Card>
+      </div>
 
       {search.kind === "phone" ? (
         <PhoneResult
@@ -81,7 +80,7 @@ export function CustomerSearch({
           onCannotSearch={onCannotSearch}
         />
       ) : search.kind === "partial_phone" ? (
-        <p className="rounded-card bg-surface-subtle px-gutter py-3 text-ink-muted">
+        <p className="rounded-card bg-surface/60 px-gutter py-3 text-ink-muted">
           Keep typing. A phone number is found only when it is complete, like{" "}
           <span className="whitespace-nowrap">024 123 4567</span>.
         </p>
@@ -160,7 +159,7 @@ function CustomerList({
       </p>
       <ul
         aria-busy={customers.loading || undefined}
-        className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface"
+        className="flex flex-col gap-2"
       >
         {data.map((customer) => (
           <li key={customer.id}>
@@ -241,7 +240,7 @@ function PhoneResult({
       );
     case "found":
       return (
-        <ul className="overflow-hidden rounded-card border border-border bg-surface">
+        <ul className="flex flex-col gap-2">
           <li>
             <CustomerRow
               customer={lookup.customer}
@@ -255,7 +254,7 @@ function PhoneResult({
         <section
           aria-live="polite"
           aria-labelledby="new-customer-heading"
-          className="flex flex-col gap-4 rounded-card border-2 border-dashed border-border-strong px-gutter py-5"
+          className="flex flex-col gap-4 rounded-sheet bg-aqua-tint/80 px-gutter py-5"
         >
           <div className="flex flex-col gap-1">
             <h2
@@ -304,14 +303,12 @@ function CustomerRow({
     <button
       type="button"
       onClick={onSelect}
-      className="flex min-h-touch-lg w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-hover"
+      className="flex min-h-touch-lg w-full items-center gap-3 rounded-card bg-surface px-3 py-3 text-left active:bg-accent-tint"
     >
       <span
         aria-hidden="true"
         className={`flex size-11 shrink-0 items-center justify-center rounded-pill font-semibold ${
-          name
-            ? "bg-accent-tint text-accent"
-            : "bg-surface-subtle text-ink-muted"
+          name ? "bg-accent-tint text-accent" : "bg-canvas text-ink-muted"
         }`}
       >
         {name ? initials(name) : <PeopleIcon className="size-5" />}
@@ -330,7 +327,12 @@ function CustomerRow({
           </span>
         )}
       </span>
-      <ChevronRightIcon className="size-5 shrink-0 text-ink-muted" />
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-canvas"
+      >
+        <ChevronRightIcon className="size-5" />
+      </span>
     </button>
   );
 }

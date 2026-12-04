@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f6f8fa", // --color-canvas
+  themeColor: "#f3f8f8", // --color-canvas
   width: "device-width",
   initialScale: 1,
   // Draw under the notch and home bar; screens pad with the safe-area insets.
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-canvas font-sans text-ink">
+      <body className="flex min-h-full flex-col color-wash font-sans text-ink">
         {/* Every page can show toasts, including the one API error toast (#65). */}
         <ToastProvider>{children}</ToastProvider>
         <ServiceWorker />

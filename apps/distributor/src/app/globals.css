@@ -23,3 +23,14 @@
 .swipe-hint {
   animation: swipe-hint 1.2s ease-in-out infinite;
 }
+@layer base {
+  /* The distributor app follows the phone references: pill buttons and plain white fields. */
+  :root {
+    --radius-button: 9999px;
+    --radius-field: 1rem;
+    --field-border: transparent;
+    /* Larger, softer corners than the admin, like the references' cards. */
+    --radius-card: 1.25rem;
+    --radius-sheet: 1.75rem;
+  }
+}

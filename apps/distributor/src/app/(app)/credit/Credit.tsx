@@ -45,10 +45,10 @@ function Balance({ credit }: { credit: CreditSummary }) {
   return (
     <section
       aria-label="Balance"
-      className="flex flex-col gap-3 rounded-sheet border border-border bg-surface px-gutter py-5 shadow-card"
+      className="flex flex-col gap-3 rounded-sheet bg-surface p-5"
     >
       <p className="flex flex-col">
-        <span className="text-display font-semibold tabular-nums">
+        <span className="text-[2.75rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
           {formatPesewas(credit.balance_pesewas)}
         </span>
         <span className="text-label text-ink-muted">
@@ -85,13 +85,13 @@ function UnpaidDeliveries({ credit }: { credit: MyCredit }) {
       <h2 id="unpaid-heading" className="text-heading font-semibold">
         Deliveries to pay
       </h2>
-      <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+      <ul className="flex flex-col gap-2">
         {credit.unpaid_charges.map((charge) => {
           const paid = paidSoFar(charge);
           return (
             <li
               key={charge.allocation_id}
-              className={`flex items-start gap-3 px-4 py-3 ${charge.overdue ? "bg-danger-tint" : ""}`}
+              className={`flex items-start gap-3 rounded-card px-4 py-3.5 ${charge.overdue ? "bg-danger-tint" : "bg-surface"}`}
             >
               <span className="flex flex-col gap-0.5">
                 <span className="font-semibold">
@@ -133,11 +133,11 @@ function Repayments({ credit }: { credit: MyCredit }) {
           message="When you hand cash to Eyecon, they record it and it shows here."
         />
       ) : (
-        <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+        <ul className="flex flex-col gap-2">
           {credit.repayments.map((repayment) => (
             <li
               key={repayment.id}
-              className="flex items-baseline gap-3 px-4 py-3"
+              className="flex items-baseline gap-3 rounded-card bg-surface px-4 py-3.5"
             >
               <span className="text-label text-ink-muted">
                 Paid {formatDate(repayment.paid_on ?? repayment.created_at)}

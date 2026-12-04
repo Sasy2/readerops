@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoadingState } from "@readerops/ui/StateMessage";
 import { Stock } from "./Stock";
+import { PageTitle } from "@/components/PageTitle";
 
 export const metadata: Metadata = { title: "Stock · ReaderOps" };
 
@@ -16,7 +17,10 @@ export const metadata: Metadata = { title: "Stock · ReaderOps" };
 export default function StockPage() {
   return (
     <>
-      <h1 className="text-title font-semibold">Stock</h1>
+      <PageTitle
+        title="Stock"
+        subtitle="The glasses you hold, and asking for more."
+      />
       <Suspense fallback={<LoadingState />}>
         <Stock />
       </Suspense>

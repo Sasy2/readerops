@@ -13,17 +13,13 @@ export function AppHeader({
   widthClassName: string;
 }) {
   return (
-    <header className="border-b border-border bg-surface">
+    <header>
       <div
         className={`mx-auto flex min-h-14 w-full items-center gap-2.5 px-gutter ${widthClassName}`}
       >
         <BrandMark size={28} />
         <p className="text-heading font-semibold">ReaderOps</p>
-        {area && (
-          <p className="border-l border-border pl-2.5 text-heading text-ink-muted">
-            {area}
-          </p>
-        )}
+        {area && <p className="text-heading text-ink-muted">{area}</p>}
       </div>
     </header>
   );

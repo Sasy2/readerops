@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Customers } from "./Customers";
+import { PageTitle } from "@/components/PageTitle";
 
 export const metadata: Metadata = { title: "Customers · ReaderOps" };
 
@@ -10,7 +11,10 @@ export const metadata: Metadata = { title: "Customers · ReaderOps" };
 export default function CustomersPage() {
   return (
     <>
-      <h1 className="text-title font-semibold">Customers</h1>
+      <PageTitle
+        title="Customers"
+        subtitle="Find someone by phone, or register them."
+      />
       <Customers />
     </>
   );

@@ -175,7 +175,7 @@ export function CalibrationStep({
               type="button"
               aria-label="Make the outline 0.1 millimetre bigger"
               onClick={() => nudge(0.1)}
-              className="flex size-11 items-center justify-center rounded-pill bg-accent-tint text-title font-semibold text-accent active:bg-surface-hover"
+              className="flex size-11 items-center justify-center rounded-pill bg-accent-tint text-title font-semibold text-accent active:bg-surface/80"
             >
               +
             </button>
@@ -183,7 +183,7 @@ export function CalibrationStep({
               type="button"
               aria-label="Make the outline 0.1 millimetre smaller"
               onClick={() => nudge(-0.1)}
-              className="flex size-11 items-center justify-center rounded-pill bg-accent-tint text-title font-semibold text-accent active:bg-surface-hover"
+              className="flex size-11 items-center justify-center rounded-pill bg-accent-tint text-title font-semibold text-accent active:bg-surface/80"
             >
               −
             </button>

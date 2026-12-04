@@ -24,7 +24,7 @@ export default function TestPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-dvh flex-col justify-center bg-canvas">
+        <main className="flex min-h-dvh flex-col justify-center">
           <LoadingState title="Opening the screening…" />
         </main>
       }
