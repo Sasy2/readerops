@@ -6,6 +6,7 @@ use App\Auth\GhanaPhone;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Distributor\FindCustomerRequest;
 use App\Http\Requests\Distributor\RegisterCustomerRequest;
+use App\Http\Resources\CustomerReferralResource;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\CustomerScreeningResource;
 use App\Models\Customer;
@@ -27,13 +28,14 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class CustomerController extends Controller
 {
+    private const ALREADY_REGISTERED = 'This phone is already registered. Find the customer instead.';
+
     /**
      * Find a customer by phone.
      *
      * Any written form of the same number finds the same customer. Any distributor can serve a
      * returning customer (D-40), so a customer registered by another distributor is found too,
-     * but only their `id` is returned: their details stay with the distributor who registered
-     * them (X-01).
+     * with what screening needs (date of birth, sex, language) but not their name (X-01).
      *
      * @throws AuthenticationException 401: not signed in
      * @throws AuthorizationException 403: not an active distributor
@@ -62,7 +64,7 @@ class CustomerController extends Controller
     public function store(RegisterCustomerRequest $request): JsonResponse
     {
         if (Customer::withPhone($request->validated('phone'))->exists()) {
-            throw new ConflictHttpException;
+            throw new ConflictHttpException(self::ALREADY_REGISTERED);
         }
 
         try {
@@ -76,7 +78,7 @@ class CustomerController extends Controller
             ]);
         } catch (UniqueConstraintViolationException) {
             // Two registrations of the same phone at once: the second loses on phone_hash.
-            throw new ConflictHttpException;
+            throw new ConflictHttpException(self::ALREADY_REGISTERED);
         }
 
         // X-14: ids only, never the person's details.
@@ -88,11 +90,11 @@ class CustomerController extends Controller
     /**
      * A customer's history.
      *
-     * The screenings of a customer the signed-in distributor registered, newest first,
-     * including those another distributor did (D-40). Purchases and referrals join this once
-     * those records exist.
+     * The screenings and referrals of a customer the signed-in distributor registered, newest
+     * first, including those another distributor did (D-40). Purchases join this once sales
+     * exist (#44).
      *
-     * @return array{data: array{screenings: AnonymousResourceCollection<CustomerScreeningResource>}}
+     * @return array{data: array{screenings: AnonymousResourceCollection<CustomerScreeningResource>, referrals: AnonymousResourceCollection<CustomerReferralResource>}}
      *
      * @throws AuthenticationException 401: not signed in
      * @throws AuthorizationException 403: not an active distributor, or another distributor's customer
@@ -102,7 +104,11 @@ class CustomerController extends Controller
         Gate::authorize('view', $customer);
 
         $screenings = $customer->screenings()->latest('started_at')->orderByDesc('created_at')->get();
+        $referrals = $customer->referrals()->latest()->orderByDesc('id')->get();
 
-        return ['data' => ['screenings' => CustomerScreeningResource::collection($screenings)]];
+        return ['data' => [
+            'screenings' => CustomerScreeningResource::collection($screenings),
+            'referrals' => CustomerReferralResource::collection($referrals),
+        ]];
     }
 }

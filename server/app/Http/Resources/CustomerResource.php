@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Gate;
 /**
  * D-06, D-40: a customer as a distributor sees them. Never the phone or its hash (X-14).
  *
- * X-01: the personal details are only included for a distributor allowed to view the
- * customer (the one who registered them). Any other distributor gets the id alone, enough
- * to serve a returning customer (D-40).
+ * D-40, X-01: any distributor may serve a returning customer, so they get what screening
+ * needs: date of birth (the age gates and the starting power, S-21, S-77), sex and language.
+ * The name and the consent record stay with the distributor who registered them.
  *
  * @mixin Customer
  */
@@ -27,14 +27,16 @@ class CustomerResource extends JsonResource
 
         return [
             'id' => $this->id,
-            /** True when the signed-in distributor registered this customer; only then are the details below included. */
+            /** True when the signed-in distributor registered this customer; only then are `name` and `consented_at` included. */
             'registered_by_me' => $this->distributor_id === $request->user()->id,
+            /** Only for the distributor who registered them; `null` after a data deletion (#29). */
             'name' => $this->when($canView, fn () => $this->name),
             /** `YYYY-MM-DD`. */
-            'date_of_birth' => $this->when($canView, fn () => $this->date_of_birth->toDateString()),
+            'date_of_birth' => $this->date_of_birth->toDateString(),
             /** `female` or `male`. */
-            'sex' => $this->when($canView, fn () => $this->sex),
-            'language' => $this->when($canView, fn () => $this->language),
+            'sex' => $this->sex,
+            /** The language the customer chose, e.g. `tw`. */
+            'language' => $this->language,
             /** X-15: when the registering distributor recorded consent. */
             'consented_at' => $this->when($canView, fn () => $this->consented_at),
         ];

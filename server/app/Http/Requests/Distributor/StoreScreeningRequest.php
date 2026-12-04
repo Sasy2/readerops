@@ -28,11 +28,8 @@ class StoreScreeningRequest extends FormRequest
             'id' => ['required', 'uuid'],
             /** X-06, S-106: the same key on a retry returns the screening already stored. */
             'idempotency_key' => ['required', 'uuid'],
-            /** One of your own customers. */
-            'customer_id' => [
-                'required', 'integer',
-                Rule::exists('customers', 'id')->where('distributor_id', $this->user()?->getAuthIdentifier()),
-            ],
+            /** A registered customer, yours or a returning one another distributor registered (D-40). */
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')],
             /** A-13: the published protocol version the phone ran, e.g. `1.0.0`. */
             'protocol_version' => [
                 'required', 'string',
@@ -114,7 +111,7 @@ class StoreScreeningRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'customer_id.exists' => 'Choose one of your customers.',
+            'customer_id.exists' => 'Register the customer first.',
             'protocol_version.exists' => 'Use a published protocol version.',
         ];
     }

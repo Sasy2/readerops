@@ -45,7 +45,7 @@ Swagger shows what is built.
 | GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
 | POST | `/api/distributor/customers/lookup` | distributor | Find a returning customer by phone: see below |
 | POST | `/api/distributor/customers` | distributor | Register a customer, only with consent: see below |
-| GET | `/api/distributor/customers/{id}/history` | distributor | A customer's screenings: see below |
+| GET | `/api/distributor/customers/{id}/history` | distributor | A customer's screenings and referrals: see below |
 | GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
 | PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
 | GET | `/api/protocol/active` | admin, distributor | The protocol screenings run under now: see below |
@@ -592,9 +592,15 @@ A customer looks like this to the distributor who registered them:
 ```
 
 **A customer another distributor registered** (D-40: any distributor can serve a returning
-customer) is found, but only as `{ "id": 42, "registered_by_me": false }`: enough to serve
-them, none of their details (X-01). What else that distributor may see is an open question
-(see #38).
+customer) is found with what screening needs, and not their name or consent record (X-01):
+
+```json
+{ "id": 42, "registered_by_me": false, "date_of_birth": "1968-03-14", "sex": "female", "language": "tw" }
+```
+
+The date of birth drives the age gates and the starting power (S-21, S-77); the language
+runs the screening in the customer's language. Their history stays with the distributor
+who registered them.
 
 ### POST /api/distributor/customers/lookup
 
@@ -635,9 +641,9 @@ phone is stored as `+233XXXXXXXXX`.
 
 ### GET /api/distributor/customers/{id}/history
 
-D-07: the screenings of a customer you registered, newest first, with the outcome the server
-decided. It includes screenings another distributor did for them (`served_by_me: false`).
-Purchases and referrals are added here once those records exist.
+D-07: the screenings and referrals of a customer you registered, newest first, with the
+outcome the server decided. It includes screenings another distributor did for them
+(`served_by_me: false`). Purchases are added here once sales exist (#44).
 
 ```json
 {
@@ -650,12 +656,22 @@ Purchases and referrals are added here once those records exist.
         "chosen_power": 1.5,
         "served_by_me": true
       }
+    ],
+    "referrals": [
+      {
+        "id": 7,
+        "screening_id": "4f77f608-…",
+        "status": "open",
+        "created_at": "2026-12-01T09:05:00.000000Z",
+        "closed_at": null
+      }
     ]
   }
 }
 ```
 
-`screenings` is `[]` when there are none. `403` for another distributor's customer, `404`
+A referral shows its status only (`open`, `completed`, `declined`, `unreachable`), never a
+diagnosis (S-75). `screenings` and `referrals` are `[]` when there are none. `403` for another distributor's customer, `404`
 when the customer does not exist.
 
 ### Referrals: /api/admin/referrals
@@ -920,7 +936,8 @@ field names in snake_case. It never sends a correctness value or an outcome (S-6
   and `chosen_power` may be `null`; `symbols`, `step_times`, `red_flag_answers` and
   `fit_attempts` may be empty (e.g. a screening that stopped at the red-flag questions).
   Every key must be sent.
-- `customer_id` must be one of your own customers; `protocol_version` must be a
+- `customer_id` must be a registered customer: yours, or a returning customer another
+  distributor registered (D-40). The screening is yours either way. `protocol_version` must be a
   **published** version (A-13), not necessarily the active one, as an offline phone may
   have run the previous one.
 - `ladder` and `provisional` are what the phone showed (S-73). They are stored to compare

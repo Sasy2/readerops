@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\ScreeningOutcome;
 use App\Models\Screening;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -23,7 +22,7 @@ class CustomerScreeningResource extends JsonResource
         return [
             'id' => $this->id,
             'started_at' => $this->started_at,
-            /** @var ScreeningOutcome */
+            /** The server's outcome; `null` only for a screening stored before server scoring. */
             'outcome' => $this->outcome,
             /** Dioptres the customer chose, e.g. `2.0`; null when none was chosen. */
             'chosen_power' => $this->chosen_power === null ? null : (float) $this->chosen_power,

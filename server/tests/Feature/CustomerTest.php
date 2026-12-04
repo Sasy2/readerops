@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ScreeningOutcome;
 use App\Models\Customer;
 use App\Models\Profile;
+use App\Models\Referral;
 use App\Models\Screening;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -240,17 +241,23 @@ class CustomerTest extends TestCase
         ]);
     }
 
-    public function test_another_distributor_finds_a_returning_customer_by_id_only(): void
+    public function test_another_distributor_finds_a_returning_customer_without_their_name(): void
     {
-        // D-40: B can serve A's customer, but X-01: B sees none of their details.
+        // D-40: B can serve A's customer, so B gets what screening needs. X-01: not the name.
         $distributorA = Profile::factory()->distributor()->create();
         $customerOfA = Customer::factory()->for($distributorA, 'distributor')
-            ->create(['phone' => '+233241234567', 'name' => 'Akosua Boateng']);
+            ->create(['phone' => '+233241234567', 'name' => 'Akosua Boateng', 'date_of_birth' => '1968-03-14', 'sex' => 'female', 'language' => 'tw']);
         $this->actingAsDistributor();
 
         $response = $this->postJson('/api/distributor/customers/lookup', ['phone' => '024 123 4567'])
             ->assertOk()
-            ->assertExactJson(['data' => ['id' => $customerOfA->id, 'registered_by_me' => false]]);
+            ->assertExactJson(['data' => [
+                'id' => $customerOfA->id,
+                'registered_by_me' => false,
+                'date_of_birth' => '1968-03-14',
+                'sex' => 'female',
+                'language' => 'tw',
+            ]]);
 
         $this->assertStringNotContainsString('Akosua', $response->getContent());
     }
@@ -285,6 +292,25 @@ class CustomerTest extends TestCase
             ->assertJsonPath('data.screenings.1.served_by_me', true);
     }
 
+    public function test_the_history_includes_the_customers_referrals(): void
+    {
+        // D-07: a REFER raised a referral; it shows with its status, never a diagnosis (S-75).
+        $distributor = $this->actingAsDistributor();
+        $customer = Customer::factory()->for($distributor, 'distributor')->create();
+        $referral = Referral::factory()->create([
+            'screening_id' => Screening::factory()->refer()->for($customer)->create(),
+            'customer_id' => $customer->id,
+        ]);
+
+        $this->getJson("/api/distributor/customers/{$customer->id}/history")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.referrals')
+            ->assertJsonPath('data.referrals.0.id', $referral->id)
+            ->assertJsonPath('data.referrals.0.screening_id', $referral->screening_id)
+            ->assertJsonPath('data.referrals.0.status', 'open')
+            ->assertJsonPath('data.referrals.0.closed_at', null);
+    }
+
     public function test_a_customer_with_no_screenings_has_an_empty_history(): void
     {
         $distributor = $this->actingAsDistributor();
@@ -292,7 +318,7 @@ class CustomerTest extends TestCase
 
         $this->getJson("/api/distributor/customers/{$customer->id}/history")
             ->assertOk()
-            ->assertExactJson(['data' => ['screenings' => []]]);
+            ->assertExactJson(['data' => ['screenings' => [], 'referrals' => []]]);
     }
 
     public function test_distributor_a_cannot_see_distributor_bs_customer_history(): void

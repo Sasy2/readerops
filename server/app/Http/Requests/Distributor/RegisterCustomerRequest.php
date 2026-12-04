@@ -23,7 +23,7 @@ class RegisterCustomerRequest extends FormRequest
             'name' => ['required', 'string', 'max:120'],
             /** `YYYY-MM-DD`, in the past. */
             'date_of_birth' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before:today'],
-            'sex' => ['required', Rule::in(['female', 'male'])],
+            'sex' => ['required', 'string', Rule::in(['female', 'male'])],
             /** The language the customer chose, e.g. `en`. */
             'language' => ['required', 'string', 'max:16'],
             /**
