@@ -277,6 +277,19 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 
 A delivery or a new alert level reloads the totals and the low-stock list.
 
+## Distributor pages
+
+### Stock (`/stock`, #108)
+
+`apps/distributor/src/app/(app)/stock`, rules in `apps/distributor/src/lib/stockRequest.ts`.
+
+- **Ask for more glasses** (D-24): lens power, pairs (1 to 1,000) and an optional note
+  (`POST /api/distributor/stock-requests`). Needs the internet; the offline queue (#107) does
+  not cover requests.
+- **My requests**: the distributor's own requests, newest first, paged
+  (`GET /api/distributor/stock-requests`). Sending one shows the first page again.
+- **My glasses** (stock by power, low-stock warning, confirming a delivery) shows "Coming soon"
+  until the server has it (#39).
 ### Settings (`/settings`, #103)
 
 `apps/admin/src/app/(dashboard)/settings`, rules in `apps/admin/src/lib/auditLog.ts` and
