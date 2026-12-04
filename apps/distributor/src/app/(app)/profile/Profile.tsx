@@ -9,6 +9,7 @@ import { Group, Row } from "@readerops/ui/Group";
 import { LoadingState } from "@readerops/ui/StateMessage";
 import {
   AlertIcon,
+  BoxIcon,
   CheckIcon,
   ChevronRightIcon,
   SignOutIcon,
@@ -100,6 +101,14 @@ export function Profile() {
       <ScreeningClearance canScreen={me.can_screen === true} />
 
       <Group header="Your money">
+        <Link
+          href="/credit"
+          className="flex min-h-touch items-center gap-3 px-4 py-2.5 hover:bg-surface-hover"
+        >
+          <BoxIcon className="size-6 shrink-0 text-accent" />
+          <span className="flex-1 font-semibold">What you owe for stock</span>
+          <ChevronRightIcon className="size-5 shrink-0 text-ink-muted" />
+        </Link>
         <Link
           href="/earnings"
           className="flex min-h-touch items-center gap-3 px-4 py-2.5 hover:bg-surface-hover"

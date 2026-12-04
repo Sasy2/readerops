@@ -4,37 +4,23 @@
  */
 
 import type { BadgeTone } from "@readerops/ui/Badge";
-import { formatDate } from "@readerops/core/formatDate";
+import type {
+  CreditEntry,
+  CreditStatement,
+  CreditSummary,
+} from "@readerops/core/credit";
 import { formatPesewas, parseCedis } from "@readerops/core/money";
 
-/** One row of GET /api/admin/credit. */
-export type CreditBalance = {
-  distributor: { id: string; full_name: string };
-  balance_pesewas: number;
-  /** A-64: due date of the oldest charge not yet paid; null when nothing is owed. */
-  next_due_on: string | null;
-  /** A-65: the next due date has passed. */
-  overdue: boolean;
-};
+export type { CreditEntry };
+export { describeEntry } from "@readerops/core/credit";
 
-/** A-67: one append-only entry. Charges are positive, repayments and returns negative. */
-export type CreditEntry = {
-  id: number;
-  type: "charge" | "repayment" | "return_credit";
-  amount_pesewas: number;
-  quantity: number | null;
-  unit_cost_pesewas: number | null;
-  allocation_id: number | null;
-  due_on: string | null;
-  paid_on: string | null;
-  note: string | null;
-  created_at: string;
+/** One row of GET /api/admin/credit. */
+export type CreditBalance = CreditSummary & {
+  distributor: { id: string; full_name: string };
 };
 
 /** GET /api/admin/distributors/{id}/credit. */
-export type DistributorCredit = Omit<CreditBalance, "distributor"> & {
-  entries: CreditEntry[];
-};
+export type DistributorCredit = CreditStatement;
 
 /** The badge for a balance: overdue first (A-65), then owing, then settled. */
 export function creditStatus(credit: Omit<CreditBalance, "distributor">): {
@@ -44,34 +30,6 @@ export function creditStatus(credit: Omit<CreditBalance, "distributor">): {
   if (credit.overdue) return { label: "Overdue", tone: "danger" };
   if (credit.balance_pesewas > 0) return { label: "Owing", tone: "info" };
   return { label: "Paid up", tone: "success" };
-}
-
-/** What an entry was, in plain words, with its details. */
-export function describeEntry(entry: CreditEntry): {
-  title: string;
-  detail: string;
-} {
-  const pairs = entry.quantity === 1 ? "1 pair" : `${entry.quantity} pairs`;
-  const each =
-    entry.unit_cost_pesewas === null
-      ? ""
-      : ` at ${formatPesewas(entry.unit_cost_pesewas)} each`;
-  switch (entry.type) {
-    case "charge":
-      return {
-        title: "Stock received",
-        detail: `${pairs}${each}, due ${formatDate(entry.due_on)}`,
-      };
-    case "return_credit":
-      return { title: "Stock returned", detail: `${pairs}${each}` };
-    case "repayment":
-      return {
-        title: "Repayment",
-        detail: [`Paid ${formatDate(entry.paid_on)}`, entry.note]
-          .filter(Boolean)
-          .join(". "),
-      };
-  }
 }
 
 export type RepaymentErrors = {
