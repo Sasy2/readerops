@@ -3,12 +3,13 @@
 
 FROM composer:2 AS composer
 
-# Same PHP version and extensions as CI (.github/workflows/ci.yml).
+# Same PHP version and extensions as CI (.github/workflows/ci.yml). OPcache is built into
+# PHP 8.5, so it is not installed here.
 FROM php:8.5-apache
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libicu-dev unzip \
-    && docker-php-ext-install pdo_pgsql pgsql intl bcmath opcache \
+    && docker-php-ext-install pdo_pgsql pgsql intl bcmath \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite
 
