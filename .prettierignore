@@ -1,0 +1,14 @@
+# Prettier formats the client workspaces only (#161): apps/, packages/ and the root files
+# that configure them. The server uses Laravel Pint; docs and tickets are written by hand.
+/*
+!/apps/
+!/packages/
+!/package.json
+!/eslint.config.mjs
+!/.prettierrc.json
+
+.next
+out
+build
+next-env.d.ts
+package-lock.json

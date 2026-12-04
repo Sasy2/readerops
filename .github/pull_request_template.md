@@ -27,10 +27,10 @@ Closes #<!-- sub-issue number. Every PR must close an issue. -->
 
 ## Checklist
 
-- [ ] Stays inside the ticket's scope (server ticket → only `server/`, UI ticket → only `client/`, plus docs)
+- [ ] Stays inside the ticket's scope (server ticket → only `server/`, UI ticket → only `apps/` and `packages/`, plus docs)
 - [ ] Tests added or updated, and CI is green
 - [ ] Server: every new or changed endpoint appears correctly in Swagger (`/docs/api`)
-- [ ] Docs updated (`client/README.md`, README) if others rely on this
+- [ ] Docs updated (`docs/client.md`, README) if others rely on this
 - [ ] No screening outcome is decided on the client
 - [ ] Schema changes are Laravel migrations (never edited in the Supabase dashboard)
 - [ ] No `.env`, keys, or real customer data in this diff

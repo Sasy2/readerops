@@ -1,0 +1,26 @@
+{
+  "name": "@readerops/admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Admin dashboard for desktop: email + password sign-in, online only.",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@readerops/core": "*",
+    "@readerops/ui": "*",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "lucide-react": "^1.87.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "tailwindcss": "4.3.3"
+  }
+}

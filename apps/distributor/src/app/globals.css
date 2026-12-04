@@ -1,0 +1,25 @@
+@import "tailwindcss";
+/* Shared tokens, base styles and component motion (packages/ui, #161). */
+@import "../../../../packages/ui/src/tokens.css";
+/* Generate the classes used by the shared components, which live outside this app. */
+@source "../../../../packages/ui/src";
+
+/* Screening motion (#67), distributor app only. */
+
+/* S-42: in practice, the chevron nudges in the swipe direction. It is rotated per
+   direction, so moving it along its own x axis always points the right way. */
+@keyframes swipe-hint {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  50% {
+    translate: 6px 0;
+    opacity: 0.55;
+  }
+}
+
+.swipe-hint {
+  animation: swipe-hint 1.2s ease-in-out infinite;
+}
