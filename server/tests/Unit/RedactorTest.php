@@ -47,7 +47,7 @@ class RedactorTest extends TestCase
     {
         $redacted = Redactor::redactArray([
             'region' => 'Ashanti',
-            'customer' => ['phone' => '0244123456', 'customer_phone' => 'x', 'name_initial' => 'A'],
+            'customer' => ['phone' => '0244123456', 'customer_phone' => 'x', 'date_of_birth' => '1968-03-14', 'name_initial' => 'A'],
             'Authorization' => 'Bearer abc',
             'X-Api-Token' => 'abc',
             'pin' => '1234',
@@ -56,7 +56,7 @@ class RedactorTest extends TestCase
 
         $this->assertSame([
             'region' => 'Ashanti',
-            'customer' => ['phone' => '[redacted]', 'customer_phone' => '[redacted]', 'name_initial' => 'A'],
+            'customer' => ['phone' => '[redacted]', 'customer_phone' => '[redacted]', 'date_of_birth' => '[redacted]', 'name_initial' => 'A'],
             'Authorization' => '[redacted]',
             'X-Api-Token' => '[redacted]',
             'pin' => '[redacted]',

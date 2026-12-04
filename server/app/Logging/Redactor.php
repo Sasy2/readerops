@@ -19,6 +19,8 @@ class Redactor
         'phone', 'phone_number', 'msisdn', 'pin', 'pin_hash', 'password', 'password_confirmation',
         'token', 'access_token', 'refresh_token', 'authorization', 'cookie', 'set_cookie',
         'secret', 'api_key', 'service_role_key',
+        // Customer details (C-02)
+        'date_of_birth',
         // Screening results (S-75: never exposed outside the screening record)
         'outcome', 'result', 'results', 'reason', 'acuity', 'trials', 'symbol_records',
         'last_passed', 'recommended_power', 'lens_power',

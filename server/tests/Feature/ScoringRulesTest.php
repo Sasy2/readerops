@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ProtocolVersion;
+use App\Screening\IntegrityRules;
 use App\Screening\ScoringRules;
 use Database\Seeders\ProtocolVersionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,6 +26,15 @@ class ScoringRulesTest extends TestCase
         $rules = ScoringRules::fromProtocol(ProtocolVersion::where('version', '1.0.0')->firstOrFail());
 
         $this->assertEquals(self::scoringRulesV1(), $rules);
+    }
+
+    public function test_the_integrity_rules_come_from_the_protocol_and_config(): void
+    {
+        $this->seed(ProtocolVersionSeeder::class);
+
+        $rules = IntegrityRules::fromProtocol(ProtocolVersion::where('version', '1.0.0')->firstOrFail());
+
+        $this->assertEquals(self::integrityRulesV1(), $rules);
     }
 
     public function test_the_starting_power_comes_from_the_age_table(): void

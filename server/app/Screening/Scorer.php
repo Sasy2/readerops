@@ -24,7 +24,7 @@ class Scorer
      */
     public function score(array $screening, DateTimeInterface $dateOfBirth, ScoringRules $rules): ScreeningScore
     {
-        $age = $dateOfBirth->diff(new DateTimeImmutable($screening['started_at']))->y;
+        $age = self::ageOn($dateOfBirth, $screening['started_at']);
 
         // S-21, S-22: age gates, from the date of birth, never an age the phone worked out.
         if ($age < 18) {
@@ -63,6 +63,16 @@ class Scorer
         }
 
         return $this->fitOutcome($screening, $rules, $acuity);
+    }
+
+    /**
+     * Whole years old on the screening day, from the date of birth (S-20).
+     *
+     * @param  string  $startedAt  ISO 8601, as the phone sent it
+     */
+    public static function ageOn(DateTimeInterface $dateOfBirth, string $startedAt): int
+    {
+        return $dateOfBirth->diff(new DateTimeImmutable($startedAt))->y;
     }
 
     /**
