@@ -238,3 +238,12 @@ export async function checkServerHealth(
     throw error;
   }
 }
+
+/** A list the server returns whole: `{ data: [...] }` (docs/api.md). */
+export type ApiList<T> = { data: T[] };
+
+/** One page of a paginated list (Laravel's paginator, 50 per page): `{ data, meta }`. */
+export type ApiPage<T> = {
+  data: T[];
+  meta: { current_page: number; last_page: number; total: number };
+};
