@@ -112,9 +112,9 @@ class CreditLedger
     }
 
     /**
-     * A-64, A-65: the balance, the next due date and whether it is overdue. Repayments and
-     * returns pay off the oldest charges first (by due date), so the next due date is that of
-     * the oldest charge not yet fully paid.
+     * A-64, A-65, D-42: the balance, each charge not yet fully paid, the next due date and
+     * whether it is overdue. Repayments and returns pay off the oldest charges first (by due
+     * date), so the next due date is that of the oldest charge not yet fully paid.
      *
      * @param  Collection<int, CreditEntry>  $entries  all of one distributor's entries
      */
@@ -124,20 +124,24 @@ class CreditLedger
         $balance = (int) $entries->sum('amount_pesewas');
         $paidOff = -(int) $entries->where('amount_pesewas', '<', 0)->sum('amount_pesewas');
 
-        $nextDueOn = null;
+        $unpaidCharges = [];
         $charges = $entries->where('type', CreditEntryType::Charge)->sortBy([['due_on', 'asc'], ['id', 'asc']]);
         foreach ($charges as $charge) {
-            if ($paidOff < $charge->amount_pesewas) {
-                $nextDueOn = $charge->due_on;
-                break;
+            $cleared = min($paidOff, $charge->amount_pesewas);
+            $paidOff -= $cleared;
+            if ($cleared < $charge->amount_pesewas) {
+                // A-65: being due today is not late.
+                $unpaidCharges[] = new UnpaidCharge($charge, $charge->amount_pesewas - $cleared, $charge->due_on->lt($today));
             }
-            $paidOff -= $charge->amount_pesewas;
         }
+
+        $nextUnpaid = $unpaidCharges[0] ?? null;
 
         return new CreditSummary(
             balancePesewas: $balance,
-            nextDueOn: $nextDueOn,
-            overdue: $nextDueOn !== null && $nextDueOn->lt($today),
+            nextDueOn: $nextUnpaid?->charge->due_on,
+            overdue: $nextUnpaid !== null && $nextUnpaid->overdue,
+            unpaidCharges: $unpaidCharges,
         );
     }
 
