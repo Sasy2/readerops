@@ -264,3 +264,25 @@ signed-in, active admin. It uses `checkRoleAccess("admin")` from `src/lib/roleAc
   (wrong details, account turned off, too many tries, no connection) show in `TopModal`. No
   second-factor step yet: MFA is off and out of scope (docs/auth.md, A-54).
 - The distributor guard (#89) can reuse `checkRoleAccess("distributor")`.
+
+## Admin frame (`src/components/admin`, #87)
+
+Every admin page sits inside `AdminShell`, which `AdminGuard` renders only for a signed-in admin
+(everyone else sees the guard's message under a plain header, with no admin menu).
+
+| Width                                | Navigation                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| 1024px and up                        | Sidebar, always visible                                                      |
+| Below 1024px (phones, 768px tablets) | Top bar with a labelled **Menu** button that opens the same menu in a drawer |
+
+- **Sections** come from `adminSections.ts`: title, Lucide icon, and the ticket that builds the
+  page. `ADMIN_MENU_GROUPS` groups them (People; Stock and money; Programme), with Dashboard at
+  the top and Settings at the bottom. Add a section there and it appears in the menu, the
+  dashboard links and the `/admin/<section>` placeholder.
+- **Drawer:** a native `<dialog>` opened with `showModal()`, so the browser keeps focus inside,
+  makes the page behind it inert, closes on Escape or the Android back gesture, and returns focus
+  to the Menu button. It also closes when a page is chosen or the dimmed area is tapped.
+- The current page has `aria-current="page"`. The signed-in admin's name and **Sign out** sit at
+  the bottom of the menu.
+- Icons: [Lucide](https://lucide.dev) (`lucide-react`). Next.js already optimises its imports,
+  so only the icons used are bundled.

@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/StateMessage";
-import { ADMIN_SECTIONS, isAdminSection } from "../adminSections";
+import {
+  ADMIN_SECTIONS,
+  isAdminSection,
+} from "@/components/admin/adminSections";
 
 type Props = { params: Promise<{ section: string }> };
 
