@@ -9,6 +9,7 @@ use App\Screening\AcuityResult;
 use App\Screening\AcuityRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tests\Unit\Concerns\ProtocolV1;
 
 /**
  * S-94 to S-100: the near acuity ladder, scored from raw symbols with the v1.0.0 protocol
@@ -17,6 +18,8 @@ use PHPUnit\Framework\TestCase;
  */
 class AcuityLadderTest extends TestCase
 {
+    use ProtocolV1;
+
     /** A typical phone: N8 (index 9) draws above the 3 px floor, N6 (index 10) does not. */
     private const ORDINARY_PHONE = ['px_per_mm' => 3.78, 'dpr' => 3];
 
@@ -29,21 +32,7 @@ class AcuityLadderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->rules = new AcuityRules(
-            ladder: [
-                ['n' => 'N64', 'logmar' => 1.3], ['n' => 'N50.4', 'logmar' => 1.19],
-                ['n' => 'N40', 'logmar' => 1.09], ['n' => 'N32', 'logmar' => 1.0],
-                ['n' => 'N25.6', 'logmar' => 0.9], ['n' => 'N20', 'logmar' => 0.79],
-                ['n' => 'N16', 'logmar' => 0.7], ['n' => 'N12.8', 'logmar' => 0.6],
-                ['n' => 'N10', 'logmar' => 0.49], ['n' => 'N8', 'logmar' => 0.4],
-                ['n' => 'N6', 'logmar' => 0.27], ['n' => 'N3.2', 'logmar' => 0.0],
-            ],
-            symbolsPerLevel: 5,
-            passMark: 3,
-            impairmentLogmar: 0.27,
-            nearDistanceMm: 400,
-            minStrokePx: 3.0,
-        );
+        $this->rules = self::acuityRulesV1();
     }
 
     public function test_correctness_is_recomputed_from_shown_and_answered(): void

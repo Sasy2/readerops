@@ -28,11 +28,11 @@ class ScreeningResource extends JsonResource
             /** Symbol records stored. */
             'symbol_count' => (int) $this->symbols_count,
             /**
-             * S-105: the server's outcome, which replaces the phone's. `null` while the
-             * screening is not scored yet: keep showing "pending check" (S-73).
+             * S-105: the server's outcome, which replaces the phone's. `null` only for
+             * screenings stored before server scoring existed.
              */
             'outcome' => $this->outcome,
-            /** Why, e.g. `red_flag`; `null` while not scored. */
+            /** Why, e.g. `red_flag` or `fit_confirmed`. */
             'outcome_reason' => $this->outcome_reason,
             /** When the server stored it. */
             'created_at' => $this->created_at,

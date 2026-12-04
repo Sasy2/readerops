@@ -775,7 +775,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | --- | --- | --- | --- |
 | GET | `/api/customers?phone=` | distributor | Find a returning customer |
 | POST | `/api/customers` | distributor | Register, requires recorded consent |
-| POST | `/api/distributor/screenings` | distributor | Submit raw symbol records; the server stores them once (scoring: #34) |
+| POST | `/api/distributor/screenings` | distributor | Submit raw symbol records; the server scores and stores them once |
 | POST | `/api/sales` | distributor | Only against a screening scored BUY |
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |
 | POST | `/api/allocations/{id}/confirm` | distributor | Confirm receipt, enter quantities |
@@ -841,7 +841,7 @@ Responses:
   ```json
   { "data": { "id": "0b6f…", "idempotency_key": "9d2c…", "customer_id": 42,
     "protocol_version": "1.0.0", "started_at": "…", "ended_at": "…", "symbol_count": 1,
-    "outcome": null, "outcome_reason": null, "created_at": "…" } }
+    "outcome": "BUY", "outcome_reason": "fit_confirmed", "created_at": "…" } }
   ```
 
 - `200` with the same body when this `idempotency_key` was already stored (S-106, X-06).
@@ -849,9 +849,28 @@ Responses:
 - `409` when the key is already used by a different screening (another `id`, or another
   distributor's), or the `id` is already used under another key.
 - `403` when your training has not been recorded yet (A-04).
-- **`outcome` is `null` until server scoring lands (#33, #34)**; keep showing "pending
-  check" (S-73). Once it lands, the same request scores the screening and the response
-  carries the server's outcome, which replaces the phone's (S-105).
+- **`outcome` is the server's, and it replaces the phone's (S-105).** Show it instead of
+  the phone's "pending check" result (S-73). It is `null` only for screenings stored
+  before server scoring existed. A `REFER` also raises a referral for admins (S-26).
+
+**How the outcome is decided (S-101 to S-104).** The first rule that stops the screening
+decides, in this order:
+
+| Rule | Outcome | `outcome_reason` |
+| --- | --- | --- |
+| Age under 18 on the screening day, from the date of birth | BLOCKED | `under_18` |
+| Age under the protocol's minimum age | REFER | `below_min_age` |
+| Any red-flag question answered yes | REFER | `red_flag` |
+| Fewer answers than the protocol's red-flag questions | INCOMPLETE | `red_flags_unanswered` |
+| An eye failed every distance run it finished (eyes open, then pinhole) | REFER | `distance_va` |
+| An eye has no finished distance run | INCOMPLETE | `distance_incomplete` |
+| Near ladder (`docs/architecture.md`): not impaired | NO_CORRECTION_NEEDED | `not_impaired` |
+| Near ladder: largest level failed | REFER | `no_level_passed` |
+| Near ladder: stopped early, or the next level couldn't be drawn | INCOMPLETE | `incomplete_level`, `incomplete_render` |
+| Impaired, and the age is in no row of the age table | REFER | `outside_age_table` |
+| Impaired, a trial power in range read to the pass mark at the fit-check level and clear "at" the string | BUY | `fit_confirmed` |
+| Impaired, finished fit tries but none confirmed | REFER | `no_fit` |
+| Impaired, no finished fit try (e.g. the power wasn't in stock) | INCOMPLETE | `walk_away` |
 
 ## Errors
 

@@ -32,8 +32,8 @@ class ScreeningController extends Controller
      * `201` when stored. Sending the same `idempotency_key` again returns the screening
      * already stored with `200` and stores nothing (S-106), so a retried sync is safe.
      *
-     * `outcome` is `null` until server scoring is switched on (#34); keep showing "pending
-     * check" until then (S-73).
+     * The response carries the server's outcome, which replaces the phone's (S-105). A REFER
+     * also raises a referral for admins to follow up (S-26).
      *
      * @status 201
      *
