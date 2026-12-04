@@ -602,6 +602,25 @@ Admins follow each up: assign it to a distributor (A-46) and close it with how i
 - `customer.name` and `customer.phone` are `null` after the customer's personal data is
   deleted (#29). Assigning and closing are in the audit log.
 
+### DELETE /api/admin/customers/{id}/personal-data
+
+Deletes a customer's personal data on their request (C-09): their **name and phone number**
+are removed for good, and the phone can no longer find them. The customer row stays, with
+its screenings, sales and referrals, so statistics still count them. Date of birth, sex and
+language are kept for those statistics.
+
+- `204` with no body. Deleting again does nothing and still returns `204`.
+- `404` when there is no customer with this id.
+- The audit log records who did it and when (`action: updated`, `entity_type: customers`,
+  `new_values: { "personal_data_deleted_at": "…" }`), never the deleted values.
+- Afterwards `customer.name` and `customer.phone` are `null` wherever a customer appears,
+  e.g. in referrals. The same phone can register as a new customer.
+
+**Automatic deletion (X-16).** `php artisan customers:anonymise-expired` runs daily and does
+the same for every customer not screened for `CUSTOMER_RETENTION_DAYS` days (counted from
+registration for a customer never screened). The period is an open question (Q-29), so the
+job does nothing until the variable is set.
+
 ### GET /api/admin/price-settings
 
 The money values sales, commission and stock credit use (A-15, A-16, A-17, A-59).
