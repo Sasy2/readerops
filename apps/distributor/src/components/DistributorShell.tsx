@@ -27,17 +27,17 @@ type NavItem = {
   href: string;
   label: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
-  /** Pages reached from this tab, which keep it highlighted (Earnings opens from Profile). */
+  /** Pages reached from this tab, which keep it highlighted (What you owe opens from Profile). */
   includes?: string[];
 };
 
 /**
  * The five places a distributor goes (#90), in the order of their day: the screening sits in
- * the middle, where the thumb rests. Profile holds Earnings and Sign out. "Screen" opens /test, which runs full screen with no
+ * the middle, where the thumb rests. Profile holds What you owe and Sign out. "Screen" opens /test, which runs full screen with no
  * navigation, because the test area must be plain white (S-14).
  */
 const NAV: NavItem[] = [
-  { href: "/", label: "Home", icon: HomeIcon, includes: ["/referrals"] },
+  { href: "/", label: "Home", icon: HomeIcon },
   { href: "/customers", label: "Customers", icon: PeopleIcon },
   { href: "/test", label: "Screen", icon: ScreeningIcon },
   { href: "/stock", label: "Stock", icon: BoxIcon },
@@ -45,7 +45,7 @@ const NAV: NavItem[] = [
     href: "/profile",
     label: "Profile",
     icon: PersonIcon,
-    includes: ["/earnings", "/credit"],
+    includes: ["/credit"],
   },
 ];
 

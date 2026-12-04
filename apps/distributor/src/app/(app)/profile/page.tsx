@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Profile · ReaderOps" };
 
 /**
  * /profile (bottom navigation): who is signed in on this phone, whether they may screen, their
- * earnings, where they work, and sign out.
+ * what they owe for stock, where they work, and sign out.
  */
 export default function ProfilePage() {
   return (

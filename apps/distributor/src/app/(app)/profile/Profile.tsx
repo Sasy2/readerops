@@ -13,7 +13,6 @@ import {
   CheckIcon,
   ChevronRightIcon,
   SignOutIcon,
-  WalletIcon,
 } from "@readerops/ui/icons";
 import { getSession, getUser, signOut, type Me } from "@readerops/core/auth";
 import { formatGhanaPhone, phoneFromLoginEmail } from "@readerops/core/phone";
@@ -107,14 +106,6 @@ export function Profile() {
         >
           <BoxIcon className="size-6 shrink-0 text-accent" />
           <span className="flex-1 font-semibold">What you owe for stock</span>
-          <ChevronRightIcon className="size-5 shrink-0 text-ink-muted" />
-        </Link>
-        <Link
-          href="/earnings"
-          className="flex min-h-touch items-center gap-3 px-4 py-2.5 hover:bg-surface-hover"
-        >
-          <WalletIcon className="size-6 shrink-0 text-accent" />
-          <span className="flex-1 font-semibold">Earnings</span>
           <ChevronRightIcon className="size-5 shrink-0 text-ink-muted" />
         </Link>
       </Group>
