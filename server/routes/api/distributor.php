@@ -1,8 +1,9 @@
 <?php
 
 
-use App\Http\Controllers\Distributor\CreditController;
+use App\Http\Controllers\Distributor\ReferralController;
 
+use App\Http\Controllers\Distributor\CreditController;
 
 use App\Http\Controllers\Distributor\AllocationController;
 use App\Http\Controllers\Distributor\CustomerController;
@@ -49,3 +50,8 @@ Route::get('/customers/{customer}/history', [CustomerController::class, 'history
 
 // S-93, S-106: the only way a screening enters the system. Idempotent on idempotency_key.
 Route::post('/screenings', [ScreeningController::class, 'store'])->name('screenings.store');
+
+// D-34, D-35: follow up the referrals assigned to you and record how each ended.
+Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');
+Route::get('/referrals/{referral}', [ReferralController::class, 'show'])->whereNumber('referral')->name('referrals.show');
+Route::post('/referrals/{referral}/outcome', [ReferralController::class, 'recordOutcome'])->whereNumber('referral')->name('referrals.outcome');
