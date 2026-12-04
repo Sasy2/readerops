@@ -124,6 +124,7 @@ The operating areas distributors work in (A-01). A region looks like:
 - `422` with `details.name` when the name is missing, too long or already taken by another
   region. `404` when `{id}` isn't a region.
 - Regions can't be deleted through the API.
+- Every create and edit is written to the audit log (`entity_type: "regions"`).
 
 ### Distributors: /api/admin/distributors
 

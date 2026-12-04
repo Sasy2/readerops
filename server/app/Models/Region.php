@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use Database\Factories\RegionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Region extends Model
 {
-    // TODO(#18): add Auditable once #18 merges
+    // X-07: creating or renaming a region is an admin change, so it goes in the audit log.
+    use Auditable;
+
     /** @use HasFactory<RegionFactory> */
     use HasFactory;
 
