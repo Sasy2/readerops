@@ -210,6 +210,58 @@ nothing has run yet. Connection errors look like `password authentication failed
 cloud project's URL and publishable key (Project Settings > API Keys) to use cloud. Local
 data is not copied to cloud: test data comes from migrations and seeders.
 
+### Deploying the API (Render)
+
+The API runs on [Render](https://render.com) as a Docker image built from
+[`server/Dockerfile`](server/Dockerfile). Render has no PHP runtime, so Docker it is (#242).
+Every push to `main` deploys, and every start runs
+[`server/docker/start.sh`](server/docker/start.sh):
+
+1. `php artisan migrate --force`: brings the **cloud database** up to date. Because Render
+   only deploys `main`, cloud only ever gets merged migrations. If a migration fails, the
+   new version never starts and Render keeps the previous one running.
+2. Caches the config and routes, then starts Apache on Render's `$PORT`.
+
+CI builds the same image on every pull request and checks that `/api/health` answers, so a
+broken Dockerfile fails the PR, not the deploy.
+
+**Create the service (project owner, once):** Render dashboard > **New** > **Web Service** >
+connect `Sasy2/readerops`, then:
+
+| Setting | Value |
+| --- | --- |
+| Branch | `main` |
+| Root Directory | `server` |
+| Language | Docker (Render finds `server/Dockerfile`) |
+| Health Check Path | `/api/health` (Advanced) |
+
+**Environment variables** (Render > the service > **Environment**). Secrets are typed here
+only, never committed. The image already sets `APP_ENV=production`, `APP_DEBUG=false`,
+logs to stderr (shown in Render's **Logs**), and file cache and sessions.
+
+| Variable | Value | Where to find it |
+| --- | --- | --- |
+| `APP_KEY` | `base64:` followed by 32 random bytes in base64 | Run `echo "base64:$(openssl rand -base64 32)"` in Git Bash. Secret; never change it once live |
+| `APP_URL` | the service address, e.g. `https://readerops-api.onrender.com` | Render, top of the service page |
+| `CLIENT_URL` | both app addresses, comma-separated | The two Vercel projects' domains (docs/client.md > Deploying) |
+| `TRUSTED_PROXIES` | `*` | Render ends HTTPS at its proxy. Without this, the HTTPS redirect loops |
+| `DB_CONNECTION` | `pgsql` | |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSLMODE` | the cloud values | The table in [Database: Supabase cloud](#database-supabase-cloud), with `DB_DATABASE=postgres`. Use the **Session pooler** host: Render has no IPv6 |
+| `SUPABASE_URL` | `https://hbaksbcnmbrcckgahyof.supabase.co` | |
+| `SUPABASE_SERVICE_ROLE_KEY` | the secret key (`sb_secret_…`) | Supabase > Project Settings > API Keys. Secret |
+
+Then, in **both** Vercel projects, set `NEXT_PUBLIC_API_URL` to the service address and
+redeploy them. Check it works: `https://<service>.onrender.com/api/health` returns
+`{"status":"ok","database":"ok"}`.
+
+On Render's free plan the service sleeps after 15 minutes without requests, and the next
+request waits up to a minute while it starts (and migrates). Fine for testing; a paid plan
+keeps it awake for field use.
+
+Build and run the image locally (needs Docker): `docker build -t readerops-api server`, then
+`docker run -p 8080:8080 --env-file server/.env.cloud readerops-api` and open
+<http://localhost:8080/api/health>.
+
 ---
 
 ## Repository layout

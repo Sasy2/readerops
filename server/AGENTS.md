@@ -79,7 +79,7 @@ Before relying on a package's API, confirm its installed version:
 
 # Deployment
 
-- Hosting for this API is not decided yet. Do not add configuration or code for a specific host, and do not recommend one; raise it as a question instead.
+- The API runs on Render as a Docker image built from `server/Dockerfile`, deployed from `main` (#242). Keep host-specific setup in `Dockerfile` and `docker/`, never in app code. See README > Deploying the API (Render).
 - Production-only behaviour (HTTPS redirect, trusted proxies, rate limits) is configured through `.env`. See README > Who can call the API.
 
 === tests rules ===

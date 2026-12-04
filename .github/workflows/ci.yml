@@ -78,6 +78,31 @@ jobs:
           php artisan migrate --force --no-interaction
           php artisan scramble:export --path="$RUNNER_TEMP/api.json" --fail-on-unknown
 
+  # The image Render deploys (#242): it must build, migrate and answer /api/health. SQLite
+  # stands in for Supabase, and the forwarded-HTTPS header stands in for Render's proxy.
+  server-image:
+    name: Server Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker build -t readerops-api server
+
+      - name: Start the container
+        run: |
+          docker run -d --name api -p 8080:8080             -e APP_KEY="base64:$(openssl rand -base64 32)"             -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/ci.sqlite             -e TRUSTED_PROXIES='*'             --entrypoint sh readerops-api -c 'touch /tmp/ci.sqlite && chmod 666 /tmp/ci.sqlite && exec start'
+
+      - name: Check /api/health answers 200
+        run: |
+          for attempt in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://localhost:8080/api/health || true)
+            if [ "$status" = "200" ]; then echo "Health check passed"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::/api/health did not return 200 (last status: $status)"
+          docker logs api
+          exit 1
+
   secrets:
     name: No secrets committed
     runs-on: ubuntu-latest
