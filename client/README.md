@@ -266,8 +266,23 @@ signed-in, active admin. It uses `checkRoleAccess("admin")` from `src/lib/roleAc
   link cannot forward them elsewhere. Field mistakes show next to the field; sign-in failures
   (wrong details, account turned off, too many tries, no connection) show in `TopModal`. No
   second-factor step yet: MFA is off and out of scope (docs/auth.md, A-54).
-- The distributor guard (#89) can reuse `checkRoleAccess("distributor")`, and should send
-  signed-out people to `/app/sign-in?next=<page>`.
+  **Distributor pages (`/app/*`, #89):** `DistributorGuard` in `app/(distributor)/layout.tsx` shows a
+  page only to a signed-in, active distributor, using `checkRoleAccess("distributor")`. What it does
+  for each case is decided by `distributorGuardDecision` (`src/lib/distributorSignIn.ts`, tested):
+
+| Who                                                    | What they see                                                           |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Signed out, or an expired token (401)                  | Sent to `/app/sign-in?next=<page>`, and back to that page after         |
+| Active distributor                                     | The page                                                                |
+| Signed in on this phone, but the server is unreachable | **The page.** The distributor app works offline (D-03, D-36)            |
+| Admin                                                  | 403 "This page is for distributors", with **Go to the admin dashboard** |
+| Deactivated or missing profile (403 from `/api/me`)    | "Your account is turned off", with **Sign out** (A-05)                  |
+| While checking                                         | "Loading…" (distributor content never flashes)                          |
+
+- The one deliberate difference from the admin guard is the offline row: admin pages need the
+  server, distributor pages must not. The server still checks role and ownership on every
+  `/api/distributor/*` request once the phone reconnects.
+- The header and offline banner stay visible in every state; they show nothing personal.
 
 **Distributor sign-in (`/app/sign-in`, #83):** phone + PIN, built like the admin sign-in.
 
