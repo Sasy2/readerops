@@ -113,6 +113,8 @@ class ScreeningRecorder
             // S-105: the server's outcome replaces the phone's.
             'outcome' => $score->outcome,
             'outcome_reason' => $score->reason,
+            // S-89, S-90: a sale is checked against the power the server confirmed.
+            'fit_power' => $score->fitPower,
         ]);
 
         $screening->symbols()->createMany(array_map(fn (array $symbol): array => [

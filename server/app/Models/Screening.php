@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property ScreeningOutcome|null $provisional_outcome
  * @property ScreeningOutcome $outcome
  * @property string $outcome_reason
+ * @property string|null $fit_power the power the server's fit check confirmed, for a BUY
  * @property Carbon $created_at
  */
 class Screening extends Model
@@ -45,7 +46,7 @@ class Screening extends Model
         'started_at', 'ended_at', 'step_times', 'brightness_confirmed', 'ambient_lux',
         'distance_string_confirmed', 'near_string_confirmed', 'red_flag_answers', 'fit_attempts',
         'recommended_power', 'chosen_power', 'provisional_ladder', 'provisional_outcome',
-        'provisional_reason', 'outcome', 'outcome_reason',
+        'provisional_reason', 'outcome', 'outcome_reason', 'fit_power',
     ];
 
     /**
@@ -69,6 +70,7 @@ class Screening extends Model
             'provisional_ladder' => 'array',
             'provisional_outcome' => ScreeningOutcome::class,
             'outcome' => ScreeningOutcome::class,
+            'fit_power' => 'decimal:2',
         ];
     }
 

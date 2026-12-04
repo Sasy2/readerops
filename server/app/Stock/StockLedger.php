@@ -113,6 +113,28 @@ class StockLedger
     }
 
     /**
+     * D-27, D-28: one pair of a lens power leaves the distributor's stock in a sale. Only a
+     * power they hold can be sold.
+     *
+     * @param  string  $note  the sale's id, so the movement can be traced to it
+     *
+     * @throws ValidationException on `sold_power` when the distributor holds none of this power
+     */
+    public function sell(string $distributorId, float|string $lensPower, string $note): StockMovement
+    {
+        return DB::transaction(function () use ($distributorId, $lensPower, $note): StockMovement {
+            $this->ensureEnough(
+                [['lens_power' => $lensPower, 'quantity' => 1]],
+                fn (string $power): int => $this->lockDistributorStock($distributorId, $power)?->quantity ?? 0,
+                'Your stock',
+                'sold_power',
+            );
+
+            return $this->changeDistributor($distributorId, $lensPower, -1, StockMovementType::Sold, $note);
+        });
+    }
+
+    /**
      * Refuse the whole change if any line takes more pairs than are held, so a count never goes
      * below zero. Rows are locked by $held, so nothing changes between the check and the write.
      *

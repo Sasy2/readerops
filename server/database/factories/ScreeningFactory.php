@@ -43,6 +43,7 @@ class ScreeningFactory extends Factory
             'provisional_reason' => 'fit_confirmed',
             'outcome' => ScreeningOutcome::Buy,
             'outcome_reason' => 'fit_confirmed',
+            'fit_power' => '2.00',
         ];
     }
 
@@ -60,6 +61,7 @@ class ScreeningFactory extends Factory
             'provisional_reason' => 'red_flag',
             'outcome' => ScreeningOutcome::Refer,
             'outcome_reason' => 'red_flag',
+            'fit_power' => null,
         ]);
     }
 }

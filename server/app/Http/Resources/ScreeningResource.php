@@ -34,6 +34,11 @@ class ScreeningResource extends JsonResource
             'outcome' => $this->outcome,
             /** Why, e.g. `red_flag` or `fit_confirmed`. */
             'outcome_reason' => $this->outcome_reason,
+            /**
+             * S-89: the lens power the server's fit check confirmed, for a BUY; `null`
+             * otherwise. A sale records it as the recommended power.
+             */
+            'fit_power' => $this->fit_power,
             /** When the server stored it. */
             'created_at' => $this->created_at,
         ];
