@@ -11,6 +11,10 @@ Swagger shows what is built.
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
 | GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
+| GET | `/api/admin/stock` | admin | Stock totals by lens power: see below |
+| POST | `/api/admin/stock/receipts` | admin | Record stock received: see below |
+| PUT | `/api/admin/stock/thresholds` | admin | Set a low-stock threshold: see below |
+| GET | `/api/admin/stock/low` | admin | Distributors low on stock: see below |
 
 ### GET /api/me
 
@@ -92,6 +96,82 @@ Every create, update and delete of an audited record, newest first, 50 per page
   changed fields.
 - `422` with `details` for a filter that isn't valid (`to` before `from`, unknown action).
 - The log is read only: there is no endpoint to edit or delete an entry (A-56).
+
+### Stock by lens power
+
+Stock is counted per lens power, in dioptres (`2.25`). A lens power must be inside the
+protocol's power range, on its step: 1.00 to 3.00 in steps of 0.25 for now
+(`server/config/protocol.php`, A-78, until protocol versions exist, #22). Anything else is
+`422`. Powers come back as JSON numbers (`2.25`, `2.0`).
+
+Every change to a quantity writes a `stock_movements` row in the same transaction, and every
+change to `store_stock` is in the audit log.
+
+### GET /api/admin/stock
+
+A-23: for each lens power that is stocked or has a threshold, lowest first: the pairs in
+Eyecon's store, held by all distributors together, and in all. `totals` adds up every power.
+
+```json
+{
+  "data": [
+    { "lens_power": 2.0, "store": 30, "distributors": 10, "total": 40, "low_stock_threshold": 5 },
+    { "lens_power": 2.5, "store": 0, "distributors": 3, "total": 3, "low_stock_threshold": null }
+  ],
+  "totals": { "store": 30, "distributors": 13, "total": 43 }
+}
+```
+
+`data` is `[]` and every total `0` before any stock exists.
+
+### POST /api/admin/stock/receipts
+
+A-18: add a delivery to Eyecon's store, one line per lens power. All lines are saved or none.
+
+```json
+{
+  "items": [
+    { "lens_power": 1.5, "quantity": 40 },
+    { "lens_power": 2.25, "quantity": 12 }
+  ],
+  "note": "Delivery 0042"
+}
+```
+
+- `201` with the movements written, one per line:
+  `{ "data": [{ "id", "type": "received", "lens_power", "quantity", "distributor_id": null, "user_id", "note", "created_at" }] }`.
+  `distributor_id` is `null` because the stock went to the store.
+- `422` with `details` when `items` is empty, a power is repeated or not a stocked power, or a
+  quantity is not a whole number from 1 to 100000.
+
+### PUT /api/admin/stock/thresholds
+
+A-24: set the low-stock threshold for a lens power. Body:
+`{ "lens_power": 2.0, "low_stock_threshold": 5 }`. `null` turns the alert off for that power.
+The store quantity does not change. A power not yet in stock is added with quantity `0`.
+
+- `200` with `{ "data": { "lens_power": 2.0, "quantity": 30, "low_stock_threshold": 5 } }`.
+- `422` when the power is not stocked, `low_stock_threshold` is missing, or it is not a
+  whole number of 0 or more.
+
+### GET /api/admin/stock/low
+
+A-25: every active distributor holding fewer pairs of a lens power than its threshold, fewest
+pairs first. Only powers a distributor has held are listed. Holding exactly the threshold is
+not low. `data` is `[]` when nobody is low.
+
+```json
+{
+  "data": [
+    {
+      "distributor": { "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e", "full_name": "Kofi Asante" },
+      "lens_power": 2.0,
+      "quantity": 4,
+      "low_stock_threshold": 5
+    }
+  ]
+}
+```
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.
