@@ -1,0 +1,20 @@
+{
+  "semi": true,
+  "singleQuote": false,
+  "endOfLine": "auto",
+  "plugins": ["prettier-plugin-tailwindcss"],
+  "overrides": [
+    {
+      "files": "apps/distributor/**",
+      "options": {
+        "tailwindStylesheet": "./apps/distributor/src/app/globals.css"
+      }
+    },
+    {
+      "files": ["apps/admin/**", "packages/**"],
+      "options": {
+        "tailwindStylesheet": "./apps/admin/src/app/globals.css"
+      }
+    }
+  ]
+}

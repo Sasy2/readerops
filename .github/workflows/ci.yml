@@ -6,12 +6,11 @@ on:
   pull_request:
 
 jobs:
-  client:
-    name: Client (Next.js)
+  # Client: two apps that deploy separately (#161), so each gets its own job and one
+  # failing never hides the other. Shared packages and formatting are checked once.
+  client-shared:
+    name: Client shared packages and formatting
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: client
     steps:
       - uses: actions/checkout@v4
 
@@ -19,12 +18,34 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: client/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - run: npm ci
-      - run: npm run lint
       - run: npm run format:check
-      - run: npm run build
+      - run: npm run typecheck -w @readerops/core -w @readerops/ui
+      - run: npm run test -w @readerops/core
+
+  client-app:
+    name: Client app (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [distributor, admin]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      - run: npm run lint -w @readerops/${{ matrix.app }}
+      - run: npm run typecheck -w @readerops/${{ matrix.app }}
+      - run: npm run test -w @readerops/${{ matrix.app }}
+      - run: npm run build -w @readerops/${{ matrix.app }}
 
   server:
     name: Server (Laravel)

@@ -32,7 +32,9 @@ See `docs/test-protocol.md`.
 
 | Part | Tech |
 | --- | --- |
-| `client/` | Next.js 16 (TypeScript, App Router, Tailwind): distributor PWA and admin dashboard |
+| `apps/distributor/` | Next.js 16 (TypeScript, App Router, Tailwind): the distributor PWA, at `app.<domain>` |
+| `apps/admin/` | Next.js 16: the admin dashboard for desktop, at `admin.<domain>` |
+| `packages/ui`, `packages/core` | Shared design system and client logic, used by both apps |
 | `server/` | Laravel 13 (PHP 8.5): API, server-side scoring, integrity flags |
 | Database | Supabase (Postgres 17): local in Docker for development, the shared **ReaderOps** cloud project for the team |
 
@@ -61,18 +63,24 @@ supabase status           # copy the Secret / service_role key into SUPABASE_SER
 php artisan migrate
 php artisan serve
 
-# 3. Client (Next.js) → http://localhost:3000, in a second terminal
-cd client
-npm install
-cp .env.example .env.local
+# 3. Client apps (Next.js), from the repo root, in two more terminals
+cd ..                                       # back to the repo root
+npm install                                 # one install for both apps and the shared packages
+cp apps/distributor/.env.example apps/distributor/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
+# In both: NEXT_PUBLIC_API_URL=http://127.0.0.1:8000,
 # NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321, NEXT_PUBLIC_SUPABASE_ANON_KEY = the
 # Publishable / anon key from `supabase status`
-npm run dev
+npm run dev:distributor                     # → http://localhost:3000
+npm run dev:admin                           # → http://localhost:3001
 ```
+
+`CLIENT_URL` in `server/.env` must list both apps: `http://localhost:3000,http://localhost:3001`.
+More on the client apps, the shared packages and deploying each app: [`docs/client.md`](docs/client.md).
 
 Check it worked: `php artisan migrate:status` lists the migrations as `Ran`.
 
-Never commit `.env` / `.env.local`, and never put the Supabase service role key in `client/`.
+Never commit `.env` / `.env.local`, and never put the Supabase service role key in `apps/` or `packages/`.
 
 ### Database: local Supabase
 
@@ -144,7 +152,7 @@ Set in `server/.env`:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `CLIENT_URL` | `http://localhost:3000` | The only browser origin allowed to call `/api` (comma-separate for more, e.g. a staging client) |
+| `CLIENT_URL` | `http://localhost:3000,http://localhost:3001` | The browser origins allowed to call `/api`, comma-separated: the distributor app and the admin app (#161), plus e.g. a staging client |
 | `API_RATE_LIMIT_PER_MINUTE` | `60` | Requests per minute per signed-in user, or per IP when signed out. Over it: `429` with `Retry-After` |
 | `TRUSTED_PROXIES` | empty | Production only: the IPs of the proxy in front of the API, or `*` |
 
@@ -207,7 +215,12 @@ data is not copied to cloud: test data comes from migrations and seeders.
 ## Repository layout
 
 ```
-client/      Next.js app (distributor PWA + admin dashboard)
+apps/
+  distributor/  Next.js PWA for distributors (app.<domain>)
+  admin/        Next.js dashboard for admins (admin.<domain>)
+packages/
+  ui/           shared design tokens and components
+  core/         shared client logic (API client, auth, phone numbers)
 server/      Laravel app (API, scoring, migrations for the Supabase database)
 docs/        architecture, API reference, test protocol
 ```

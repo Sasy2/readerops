@@ -1,4 +1,4 @@
-# Root rules only. client/ and server/ each have their own .gitignore.
+# Root rules. server/ has its own .gitignore too; the client apps use these (#161).
 
 # Environment and secrets — never commit these
 .env
@@ -7,9 +7,17 @@
 *.pem
 *.key
 
-# Dependencies (in case anything is installed at the root)
+# Dependencies
 node_modules/
 vendor/
+
+# Next.js build output and generated files (apps/*)
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+.vercel
 
 # Logs and local databases
 *.log
