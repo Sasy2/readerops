@@ -2,7 +2,7 @@
 
 import { Moon, Sun, Sunrise } from "lucide-react";
 import { useAdminUser } from "@/components/admin/AdminShell";
-import { firstName, partOfDay } from "@/lib/greeting";
+import { firstName, partOfDay } from "@readerops/core/greeting";
 
 const ICONS = { morning: Sunrise, afternoon: Sun, evening: Moon };
 

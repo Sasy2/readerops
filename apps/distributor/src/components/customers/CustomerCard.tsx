@@ -35,7 +35,7 @@ export function CustomerCard({
   return (
     <section
       aria-labelledby="customer-name"
-      className="overflow-hidden rounded-sheet border border-border bg-surface shadow-card"
+      className="overflow-hidden rounded-sheet bg-surface"
     >
       <div className="flex items-center gap-4 px-gutter pt-5 pb-4">
         <div
@@ -61,7 +61,7 @@ export function CustomerCard({
         </div>
       </div>
 
-      <dl className="grid grid-cols-3 divide-x divide-border border-y border-border">
+      <dl className="grid grid-cols-3 divide-x divide-ink/5 bg-surface/60">
         <Fact
           label="Age"
           value={String(ageOn(customer.date_of_birth, today))}

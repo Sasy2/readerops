@@ -255,10 +255,12 @@ Each role lands on a home that shows what needs doing first. **No screen ever sh
 numbers (#234):** every figure comes from the server, and an item or screen whose endpoint does
 not exist yet is left out until it does.
 
-- **Distributor (distributor app `/`):** the screening first (their core job), then **Needs
-  attention** (`components/HomeAttention.tsx`): stock deliveries to confirm and lens powers
-  running low, both opening `/stock`. Referrals to follow up (#42), records not sent yet (#107),
-  the month's activity (#58) and earnings (#47, #51) join once their data exists.
+- **Distributor (distributor app `/`):** a two-tone greeting (`components/home/HomeGreeting.tsx`),
+  the screening as a picture card opening `/test` (their core job), **Your stock**
+  (`components/home/StockSummary.tsx`: a ring with how many powers are well stocked, deliveries
+  to check, powers running low and pairs held, opening `/stock`), then **Quick actions**.
+  Referrals to follow up (#42), records not sent yet (#107), the month's activity (#58) and
+  earnings (#47, #51) join once their data exists.
 - **Admin (admin app `/`):** a greeting (`Greeting.tsx`: today's date, "Good morning, Ama" and,
   in the accent colour, "Here is what needs you today"), **Register distributor** and **Allocate
   stock**, then four figures (`AdminOverview.tsx`), each with a note that is amber when it needs
@@ -271,10 +273,27 @@ not exist yet is left out until it does.
   under `/<section>` (admin app) show a "Coming soon" placeholder, with no figures, until their
   ticket builds them (`adminSections.ts`). Admins never run screenings.
 
-Both lists wait for every request before showing anything, so "Nothing needs attention right
-now" is never said before the server has answered; a failed request shows the error or offline
-state with **Try again**. Shared pieces: `AttentionList` (only items with a count above 0) and
-`StatTiles` in `packages/ui/src`.
+Both homes wait for every request before showing figures, so nothing reads "all clear" before the
+server has answered; a failed request shows the error or offline state with **Try again**.
+
+### Distributor app look
+
+After the phone references in `inspirations/` (the `mob*` images):
+
+- **Frame** (`DistributorShell`): a white pill with the distributor's initials and "Hi, Ama"
+  (opens Profile), round white buttons for the sync status and a new customer, and at the bottom a
+  floating white pill of round icon buttons; the current place is a filled teal circle. Names are
+  read out by screen readers and shown as tooltips.
+- **Shape and colour:** the soft colour wash behind everything; white cards with large corners
+  (`--radius-sheet` 1.75rem, `--radius-card` 1.25rem in `apps/distributor/src/app/globals.css`),
+  never borders; pill buttons (`--radius-button`) and plain white rounded fields
+  (`--radius-field`, `--field-border`). The admin keeps squarer buttons and outlined fields.
+- **Lists:** each row its own white rounded block, with an icon or initials circle on the left and
+  a round arrow button on the right.
+- **Pictures:** `public/images/*.svg` are placeholder illustrations (the screening card, the
+  "Running out?" banner on Stock) until real photos are chosen. The service worker caches them.
+- **Screening:** the distributor's screens sit on the wash with a round Stop button; the
+  customer's test screens stay plain white (S-14).
 
 ## Distributor pages
 
@@ -308,9 +327,7 @@ state with **Try again**. Shared pieces: `AttentionList` (only items with a coun
 - `lib/idParam.ts` reads a whole-number id from the URL (`?delivery=`, `?request=`,
   `?customer=` on `/test`); anything else is ignored, so a bad link never reaches the API.
 
-The home's "Needs attention" reads the same two endpoints (`components/HomeAttention.tsx`):
-deliveries to confirm and powers running low, each opening `/stock`. Until they load, or when
-offline, those two rows are left out instead of blocking the home.
+The home's **Your stock** card reads the same two endpoints (`components/home/StockSummary.tsx`).
 
 ### What you owe (`/credit`, #110, #228)
 

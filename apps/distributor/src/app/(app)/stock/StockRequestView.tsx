@@ -56,7 +56,7 @@ export function StockRequestView({
       <h2 id="request-heading" className="text-heading font-semibold">
         Your request
       </h2>
-      <dl className="divide-y divide-border rounded-card border border-border bg-surface">
+      <dl className="flex flex-col gap-2">
         <Row term="Lens power">{formatLensPower(asked.lens_power)}</Row>
         <Row term="Pairs">{asked.quantity}</Row>
         <Row term="Asked">{formatDateTime(asked.created_at)}</Row>
@@ -73,7 +73,7 @@ export function StockRequestView({
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+    <div className="flex items-baseline justify-between gap-4 rounded-card bg-surface px-4 py-3.5">
       <dt className="text-ink-muted">{term}</dt>
       <dd className="text-right font-semibold break-words tabular-nums">
         {children}

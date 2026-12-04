@@ -2,14 +2,14 @@
  * ReaderOps service worker: keeps the app working with no network (D-36).
  *
  * - Pages: network first, falling back to the cached copy when offline.
- * - Static files (/_next/static, icons): cache first. Next.js hashes their names, so a
+ * - Static files (/_next/static, icons, images): cache first. Next.js hashes their names, so a
  *   cached file never goes stale.
  * - The page tells us which files it already loaded (CACHE_URLS), so the very first visit
  *   is enough to work offline afterwards.
  *
  * Bump VERSION to drop old caches after a breaking change.
  */
-const VERSION = "v3"; // v3: the distributor app has its own domain, home is now / (#161)
+const VERSION = "v4"; // v4: the home and stock pictures are cached for offline use
 const CACHE = `readerops-${VERSION}`;
 const APP_SHELL = [
   "/", // distributor home, so it opens offline even before the first visit (#64)
@@ -18,6 +18,8 @@ const APP_SHELL = [
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/images/screening-hero.svg",
+  "/images/stock-hero.svg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -66,7 +68,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request));
   } else if (
     url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/")
+    url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/images/")
   ) {
     event.respondWith(cacheFirst(request));
   }

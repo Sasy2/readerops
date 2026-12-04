@@ -49,9 +49,13 @@ export function Field({
   );
 }
 
-/** Shared look for text inputs and selects; the border turns red when there is an error. */
+/**
+ * Shared look for text inputs and selects; the border turns red when there is an error. Each app
+ * sets the corner and resting border (`--radius-field`, `--field-border`): the distributor app
+ * uses plain white rounded fields, as in its phone references.
+ */
 export function controlClassName(hasError: boolean) {
-  return `min-h-touch w-full rounded-control border-2 bg-surface px-3 text-body text-ink ${
-    hasError ? "border-danger" : "border-border-strong"
+  return `min-h-touch w-full rounded-[var(--radius-field)] border-2 bg-surface px-4 text-body text-ink ${
+    hasError ? "border-danger" : "border-[var(--field-border)]"
   }`;
 }

@@ -17,7 +17,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: "bg-danger text-surface hover:bg-danger/90 active:bg-danger/80",
 };
 
-/** Full-width pill at least 48px tall (`min-h-touch`, AGENTS.md touch-target rule). */
+/**
+ * Full-width button at least 48px tall (`min-h-touch`, AGENTS.md touch-target rule). Its corner
+ * is `--radius-button`: softly squared in the admin, a pill in the distributor app.
+ */
 export function buttonClassName(variant: ButtonVariant, className = "") {
-  return `inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-control px-5 py-2 text-body font-semibold transition-colors aria-busy:cursor-progress ${VARIANTS[variant]} ${className}`;
+  return `inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-[var(--radius-button)] px-5 py-2 text-body font-semibold transition-colors aria-busy:cursor-progress ${VARIANTS[variant]} ${className}`;
 }

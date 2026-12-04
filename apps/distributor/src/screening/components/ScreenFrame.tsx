@@ -5,7 +5,7 @@ import { CloseIcon } from "@readerops/ui/icons";
 export type Holder = "distributor" | "customer" | "handover";
 
 const FRAME: Record<Holder, string> = {
-  distributor: "bg-canvas text-ink", // iOS grouped background with white cards
+  distributor: "color-wash text-ink", // the app's soft colour wash with light glass cards
   customer: "bg-surface text-ink", // plain white, like the test area
   handover: "bg-accent text-surface", // full-screen accent: pass the phone
 };
@@ -24,9 +24,10 @@ export const StopScreeningContext = createContext<(() => void) | null>(null);
 
 /**
  * Layout for every screening screen, shaped like an iOS navigation bar with a large title:
- * step indicator on top (S-17), content in the middle, actions pinned to the bottom where
- * thumbs reach them. Stop sits in the top corner, away from the actions, on the distributor's
- * and handover screens only: the customer never sees a way to end the screening.
+ * a round Stop button, the step (S-17) and who holds the phone on top, content in the middle,
+ * actions pinned to the bottom where thumbs reach them. Stop sits in the top corner, away from
+ * the actions, on the distributor's and handover screens only: the customer never sees a way
+ * to end the screening.
  */
 export function ScreenFrame({
   holder,
@@ -57,28 +58,30 @@ export function ScreenFrame({
     <main
       className={`flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${FRAME[holder]}`}
     >
-      <header className="mx-auto flex min-h-touch w-full max-w-lg items-center justify-between gap-2 px-4 text-label">
-        <div className="flex items-center gap-1">
-          {canStop && (
-            <button
-              type="button"
-              onClick={requestStop}
-              className={`-ml-2 flex min-h-touch items-center gap-1 rounded-control px-2 font-semibold ${
-                handover
-                  ? "text-surface hover:bg-surface/15"
-                  : "text-accent hover:bg-accent-tint"
-              }`}
-            >
-              <CloseIcon className="size-5" />
-              Stop
-            </button>
-          )}
-          <span className={handover ? "text-surface/85" : "text-ink-muted"}>
-            {step ? `Step ${step} of ${totalSteps}` : "Near vision screening"}
-          </span>
-        </div>
+      <header className="mx-auto grid min-h-16 w-full max-w-lg grid-cols-[3rem_1fr_auto] items-center gap-2 px-4 text-label">
+        {canStop ? (
+          <button
+            type="button"
+            onClick={requestStop}
+            aria-label="Stop the screening"
+            className={`flex size-12 items-center justify-center rounded-pill transition-colors ${
+              handover
+                ? "bg-surface/15 text-surface hover:bg-surface/25"
+                : "bg-surface text-ink hover:bg-accent-tint"
+            }`}
+          >
+            <CloseIcon aria-hidden="true" className="size-5" />
+          </button>
+        ) : (
+          <span />
+        )}
         <span
-          className={`rounded-pill px-3 py-1 text-caption font-semibold ${handover ? "bg-surface/20 text-surface" : "bg-accent-tint text-accent"}`}
+          className={`text-center font-semibold ${handover ? "text-surface/85" : "text-ink-muted"}`}
+        >
+          {step ? `Step ${step} of ${totalSteps}` : "Near vision screening"}
+        </span>
+        <span
+          className={`rounded-pill px-3 py-1.5 text-caption font-semibold ${handover ? "bg-surface/20 text-surface" : "bg-surface text-accent"}`}
         >
           {HOLDER_LABEL[holder]}
         </span>
@@ -88,7 +91,9 @@ export function ScreenFrame({
         className={`mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-4 pt-2 pb-6 ${handover ? "justify-center" : ""}`}
       >
         <div className="flex flex-col gap-1">
-          <h1 className="text-display font-bold tracking-tight">{title}</h1>
+          <h1 className="text-[2.25rem] leading-[1.1] font-semibold tracking-[-0.03em]">
+            {title}
+          </h1>
           {subtitle && (
             <p className={handover ? "text-surface/85" : "text-ink-muted"}>
               {subtitle}

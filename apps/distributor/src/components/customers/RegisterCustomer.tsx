@@ -291,12 +291,12 @@ function SexChoice({
         {(["female", "male"] as const).map((sex, index) => (
           <label
             key={sex}
-            className={`flex min-h-touch cursor-pointer items-center justify-center rounded-control border-2 font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${
+            className={`flex min-h-touch cursor-pointer items-center justify-center rounded-control font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${
               value === sex
-                ? "border-accent bg-accent-tint text-accent"
+                ? "bg-accent text-surface"
                 : error
-                  ? "border-danger bg-surface"
-                  : "border-border-strong bg-surface"
+                  ? "bg-danger-tint text-danger"
+                  : "bg-surface/80 text-ink"
             }`}
           >
             <input
@@ -364,10 +364,8 @@ function ConsentStep({
       </Group>
 
       <label
-        className={`flex min-h-touch-lg cursor-pointer items-center gap-4 rounded-card border-2 px-gutter py-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${
-          consent
-            ? "border-accent bg-accent-tint"
-            : "border-border-strong bg-surface"
+        className={`flex min-h-touch-lg cursor-pointer items-center gap-4 rounded-sheet px-gutter py-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${
+          consent ? "bg-accent-tint" : "bg-surface"
         }`}
       >
         <input

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@readerops/ui/ButtonLink";
 import { Credit } from "./Credit";
+import { PageTitle } from "@/components/PageTitle";
 
 export const metadata: Metadata = { title: "What you owe · ReaderOps" };
 
@@ -11,7 +12,10 @@ export const metadata: Metadata = { title: "What you owe · ReaderOps" };
 export default function CreditPage() {
   return (
     <>
-      <h1 className="text-title font-semibold">What you owe</h1>
+      <PageTitle
+        title="What you owe"
+        subtitle="What you owe Eyecon for the stock you received."
+      />
       <Credit />
       <ButtonLink href="/profile" variant="tinted">
         Back to profile

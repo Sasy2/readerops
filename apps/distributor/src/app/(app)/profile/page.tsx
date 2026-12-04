@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Profile } from "./Profile";
+import { PageTitle } from "@/components/PageTitle";
 
 export const metadata: Metadata = { title: "Profile · ReaderOps" };
 
@@ -10,7 +11,10 @@ export const metadata: Metadata = { title: "Profile · ReaderOps" };
 export default function ProfilePage() {
   return (
     <>
-      <h1 className="text-title font-semibold">Profile</h1>
+      <PageTitle
+        title="Profile"
+        subtitle="Your details, your money and signing out."
+      />
       <Profile />
     </>
   );

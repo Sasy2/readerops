@@ -1,8 +1,8 @@
 import type { HTMLAttributes } from "react";
 
 /**
- * Frosted glass panel, for grouping one piece of content (a customer, a stock line). Separated
- * by space, never by a border or shadow.
+ * Light glass panel, for grouping one piece of content (a customer, a stock line). Separated by
+ * space, never by a border or shadow. No blur, so a page of them stays fast on low-end phones.
  */
 export function Card({
   className = "",

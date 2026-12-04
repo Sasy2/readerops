@@ -125,7 +125,7 @@
 
 /*
  * The colour wash behind glass panels: aqua top left, apricot top right, lavender low down,
- * all faint, on the mist canvas. Fixed, so it stays put while the page scrolls.
+ * all faint, on the mist canvas.
  */
 @utility color-wash {
   background-color: var(--color-canvas);
@@ -160,6 +160,13 @@
 }
 
 @layer base {
+  :root {
+    /* Each app sets its own button shape: the distributor app overrides this with a pill. */
+    --radius-button: var(--radius-control);
+    --radius-field: var(--radius-control);
+    --field-border: var(--color-border-strong);
+  }
+
   html {
     color-scheme: light;
     /* Thin scrollbars with a transparent track, so they never draw a grey bar down the page. */

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Reading glasses resting by a near vision chart">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b636b"/>
+      <stop offset="1" stop-color="#073f44"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.18" r="0.6">
+      <stop offset="0" stop-color="#5fbfb3" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#5fbfb3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#dcf2ef" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#sky)"/>
+  <rect width="640" height="420" fill="url(#glow)"/>
+  <circle cx="90" cy="70" r="60" fill="#ffffff" opacity="0.05"/>
+  <circle cx="560" cy="350" r="110" fill="#e8935a" opacity="0.10"/>
+  <!-- near vision card -->
+  <g transform="translate(372 46) rotate(8)">
+    <rect width="200" height="250" rx="18" fill="#ffffff"/>
+    <g fill="#0f172a">
+      <path d="M40 38h44v9H50v8h34v9H50v8h34v9H40z"/>
+      <path d="M112 38h36v36h-9V47h-6v27h-8V47h-6v27h-7z" transform="translate(4 0)"/>
+      <path d="M44 112h26v6H52v5h18v6H52v5h18v6H44z"/>
+      <path d="M92 112h26v26h-6v-20h-4v20h-6v-20h-4v20h-6z"/>
+      <path d="M138 112h20v20h-20zm6 6v8h8v-8z" opacity="0"/>
+      <path d="M136 112h22v6h-16v4h16v6h-16v4h16v6h-22z" transform="rotate(180 147 125)"/>
+      <rect x="44" y="168" width="112" height="6" rx="3" opacity="0.35"/>
+      <rect x="44" y="186" width="90" height="6" rx="3" opacity="0.25"/>
+      <rect x="44" y="204" width="100" height="6" rx="3" opacity="0.18"/>
+    </g>
+  </g>
+  <!-- reading glasses -->
+  <g transform="translate(70 196) rotate(-6)">
+    <path d="M150 58c14-12 34-12 48 0" fill="none" stroke="#e8935a" stroke-width="12" stroke-linecap="round"/>
+    <rect x="0" y="16" width="160" height="112" rx="44" fill="url(#lens)" stroke="#e8935a" stroke-width="14"/>
+    <rect x="190" y="16" width="160" height="112" rx="44" fill="url(#lens)" stroke="#e8935a" stroke-width="14"/>
+    <path d="M28 44c14-12 30-16 46-14" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="8" stroke-linecap="round"/>
+    <path d="M218 44c14-12 30-16 46-14" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="8" stroke-linecap="round"/>
+    <path d="M-2 46l-56-22" stroke="#c9763f" stroke-width="12" stroke-linecap="round"/>
+    <path d="M352 46l40-30" stroke="#c9763f" stroke-width="12" stroke-linecap="round"/>
+  </g>
+</svg>

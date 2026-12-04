@@ -85,13 +85,13 @@ function ConfirmedDelivery({
           {formatDate(allocation.repayment_due_on)}.
         </p>
       </div>
-      <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+      <ul className="flex flex-col gap-2">
         {allocation.lines.map((line) => {
           const arrived = line.received_quantity ?? 0;
           return (
             <li
               key={line.lens_power}
-              className="flex items-baseline justify-between gap-3 px-4 py-3"
+              className="flex items-baseline justify-between gap-3 rounded-card bg-surface px-4 py-3.5"
             >
               <span className="text-heading font-semibold tabular-nums">
                 {formatLensPower(line.lens_power)}

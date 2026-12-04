@@ -206,13 +206,13 @@ function RequestList({
       ) : (
         <ul
           aria-busy={requests.loading || undefined}
-          className="divide-y divide-border rounded-card border border-border bg-surface"
+          className="flex flex-col gap-2"
         >
           {requests.data.data.map((request) => (
             <li key={request.id}>
               <Link
                 href={`/stock?request=${request.id}`}
-                className="flex min-h-touch items-center gap-3 px-4 py-3 hover:bg-surface-hover"
+                className="flex min-h-touch items-center gap-3 rounded-card bg-surface px-4 py-3.5 active:bg-accent-tint"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-baseline justify-between gap-3">
@@ -229,10 +229,12 @@ function RequestList({
                     {request.note ? `. ${request.note}` : ""}
                   </span>
                 </span>
-                <ChevronRightIcon
+                <span
                   aria-hidden="true"
-                  className="size-5 shrink-0 text-ink-muted"
-                />
+                  className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-canvas"
+                >
+                  <ChevronRightIcon className="size-5" />
+                </span>
               </Link>
             </li>
           ))}

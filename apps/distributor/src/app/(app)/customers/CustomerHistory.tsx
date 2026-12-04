@@ -42,7 +42,7 @@ export function CustomerHistory({ customerId }: { customerId: number }) {
           message="Their near vision screenings will show here."
         />
       ) : (
-        <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+        <ul className="flex flex-col gap-2">
           {visits.map((visit) => (
             <VisitRow
               key={visit.screening?.id ?? `referral-${visit.referral?.id}`}
@@ -64,7 +64,7 @@ function VisitRow({ visit: { screening, referral, date } }: { visit: Visit }) {
       : "Not checked by the server yet";
 
   return (
-    <li className="flex flex-col gap-1 px-4 py-3">
+    <li className="flex flex-col gap-1 rounded-card bg-surface px-4 py-3.5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-label text-ink-muted">{formatDate(date)}</p>
         {referralStatus && (

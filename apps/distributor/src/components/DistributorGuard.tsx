@@ -63,8 +63,15 @@ export function DistributorGuard({
 
   // Only a signed-in distributor gets the app frame and navigation (#90); every other state
   // shows in a plain header, so nobody sees distributor navigation they cannot use.
-  if (decision === "show")
-    return bare ? children : <DistributorShell>{children}</DistributorShell>;
+  if (decision === "show") {
+    // Offline, the guard lets a signed-in distributor in without asking the server who they are.
+    const name = access && "user" in access ? access.user.full_name : null;
+    return bare ? (
+      children
+    ) : (
+      <DistributorShell name={name}>{children}</DistributorShell>
+    );
+  }
 
   return (
     <div className="flex flex-1 flex-col">
