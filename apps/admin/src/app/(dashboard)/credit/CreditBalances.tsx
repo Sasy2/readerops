@@ -85,7 +85,7 @@ export function CreditBalances() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <div className="overflow-x-auto rounded-sheet bg-surface">
             <table
               aria-busy={list.loading || undefined}
               className="w-full min-w-xl text-left tabular-nums"

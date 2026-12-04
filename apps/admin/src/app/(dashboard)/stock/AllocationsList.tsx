@@ -76,7 +76,7 @@ export function AllocationsList({ distributorId }: { distributorId?: string }) {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="overflow-x-auto rounded-sheet bg-surface">
           <table
             aria-busy={list.loading || undefined}
             className="w-full min-w-2xl text-left tabular-nums"

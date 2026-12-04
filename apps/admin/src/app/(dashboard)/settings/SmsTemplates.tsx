@@ -103,7 +103,7 @@ function TemplateCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-card border border-border bg-surface p-gutter">
+    <li className="flex flex-col gap-3 rounded-sheet bg-surface p-gutter">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <h3 className="font-semibold">{title}</h3>

@@ -207,7 +207,7 @@ function RepaymentForm({
 function History({ credit }: { credit: DistributorCredit }) {
   if (credit.entries.length === 0) {
     return (
-      <p className="rounded-card border border-border bg-surface px-4 py-3 text-ink-muted">
+      <p className="rounded-sheet bg-surface px-4 py-3 text-ink-muted">
         No credit history yet. A charge is added when they confirm a delivery.
       </p>
     );
@@ -215,7 +215,7 @@ function History({ credit }: { credit: DistributorCredit }) {
   return (
     <ul
       aria-label="Credit history"
-      className="divide-y divide-border rounded-card border border-border bg-surface"
+      className="divide-y divide-border rounded-sheet bg-surface"
     >
       {credit.entries.map((entry) => {
         const { title, detail } = describeEntry(entry);

@@ -152,7 +152,7 @@ export function AuditLog() {
             {meta?.total} {meta?.total === 1 ? "change" : "changes"}, newest
             first
           </h2>
-          <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <div className="overflow-x-auto rounded-sheet bg-surface">
             <table
               aria-busy={log.loading || undefined}
               className="w-full min-w-3xl text-left align-top"

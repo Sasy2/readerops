@@ -117,7 +117,7 @@ export function SmsLog() {
             {meta?.total} {meta?.total === 1 ? "message" : "messages"}, newest
             first
           </h2>
-          <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <div className="overflow-x-auto rounded-sheet bg-surface">
             <table
               aria-busy={log.loading || undefined}
               className="w-full min-w-2xl text-left"

@@ -113,7 +113,7 @@ export function ProtocolVersions() {
             </div>
           )}
         </div>
-        <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+        <ul className="divide-y divide-border rounded-sheet bg-surface">
           {versions.map((version) => {
             const status = versionStatus(version);
             return (

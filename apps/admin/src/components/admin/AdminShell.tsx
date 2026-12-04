@@ -9,21 +9,43 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { BrandMark } from "@readerops/ui/BrandMark";
-import { Button } from "@readerops/ui/Button";
 import { signOut, type Me } from "@readerops/core/auth";
-import { ADMIN_MENU_GROUPS, ADMIN_SECTIONS } from "./adminSections";
+import {
+  ADMIN_MENU_GROUPS,
+  ADMIN_SECTIONS,
+  isAdminSection,
+} from "./adminSections";
 
 export const ADMIN_SIGN_IN_PATH = "/sign-in";
+
+const AdminUserContext = createContext<Me | null>(null);
+
+/** The signed-in admin, for pages inside the shell (the dashboard greets them by name). */
+export function useAdminUser(): Me {
+  const user = useContext(AdminUserContext);
+  if (!user)
+    throw new Error("useAdminUser is only for pages inside AdminShell");
+  return user;
+}
 
 /**
  * The frame every admin page lives in (#87, X-19: 360 to 1920px).
  *
- * From 1024px a sidebar is always visible: hidden navigation is found about half as often,
- * and worst on desktop (NN/g). Below that, a top bar has a labelled "Menu" button that opens
- * the same menu in a native <dialog>: showModal() keeps focus inside, makes the page behind
- * inert, closes on Escape or the Android back gesture, and returns focus to the button.
+ * The page sits on a soft grey canvas; the sidebar and the content are white panels on it,
+ * separated by space rather than borders or shadows. From 1024px the sidebar is always visible:
+ * hidden navigation is found about half as often, and worst on desktop (NN/g). Below that, the
+ * frosted top bar has a labelled "Menu" button that opens the same menu in a native <dialog>:
+ * showModal() keeps focus inside, makes the page behind inert, closes on Escape or the Android
+ * back gesture, and returns focus to the button.
  */
 export function AdminShell({
   user,
@@ -46,77 +68,105 @@ export function AdminShell({
   }
 
   return (
-    <div className="flex flex-1">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface lg:flex">
-        <div className="flex min-h-14 items-center border-b border-border px-gutter">
-          <Brand />
-        </div>
-        <AdminMenu user={user} />
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border bg-surface px-gutter lg:hidden">
-          <Brand />
-          <button
-            type="button"
-            onClick={() => drawer.current?.showModal()}
-            className="flex min-h-touch items-center gap-2 rounded-pill px-4 text-body font-semibold text-accent hover:bg-accent-tint"
-          >
-            <Menu aria-hidden="true" className="size-5" />
-            Menu
-          </button>
-        </header>
-
-        <main
-          id="main"
-          className="mx-auto flex w-full max-w-shell flex-1 flex-col gap-section px-gutter py-section"
-        >
-          {children}
-        </main>
-      </div>
-
-      <dialog
-        ref={drawer}
-        aria-label="Admin menu"
-        onClick={closeOnBackdrop}
-        className="m-0 h-dvh max-h-none w-80 max-w-[85vw] border-r border-border bg-surface p-0 text-ink backdrop:bg-ink/30 lg:hidden"
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex min-h-14 items-center justify-between border-b border-border pr-1 pl-gutter">
-            {/* The top bar already says "Admin"; the narrow drawer only needs the name. */}
-            <Brand showArea={false} />
-            <button
-              type="button"
-              autoFocus
-              onClick={() => drawer.current?.close()}
-              className="flex size-12 items-center justify-center rounded-pill text-ink-muted hover:bg-surface-hover"
-            >
-              <X aria-hidden="true" className="size-5" />
-              <span className="sr-only">Close menu</span>
-            </button>
+    <AdminUserContext value={user}>
+      <div className="flex flex-1 bg-surface-subtle">
+        <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 p-3 pr-0 lg:block">
+          <div className="flex h-full flex-col rounded-sheet bg-surface">
+            <div className="flex min-h-16 items-center px-5">
+              <Brand />
+            </div>
+            <AdminMenu user={user} />
           </div>
-          <AdminMenu user={user} />
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar onOpenMenu={() => drawer.current?.showModal()} />
+
+          <main
+            id="main"
+            className="mx-auto flex w-full max-w-shell flex-1 flex-col gap-section px-3 pt-4 pb-section sm:px-6 lg:pt-6"
+          >
+            {children}
+          </main>
         </div>
-      </dialog>
-    </div>
+
+        <dialog
+          ref={drawer}
+          aria-label="Admin menu"
+          onClick={closeOnBackdrop}
+          className="m-0 h-dvh max-h-none w-80 max-w-[85vw] bg-transparent p-3 text-ink backdrop:bg-ink/30 backdrop:backdrop-blur-sm lg:hidden"
+        >
+          <div className="flex h-full flex-col rounded-sheet bg-surface">
+            <div className="flex min-h-16 items-center justify-between pr-2 pl-5">
+              <Brand />
+              <button
+                type="button"
+                autoFocus
+                onClick={() => drawer.current?.close()}
+                className="flex size-12 items-center justify-center rounded-pill text-ink-muted transition-colors hover:bg-surface-subtle"
+              >
+                <X aria-hidden="true" className="size-5" />
+                <span className="sr-only">Close menu</span>
+              </button>
+            </div>
+            <AdminMenu user={user} />
+          </div>
+        </dialog>
+      </div>
+    </AdminUserContext>
   );
 }
 
-function Brand({ showArea = true }: { showArea?: boolean }) {
+/**
+ * Frosted bar over the content: where you are on wide screens, the brand and "Menu" on narrow
+ * ones. It stays on top while the page scrolls, so the content shows softly through it.
+ */
+function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const pathname = usePathname();
+  const section = pathname.split("/")[1] ?? "";
+  const where = isAdminSection(section)
+    ? ADMIN_SECTIONS[section].title
+    : "Dashboard";
+
+  return (
+    <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
+      <div className="mx-auto flex min-h-14 max-w-shell items-center justify-between gap-3 rounded-pill bg-surface/70 pr-1.5 pl-5 backdrop-blur-xl backdrop-saturate-150">
+        <div className="lg:hidden">
+          <Brand />
+        </div>
+        <p className="hidden text-body text-ink-muted lg:block">
+          Admin <span aria-hidden="true">/</span>{" "}
+          <span className="font-semibold text-ink">{where}</span>
+        </p>
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          className="flex min-h-touch items-center gap-2 rounded-pill bg-surface px-4 text-body font-semibold text-accent transition-colors hover:bg-accent-tint lg:hidden"
+        >
+          <Menu aria-hidden="true" className="size-5" />
+          Menu
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function Brand() {
   return (
     <div className="flex items-center gap-2.5">
       <BrandMark size={28} />
       <p className="text-heading font-semibold">ReaderOps</p>
-      {showArea && (
-        <p className="border-l border-border pl-2.5 text-heading text-ink-muted">
-          Admin
-        </p>
-      )}
     </div>
   );
 }
 
-/** The grouped section links, then the signed-in admin and Sign out at the bottom. */
+/** The signed-in admin's initials, for the avatar circle. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "A";
+}
+
+/** Who is signed in, the grouped section links, then Settings and Sign out at the bottom. */
 function AdminMenu({ user }: { user: Me }) {
   const router = useRouter();
 
@@ -127,16 +177,29 @@ function AdminMenu({ user }: { user: Me }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-4">
-        <ul className="flex flex-col gap-1">
+      <div className="mx-3 flex items-center gap-3 rounded-card bg-surface-subtle px-3 py-2.5">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-accent text-label font-semibold text-surface"
+        >
+          {initials(user.full_name)}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-body font-semibold">
+            {user.full_name}
+          </span>
+          <span className="text-label text-ink-muted">Programme admin</span>
+        </span>
+      </div>
+
+      <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-5">
+        <ul className="flex flex-col gap-0.5">
           <MenuLink href="/" icon={LayoutDashboard} label="Dashboard" />
         </ul>
         {ADMIN_MENU_GROUPS.map((group) => (
-          <div key={group.title} className="mt-5 flex flex-col gap-1">
-            <p className="px-3 text-caption font-semibold text-ink-subtle">
-              {group.title}
-            </p>
-            <ul className="flex flex-col gap-1">
+          <div key={group.title} className="mt-6 flex flex-col gap-1.5">
+            <p className="px-3 text-label text-ink-subtle">{group.title}</p>
+            <ul className="flex flex-col gap-0.5">
               {group.sections.map((section) => (
                 <MenuLink
                   key={section}
@@ -148,28 +211,25 @@ function AdminMenu({ user }: { user: Me }) {
             </ul>
           </div>
         ))}
-        <ul className="mt-5 flex flex-col gap-1 border-t border-border pt-4">
-          <MenuLink
-            href="/settings"
-            icon={ADMIN_SECTIONS.settings.icon}
-            label={ADMIN_SECTIONS.settings.title}
-          />
-        </ul>
       </nav>
 
-      <div className="flex flex-col gap-3 border-t border-border p-4">
-        <div className="flex flex-col">
-          <p className="truncate text-body font-semibold">{user.full_name}</p>
-          <p className="text-label text-ink-muted">Admin</p>
-        </div>
-        <Button
-          variant="tinted"
-          icon={<LogOut className="size-5" />}
-          onClick={signOutAndLeave}
-        >
-          Sign out
-        </Button>
-      </div>
+      <ul className="flex flex-col gap-0.5 p-3">
+        <MenuLink
+          href="/settings"
+          icon={ADMIN_SECTIONS.settings.icon}
+          label={ADMIN_SECTIONS.settings.title}
+        />
+        <li>
+          <button
+            type="button"
+            onClick={signOutAndLeave}
+            className="flex min-h-touch w-full items-center gap-3 rounded-pill px-3 text-body text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+          >
+            <LogOut aria-hidden="true" className="size-5 shrink-0" />
+            Sign out
+          </button>
+        </li>
+      </ul>
     </div>
   );
 }
@@ -191,10 +251,10 @@ function MenuLink({
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
-        className={`flex min-h-touch items-center gap-3 rounded-control px-3 text-body transition-colors ${
+        className={`flex min-h-touch items-center gap-3 rounded-pill px-3 text-body transition-colors duration-200 ${
           current
             ? "bg-accent-tint font-semibold text-accent"
-            : "text-ink hover:bg-surface-hover"
+            : "text-ink hover:bg-surface-subtle"
         }`}
       >
         <Icon aria-hidden="true" className="size-5 shrink-0" />

@@ -48,7 +48,7 @@ export function StockRequestsList() {
           message="When a distributor asks for more stock, it shows here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="overflow-x-auto rounded-sheet bg-surface">
           <table
             aria-busy={requests.loading || undefined}
             className="w-full min-w-xl text-left tabular-nums"

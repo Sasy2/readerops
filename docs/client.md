@@ -259,10 +259,14 @@ not exist yet is left out until it does.
   attention** (`components/HomeAttention.tsx`): stock deliveries to confirm and lens powers
   running low, both opening `/stock`. Referrals to follow up (#42), records not sent yet (#107),
   the month's activity (#58) and earnings (#47, #51) join once their data exists.
-- **Admin (admin app `/`):** **Needs attention** (`AdminAttention.tsx`): lens powers running low
+- **Admin (admin app `/`):** a greeting (`Greeting.tsx`: today's date, "Good morning, Ama" and,
+  in the accent colour, "Here is what needs you today"), **Register distributor** and **Allocate
+  stock**, then four figures (`AdminOverview.tsx`), each with a note that is amber when it needs
+  action and green when not: lens powers running low
   (`GET /api/admin/stock/low`), allocations not confirmed (`GET /api/admin/allocations?status=pending`),
   distributors with overdue credit and how much (`GET /api/admin/credit?overdue=true`) and open
-  referrals (`GET /api/admin/referrals?status=open`), each opening its section. Quality flags
+  referrals (`GET /api/admin/referrals?status=open`), each opening its section. Under them, the
+  five referrals waiting longest and the five lowest stock lines, each with **View all**. Quality flags
   (#56), payouts due (#52) and the week's usage (#54) join once their endpoints exist. Sections
   under `/<section>` (admin app) show a "Coming soon" placeholder, with no figures, until their
   ticket builds them (`adminSections.ts`). Admins never run screenings.
@@ -681,6 +685,13 @@ Every admin page sits inside `AdminShell`, which `AdminGuard` renders only for a
 | 1024px and up                        | Sidebar, always visible                                                      |
 | Below 1024px (phones, 768px tablets) | Top bar with a labelled **Menu** button that opens the same menu in a drawer |
 
+- **Look:** a soft grey canvas (`bg-surface-subtle`) with white panels (`rounded-sheet bg-surface`)
+  separated by space, never by borders or shadows. The sidebar is its own floating panel; the top
+  bar is frosted glass (`bg-surface/70 backdrop-blur-xl`) that stays on top while the page scrolls
+  and says where you are ("Admin / Stock"). Menu items are pills; the current one is accent on the
+  accent tint. New admin panels follow the same rule: `rounded-sheet bg-surface`, no border.
+- `useAdminUser()` gives pages inside the shell the signed-in admin (the dashboard greets them).
+
 - **Sections** come from `adminSections.ts`: title, Lucide icon, and the ticket that builds the
   page. `ADMIN_MENU_GROUPS` groups them (People; Stock and money; Programme), with Dashboard at
   the top and Settings at the bottom. Add a section there and it appears in the menu, the
@@ -688,7 +699,7 @@ Every admin page sits inside `AdminShell`, which `AdminGuard` renders only for a
 - **Drawer:** a native `<dialog>` opened with `showModal()`, so the browser keeps focus inside,
   makes the page behind it inert, closes on Escape or the Android back gesture, and returns focus
   to the Menu button. It also closes when a page is chosen or the dimmed area is tapped.
-- The current page has `aria-current="page"`. The signed-in admin's name and **Sign out** sit at
-  the bottom of the menu.
+- The current page has `aria-current="page"`. The signed-in admin's name and initials sit at the
+  top of the menu; Settings and **Sign out** at the bottom.
 - Icons: [Lucide](https://lucide.dev) (`lucide-react`). Next.js already optimises its imports,
   so only the icons used are bundled.

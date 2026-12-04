@@ -76,7 +76,7 @@ function RecordLink({
   return (
     <Link
       href={href}
-      className="flex min-h-touch items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-4 hover:bg-surface-subtle"
+      className="flex min-h-touch items-center justify-between gap-3 rounded-sheet bg-surface px-4 py-4 hover:bg-surface-subtle"
     >
       <span className="flex flex-col">
         <span className="font-semibold text-accent">{title}</span>

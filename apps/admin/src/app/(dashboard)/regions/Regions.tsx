@@ -40,7 +40,7 @@ export function Regions() {
           ) : (
             <ul
               aria-busy={regions.loading || undefined}
-              className="divide-y divide-border rounded-card border border-border bg-surface"
+              className="divide-y divide-border rounded-sheet bg-surface"
             >
               {regions.data.data.map((region) => (
                 <li key={region.id} className="px-4 py-3">

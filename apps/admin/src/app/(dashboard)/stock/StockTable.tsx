@@ -23,7 +23,7 @@ export function StockTable({
   const [editing, setEditing] = useState<number | null>(null);
 
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface">
+    <div className="overflow-x-auto rounded-sheet bg-surface">
       <table className="w-full min-w-136 text-left tabular-nums">
         <caption className="sr-only">
           Pairs of each lens power, and the alert level for distributors

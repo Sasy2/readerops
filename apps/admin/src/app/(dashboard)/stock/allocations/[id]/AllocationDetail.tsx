@@ -95,7 +95,7 @@ export function AllocationDetail({ id }: { id: string }) {
         <h2 id="lines-heading" className="text-heading font-semibold">
           Lens powers
         </h2>
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="overflow-x-auto rounded-sheet bg-surface">
           <table className="w-full min-w-md text-left tabular-nums">
             <thead className="border-b border-border text-label text-ink-muted">
               <tr>
