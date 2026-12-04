@@ -32,6 +32,15 @@ export function supabaseAnonKey(): string {
 }
 
 /**
+ * Cloudflare Turnstile site key (#151), or null when CAPTCHA is not set up. Optional, so local
+ * work needs no Cloudflare account; it must be set wherever Supabase has CAPTCHA turned on.
+ * The secret key goes only into Supabase, never here.
+ */
+export function turnstileSiteKey(): string | null {
+  return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null;
+}
+
+/**
  * The admin app's address (#161), e.g. https://admin.example.com. The distributor app links
  * there when an admin opens it by mistake.
  */

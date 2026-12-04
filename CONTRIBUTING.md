@@ -55,6 +55,33 @@ five minutes; a key sitting in git history for a week is a different problem.
   never a result, never a boolean the server could have computed itself.
 - `screenings` and `screening_trials` are append-only. No UPDATE, no DELETE.
 
+## The audit log
+
+Every create, update and delete of an admin-managed record is written to `audit_logs`:
+who did it, what changed (before and after), and when (X-07). Admins search it with
+`GET /api/admin/audit-logs` (A-55). Nobody can change it: the database rejects any
+UPDATE or DELETE on that table (A-56).
+
+To audit a model, add the trait. Nothing else is needed:
+
+```php
+use App\Models\Concerns\Auditable;
+
+class Region extends Model
+{
+    use Auditable;
+}
+```
+
+- The user is whoever is signed in for the request; it is `null` for seeders and jobs.
+- Only the fields that changed are logged on update. Fields in the model's `$hidden` and
+  the timestamps are never logged, so hide anything that must not be copied (a PIN hash,
+  a phone number).
+- Bulk queries (`Region::where(...)->update(...)`) skip model events and are **not**
+  logged. Load the models and save them one by one when the change must be audited.
+- Test it like `tests/Feature/AuditableTest.php`: make the change, then assert the
+  `audit_logs` row.
+
 ## How we test (server)
 
 Every endpoint gets a feature test and every scoring rule gets a unit test (AGENTS.md).

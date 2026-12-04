@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { AppHeader } from "@readerops/ui/AppHeader";
-import { DistributorGuard } from "@/components/DistributorGuard";
 import { OfflineBanner } from "@readerops/ui/OfflineBanner";
+import { DistributorGuard } from "@/components/DistributorGuard";
 
 /**
- * Layout for distributor pages under /app (phone first, 360px up). Every page is guarded (#89):
- * only a signed-in, active distributor sees it. The app shell with bottom navigation replaces
- * this frame in #90.
+ * Layout for every guarded distributor page (phone first, 360px up). DistributorGuard (#89)
+ * shows the page only to a signed-in, active distributor, inside the app shell with the bottom
+ * navigation (#90); everyone else sees why, in a plain frame.
  */
 export default function DistributorLayout({
   children,
@@ -19,13 +18,7 @@ export default function DistributorLayout({
         consequence="You can still do screenings."
         widthClassName="max-w-reading"
       />
-      <AppHeader widthClassName="max-w-reading" />
-      <main
-        id="main"
-        className="mx-auto flex w-full max-w-reading flex-1 flex-col gap-section px-gutter py-section"
-      >
-        <DistributorGuard>{children}</DistributorGuard>
-      </main>
+      <DistributorGuard>{children}</DistributorGuard>
     </div>
   );
 }
