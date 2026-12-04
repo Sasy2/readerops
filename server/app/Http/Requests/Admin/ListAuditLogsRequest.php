@@ -19,7 +19,7 @@ class ListAuditLogsRequest extends FormRequest
             /** Only changes made by this user (their Supabase user id). */
             'user_id' => ['sometimes', 'uuid'],
             /** Only this kind of change. */
-            'action' => ['sometimes', 'in:created,updated,deleted'],
+            'action' => ['sometimes', 'string', 'in:created,updated,deleted'],
             /** Only changes on or after this day, e.g. `2026-12-01`. */
             'from' => ['sometimes', 'date_format:Y-m-d'],
             /** Only changes on or before this day, inclusive. */
