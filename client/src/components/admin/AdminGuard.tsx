@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import {
@@ -11,14 +12,15 @@ import {
 } from "@/components/ui/StateMessage";
 import { onChange, signOut } from "@/lib/auth";
 import { checkRoleAccess, type RoleAccess } from "@/lib/roleAccess";
-
-/** The admin sign-in page (#82). It sits outside this guard so it never redirects to itself. */
-export const ADMIN_SIGN_IN_PATH = "/admin/sign-in";
+import { ADMIN_SIGN_IN_PATH, AdminShell } from "./AdminShell";
 
 /**
  * Shows admin pages only to signed-in, active admins (#86). Everyone else sees why, in plain
  * words, and what to do next. It re-checks whenever the session changes (e.g. sign-out in
  * another tab). Screens only: the API checks the role on every admin request.
+ *
+ * Only an allowed admin gets the admin frame and menu (#87); every other state shows in a
+ * plain header, so a distributor never sees the admin menu.
  */
 export function AdminGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -40,6 +42,10 @@ export function AdminGuard({ children }: { children: ReactNode }) {
     );
   }, [access, pathname, router]);
 
+  if (access?.status === "allowed") {
+    return <AdminShell user={access.user}>{children}</AdminShell>;
+  }
+
   async function signOutAndLeave() {
     await signOut();
     router.replace(ADMIN_SIGN_IN_PATH);
@@ -50,10 +56,33 @@ export function AdminGuard({ children }: { children: ReactNode }) {
     check();
   }
 
-  switch (access?.status) {
-    case "allowed":
-      return children;
+  return (
+    <>
+      <AppHeader area="Admin" widthClassName="max-w-shell" />
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-shell flex-1 flex-col gap-section px-gutter py-section"
+      >
+        <AccessMessage
+          access={access}
+          onSignOut={signOutAndLeave}
+          onRetry={retry}
+        />
+      </main>
+    </>
+  );
+}
 
+function AccessMessage({
+  access,
+  onSignOut,
+  onRetry,
+}: {
+  access: RoleAccess | null;
+  onSignOut: () => void;
+  onRetry: () => void;
+}) {
+  switch (access?.status) {
     case "wrong_role":
       // 403. A distributor may land here from an old link, so show them the way back.
       return (
@@ -64,7 +93,7 @@ export function AdminGuard({ children }: { children: ReactNode }) {
             access.user.role === "distributor" ? (
               <ButtonLink href="/app">Go to the distributor app</ButtonLink>
             ) : (
-              <Button variant="tinted" onClick={signOutAndLeave}>
+              <Button variant="tinted" onClick={onSignOut}>
                 Sign out
               </Button>
             )
@@ -78,7 +107,7 @@ export function AdminGuard({ children }: { children: ReactNode }) {
           title="Your account is turned off"
           message="Ask your programme admin to turn it back on."
           action={
-            <Button variant="tinted" onClick={signOutAndLeave}>
+            <Button variant="tinted" onClick={onSignOut}>
               Sign out
             </Button>
           }
@@ -92,12 +121,14 @@ export function AdminGuard({ children }: { children: ReactNode }) {
         <OfflineState
           title="Cannot connect"
           message="Admin pages need a connection to the server. Check your internet, then try again."
-          action={<Button onClick={retry}>Try again</Button>}
+          action={<Button onClick={onRetry}>Try again</Button>}
         />
       );
 
     case "error":
-      return <ErrorState action={<Button onClick={retry}>Try again</Button>} />;
+      return (
+        <ErrorState action={<Button onClick={onRetry}>Try again</Button>} />
+      );
 
     default:
       // Still checking, or on the way to sign-in: never flash admin content.

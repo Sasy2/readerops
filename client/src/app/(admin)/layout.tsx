@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
-import { AdminGuard } from "@/components/AdminGuard";
-import { AppHeader } from "@/components/AppHeader";
+import { AdminGuard } from "@/components/admin/AdminGuard";
 import { OfflineBanner } from "@/components/OfflineBanner";
 
 /**
- * Placeholder layout for admin pages under /admin (360 to 1920px, X-19).
- * The dashboard shell with sidebar replaces this in #87. Every page inside is guarded (#86).
+ * Layout for admin pages under /admin (360 to 1920px, X-19). Every page is guarded (#86) and,
+ * for a signed-in admin, framed by the sidebar or menu (#87).
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
@@ -15,13 +14,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         consequence="Changes cannot be saved until you reconnect."
         widthClassName="max-w-shell"
       />
-      <AppHeader area="Admin" widthClassName="max-w-shell" />
-      <main
-        id="main"
-        className="mx-auto flex w-full max-w-shell flex-1 flex-col gap-section px-gutter py-section"
-      >
-        <AdminGuard>{children}</AdminGuard>
-      </main>
+      <AdminGuard>{children}</AdminGuard>
     </div>
   );
 }
