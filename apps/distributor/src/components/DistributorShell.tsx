@@ -45,7 +45,7 @@ const NAV: NavItem[] = [
     href: "/profile",
     label: "Profile",
     icon: PersonIcon,
-    includes: ["/earnings"],
+    includes: ["/earnings", "/credit"],
   },
 ];
 

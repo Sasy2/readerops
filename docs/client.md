@@ -281,6 +281,18 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 - Your stock by lens power, confirming deliveries and the low-stock warning wait for the
   server's #39; the page says they are coming.
 
+### What you owe (`/credit`, #110)
+
+`apps/distributor/src/app/(app)/credit/page.tsx`, opened from **Profile → Your money**.
+
+- **Balance** (D-41): the amount owed, then when to pay: "Late" in red when the next due date has
+  passed (A-65), "Pay by …" while owing (A-64), "Paid up" at zero.
+- **History** (D-42, D-43): every charge (stock received), return and repayment, newest first,
+  worded by `describeEntry` (`@readerops/core/credit`, shared with the admin app). Read only:
+  Eyecon records repayments when cash is handed over (A-62).
+- **Sample data** until the server's #41 (`apps/distributor/src/lib/myCredit.ts`, in the shape
+  of `GET /api/admin/distributors/{id}/credit`); the page says "Sample numbers".
+
 ## Admin pages
 
 ### Stock (`/stock`, #95)
