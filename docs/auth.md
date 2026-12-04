@@ -127,6 +127,7 @@ the Admin API.
 | `createDistributorLogin($email, $password, $fullName, $phone)` | Create the user with email + password, email already confirmed (no email is sent) | Insert an active distributor profile; if that fails, delete the Supabase user again |
 | `resetPassword($userId, $password)` | Update the user's password | — |
 | `inviteAdmin($email, $fullName)` | Invite the user: Supabase emails a link to set a password | Insert an active admin profile (a re-invite keeps the existing one); if that fails, delete the Supabase user again |
+| `findLogin($userId)` | Read the user's email and whether they have signed in yet (an invited admin has not); a missing user gives an empty login | — |
 | `disable($userId)` | Ban the user for 100 years (no new sign-ins or refreshes) | First set `status = deactivated`, which blocks the user's current tokens at once |
 
 **Distributors sign in with phone + PIN or with a real email + password**: the admin chooses

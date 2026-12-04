@@ -1,10 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAccountController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Admin\SmsMessageController;
 use App\Http\Controllers\Admin\SmsTemplateController;
-use App\Http\Controllers\Admin\RegionController;
-use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\StockController;
 use App\Http\Controllers\Admin\StockRequestController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
  */
 
 // A-52, A-53: admins manage other admins.
+Route::get('/admins', [AdminAccountController::class, 'index'])->name('admins.index');
 Route::post('/admins', [AdminAccountController::class, 'store'])->name('admins.store');
 Route::delete('/admins/{admin}', [AdminAccountController::class, 'destroy'])->whereUuid('admin')->name('admins.destroy');
 

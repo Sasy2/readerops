@@ -8,6 +8,7 @@ Swagger shows what is built.
 | --- | --- | --- | --- |
 | GET | `/api/health` | none | Server up and database reachable (`200` ok / `503` degraded) |
 | GET | `/api/me` | any signed-in user | Who is signed in: see below |
+| GET | `/api/admin/admins` | admin | List admins who have access: see below |
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
 | GET | `/api/admin/sms-templates` | admin | Every SMS template and its text: see below |
@@ -53,12 +54,37 @@ The signed-in user, so the client knows which screens to show. Needs
 - `401` without a valid token, `403` for a deactivated account or a user with no profile
   (error shape below).
 
+### GET /api/admin/admins
+
+Every admin who has access, newest first, so the Settings page can show who has access and
+remove one. Removed admins are not listed. Not paginated.
+
+```json
+{
+  "data": [
+    {
+      "id": "6a1c2d3e-1111-4222-8333-444455556666",
+      "full_name": "Esi Owusu",
+      "email": "esi@example.test",
+      "role": "admin",
+      "status": "invited",
+      "is_me": false
+    }
+  ]
+}
+```
+
+- `status` is `invited` until they first sign in through the invite link, then `active`.
+- `is_me` marks the signed-in admin, who cannot remove themselves (`409` below).
+- Emails and invite state come from Supabase, one lookup per admin. `email` is `null` only
+  if the Supabase login is gone. `503` when Supabase cannot be reached.
+
 ### POST /api/admin/admins
 
 Invite an admin. Body: `{ "email": "esi@example.test", "full_name": "Esi Owusu" }`.
 Supabase emails them a link to set their password, and they become an active admin.
 
-- `201` with `{ "data": { "id", "full_name", "role": "admin", "status": "active" } }`.
+- `201` with the new admin in the same shape as the list, `status: "invited"`.
 - Inviting someone who hasn't accepted yet sends the email again (`201`, same `id`).
 - `422` with `details.email` when the email is invalid or already has an account.
 
