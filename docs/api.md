@@ -1035,6 +1035,9 @@ field names in snake_case. It never sends a correctness value or an outcome (S-6
 }
 ```
 
+- A **distance** symbol has no ladder level (S-36 lists its fields without one), so the phone
+  sends `level_index: null` for `phase: "distance"`. The server still requires 0 to 255 for
+  every symbol and refuses `null` with `422` until #210 is fixed.
 - It maps one to one to the phone's `ScreeningRecord` (`apps/distributor/src/screening/types.ts`)
   in snake_case, with two changes: the customer is sent as `customer_id` (register them
   first), and `ambient_lux: "unknown"` is sent as `null`.
