@@ -5,6 +5,7 @@ namespace App\Screening;
 use App\Enums\ScreeningOutcome;
 use App\Models\Customer;
 use App\Models\ProtocolVersion;
+use App\Models\QualityFlag;
 use App\Models\Referral;
 use App\Models\Screening;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -18,11 +19,11 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class ScreeningRecorder
 {
-    public function __construct(private Scorer $scorer) {}
+    public function __construct(private Scorer $scorer, private IntegrityChecks $integrity) {}
 
     /**
-     * Scores the screening and stores it with its symbols, and a referral for a REFER (S-26);
-     * or returns the one already stored under the same idempotency key. `created` is false
+     * Scores the screening and stores it with its symbols, a referral for a REFER (S-26)
+     * and any integrity flags (S-108 to S-116); or returns the one already stored under the same idempotency key. `created` is false
      * for a retry.
      *
      * @param  array<string, mixed>  $payload  the validated StoreScreeningRequest body
@@ -85,7 +86,8 @@ class ScreeningRecorder
         // Scored with the protocol the phone ran (A-13) and the customer's date of birth.
         $protocol = ProtocolVersion::where('version', $payload['protocol_version'])->firstOrFail();
         $customer = Customer::findOrFail($payload['customer_id']);
-        $score = $this->scorer->score($payload, $customer->date_of_birth, ScoringRules::fromProtocol($protocol));
+        $rules = IntegrityRules::fromProtocol($protocol);
+        $score = $this->scorer->score($payload, $customer->date_of_birth, $rules->scoring);
 
         $screening = Screening::create([
             'id' => $payload['id'],
@@ -132,6 +134,16 @@ class ScreeningRecorder
         // S-26: every referred customer is followed up (A-45 to A-47).
         if ($score->outcome === ScreeningOutcome::Refer) {
             Referral::create(['screening_id' => $screening->id, 'customer_id' => $screening->customer_id]);
+        }
+
+        // S-108 to S-116: flags for an admin to review. They never change the outcome above.
+        foreach ($this->integrity->check($payload, $score, $customer->date_of_birth, $rules) as $flag) {
+            QualityFlag::create([
+                'distributor_id' => $distributorId,
+                'screening_id' => $screening->id,
+                'type' => $flag['type'],
+                'detail' => $flag['detail'],
+            ]);
         }
 
         return $screening;

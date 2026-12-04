@@ -3,6 +3,7 @@
 namespace Tests\Unit\Concerns;
 
 use App\Screening\AcuityRules;
+use App\Screening\IntegrityRules;
 use App\Screening\ScoringRules;
 
 /**
@@ -46,6 +47,25 @@ trait ProtocolV1
             powerMax: 3.0,
             fitCheckLevelIndex: 8,
             acuity: self::acuityRulesV1(),
+        );
+    }
+
+    /**
+     * The v1.0.0 thresholds, with config/integrity.php's defaults for the rest.
+     */
+    protected static function integrityRulesV1(): IntegrityRules
+    {
+        return new IntegrityRules(
+            minScreeningMs: 20000,
+            minAnswerMs: 300,
+            pxPerMmMin: 2.0,
+            pxPerMmMax: 25.0,
+            minStrokePx: 3.0,
+            luxMin: 50,
+            luxMax: 2000,
+            calibrationMaxAgeDays: 30,
+            repeatedPatternMinAnswers: 10,
+            scoring: self::scoringRulesV1(),
         );
     }
 }

@@ -37,6 +37,27 @@ If the phone could send a result, a distributor could send any result, and the
 link between a verified screening and a commission would be decoration. That link
 is the product.
 
+## Integrity flags
+
+A flag asks a person to look; it **never changes an outcome or blocks a sale** (S-108 to
+S-116). They are stored in `quality_flags`, with the distributor, and the screening when
+there is one.
+
+- **Per screening**, raised when the screening is stored (`App\Screening\IntegrityChecks`):
+  - Timing: `too_fast` (A-11), `trial_too_fast` (A-80).
+  - Calibration: `uncalibrated`, `implausible_calibration` (A-82), `old_calibration` (A-43).
+  - Conditions: `lighting_out_of_range`, `no_distance_aid`, `below_render_floor` (A-75).
+  - Answers and powers: `repeated_pattern`, `power_mismatch` (S-77).
+
+  The thresholds come from the protocol version the phone ran, and from
+  `config/integrity.php` for the ones it doesn't hold.
+- **Per distributor**, from `php artisan integrity:check-distributors` every hour
+  (`App\Screening\DistributorChecks`). Each is raised at most once a day per distributor:
+  - `too_many_registrations` (A-39)
+  - `shared_device` (A-40): one phone, known by its saved calibration, screening for
+    several distributors
+  - `high_abandon_rate` (A-42)
+
 ## Offline and sync
 
 - Queue in IndexedDB, replay on reconnect
