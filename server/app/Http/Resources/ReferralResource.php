@@ -21,10 +21,10 @@ class ReferralResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            /** `open` until an admin closes it as `completed`, `declined` or `unreachable`. */
+            /** `open` until an admin or the assigned distributor closes it as `completed`, `declined` or `unreachable`. */
             'status' => $this->status,
             /** A-45: whole days since it was raised, up to when it was closed. */
-            'days_open' => (int) $this->created_at->diffInDays($this->closed_at ?? now()),
+            'days_open' => $this->daysOpen(),
             /** Who to contact. Name and phone are `null` once their personal data is deleted (#29). */
             'customer' => [
                 'id' => $this->customer->id,

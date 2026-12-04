@@ -43,6 +43,9 @@ Swagger shows what is built.
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
 | GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
+| GET | `/api/distributor/referrals` | distributor | Referrals assigned to me: see below |
+| GET | `/api/distributor/referrals/{id}` | distributor | One referral assigned to me: see below |
+| POST | `/api/distributor/referrals/{id}/outcome` | distributor | Record how a follow-up ended: see below |
 | GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
 | PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
 | GET | `/api/protocol/active` | admin, distributor | The protocol screenings run under now: see below |
@@ -601,6 +604,47 @@ Admins follow each up: assign it to a distributor (A-46) and close it with how i
 - Both return `409` once the referral is closed: a closed referral is final.
 - `customer.name` and `customer.phone` are `null` after the customer's personal data is
   deleted (#29). Assigning and closing are in the audit log.
+
+### My referrals: /api/distributor/referrals
+
+D-34, D-35: a distributor follows up the referrals an admin **assigned** to them
+(`PUT /api/admin/referrals/{id}/assignee`) and records how each ended. Referrals raised from
+their own screenings but not assigned to them are not shown. A referral reassigned to someone
+else stops being theirs at once (X-01).
+
+A referral looks like this to the assigned distributor: only what they need to follow it up.
+There is no customer phone and no other distributor's name (see the open question below).
+
+```json
+{
+  "id": 7,
+  "status": "open",
+  "days_open": 9,
+  "customer": { "id": 42, "name": "Ama Owusu" },
+  "reason": "red_flag",
+  "assigned_at": "2026-11-26T08:00:00.000000Z",
+  "closed_at": null,
+  "close_note": null,
+  "created_at": "2026-11-25T10:05:02.000000Z"
+}
+```
+
+- `GET /api/distributor/referrals`: every referral assigned to me, **open ones first, each
+  group longest waiting first** (A-45), 50 per page, with `links` and `meta`. `data` is `[]`
+  when there are none.
+- `GET /api/distributor/referrals/{id}`: one of them.
+- `POST /api/distributor/referrals/{id}/outcome`: body `status` (`completed`, `declined` or
+  `unreachable`) and an optional `note` (max 255; never a diagnosis, S-75). The same rules as
+  an admin closing it: the referral is closed, `closed_by` is the distributor, and the change
+  is in the audit log with the distributor as the user. `200` with the referral.
+- `409` when the referral is already closed, by an admin or by the distributor: a closed
+  referral is final.
+- `403` when the referral is not assigned to you (another distributor's, or unassigned),
+  checked before the body; `404` when it does not exist; `403` for an admin.
+- `customer.name` is `null` after the customer's personal data is deleted (#29).
+- **Open question:** may the assigned distributor see the customer's phone to call them? The
+  ticket does not say, so it is left out for now. Adding it is one line in
+  `AssignedReferralResource`.
 
 ### DELETE /api/admin/customers/{id}/personal-data
 

@@ -9,10 +9,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * A customer sent for a full eye check after a REFER screening (S-26), followed up by a
- * distributor until an admin closes it (A-45 to A-47). Raised by the scorer (#34).
+ * distributor until an admin or the assigned distributor closes it (A-45 to A-47, D-34, D-35).
+ * Raised by the scorer (#34).
  *
  * @property int $id
  * @property string $screening_id
@@ -68,6 +71,37 @@ class Referral extends Model
     }
 
     /**
+     * A-45: whole days since it was raised, up to when it was closed.
+     */
+    public function daysOpen(): int
+    {
+        return (int) $this->created_at->diffInDays($this->closed_at ?? now());
+    }
+
+    /**
+     * Runs the change on this referral re-read under a lock, so two people acting at once
+     * get one 409, not a closed referral reassigned or closed twice. A closed referral is
+     * final for admins and distributors alike.
+     *
+     * @param  callable(Referral): void  $change  receives the locked, still-open referral
+     * @return Referral the referral after the change
+     *
+     * @throws ConflictHttpException 409: the referral is already closed
+     */
+    public function changeWhileOpen(callable $change): Referral
+    {
+        return DB::transaction(function () use ($change): Referral {
+            $locked = self::lockForUpdate()->findOrFail($this->id);
+            if (! $locked->isOpen()) {
+                throw new ConflictHttpException('This referral is already closed.');
+            }
+            $change($locked);
+
+            return $locked;
+        });
+    }
+
+    /**
      * A-46: hand the follow-up to a distributor. Assigning again replaces the last one.
      *
      * @param  string|null  $assignedBy  the admin's Supabase user id
@@ -82,9 +116,9 @@ class Referral extends Model
     }
 
     /**
-     * A-47: record how the follow-up ended.
+     * A-47, D-35: record how the follow-up ended. Call it through changeWhileOpen().
      *
-     * @param  string|null  $closedBy  the admin's Supabase user id
+     * @param  string|null  $closedBy  the Supabase user id of the admin, or of the assigned distributor
      */
     public function close(ReferralStatus $status, ?string $note, ?string $closedBy): void
     {

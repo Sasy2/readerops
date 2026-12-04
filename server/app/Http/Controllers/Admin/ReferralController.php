@@ -13,7 +13,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
@@ -72,7 +71,7 @@ class ReferralController extends Controller
      */
     public function assign(AssignReferralRequest $request, Referral $referral): ReferralResource
     {
-        $referral = $this->whileOpen($referral, fn (Referral $open) => $open->assignTo(
+        $referral = $referral->changeWhileOpen(fn (Referral $open) => $open->assignTo(
             $request->validated('distributor_id'),
             $request->user()?->getAuthIdentifier(),
         ));
@@ -93,31 +92,12 @@ class ReferralController extends Controller
      */
     public function close(CloseReferralRequest $request, Referral $referral): ReferralResource
     {
-        $referral = $this->whileOpen($referral, fn (Referral $open) => $open->close(
+        $referral = $referral->changeWhileOpen(fn (Referral $open) => $open->close(
             ReferralStatus::from($request->validated('status')),
             $request->validated('note'),
             $request->user()?->getAuthIdentifier(),
         ));
 
         return new ReferralResource($referral->load(self::RELATIONS));
-    }
-
-    /**
-     * Runs the change on the referral re-read under a lock, so two admins acting at once
-     * get one 409, not a closed referral reassigned or closed twice.
-     *
-     * @param  callable(Referral): void  $change
-     */
-    private function whileOpen(Referral $referral, callable $change): Referral
-    {
-        return DB::transaction(function () use ($referral, $change): Referral {
-            $locked = Referral::lockForUpdate()->findOrFail($referral->id);
-            if (! $locked->isOpen()) {
-                throw new ConflictHttpException('This referral is already closed.');
-            }
-            $change($locked);
-
-            return $locked;
-        });
     }
 }
