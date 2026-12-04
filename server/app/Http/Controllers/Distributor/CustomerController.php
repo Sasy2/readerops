@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Distributor;
 
-use App\Auth\GhanaPhone;
+use App\Customers\CustomerRegistrar;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Distributor\FindCustomerRequest;
 use App\Http\Requests\Distributor\ListCustomersRequest;
@@ -15,11 +15,9 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -98,28 +96,12 @@ class CustomerController extends Controller
      * @throws ConflictHttpException 409: a customer with this phone is already registered
      * @throws ValidationException 422: no consent, or a field is missing or not valid
      */
-    public function store(RegisterCustomerRequest $request): JsonResponse
+    public function store(RegisterCustomerRequest $request, CustomerRegistrar $registrar): JsonResponse
     {
-        if (Customer::withPhone($request->validated('phone'))->exists()) {
+        ['customer' => $customer, 'created' => $created] = $registrar->register($request->validated(), $request->user()->id);
+        if (! $created) {
             throw new ConflictHttpException(self::ALREADY_REGISTERED);
         }
-
-        try {
-            // X-15: the consent time and distributor come from the server, never the body.
-            $customer = Customer::create([
-                ...$request->safe()->except('consent'),
-                // Stored as +233XXXXXXXXX, however it was typed.
-                'phone' => GhanaPhone::normalize($request->validated('phone')),
-                'consented_at' => now(),
-                'distributor_id' => $request->user()->id,
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            // Two registrations of the same phone at once: the second loses on phone_hash.
-            throw new ConflictHttpException(self::ALREADY_REGISTERED);
-        }
-
-        // X-14: ids only, never the person's details.
-        Log::info('Customer registered', ['customer_id' => $customer->id, 'distributor_id' => $customer->distributor_id]);
 
         return (new CustomerResource($customer))->response()->setStatusCode(201);
     }
