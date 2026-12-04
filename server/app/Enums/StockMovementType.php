@@ -25,4 +25,7 @@ enum StockMovementType: string
 
     /** A-27: pairs lost, broken or stolen; the reason is in the movement's note. */
     case WrittenOff = 'written_off';
+
+    /** D-28: one pair left a distributor's stock in a sale; the note holds the sale's id. */
+    case Sold = 'sold';
 }

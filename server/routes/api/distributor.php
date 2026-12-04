@@ -1,13 +1,10 @@
 <?php
 
-
-use App\Http\Controllers\Distributor\ReferralController;
-
-use App\Http\Controllers\Distributor\CreditController;
-
 use App\Http\Controllers\Distributor\AllocationController;
+use App\Http\Controllers\Distributor\CreditController;
 use App\Http\Controllers\Distributor\CustomerController;
-
+use App\Http\Controllers\Distributor\ReferralController;
+use App\Http\Controllers\Distributor\SaleController;
 use App\Http\Controllers\Distributor\ScreeningController;
 use App\Http\Controllers\Distributor\StockController;
 use App\Http\Controllers\Distributor\StockRequestController;
@@ -34,7 +31,6 @@ Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('s
 Route::post('/stock-requests', [StockRequestController::class, 'store'])->name('stock-requests.store');
 Route::get('/stock-requests/{stockRequest}', [StockRequestController::class, 'show'])->whereNumber('stockRequest')->name('stock-requests.show');
 
-
 // D-41 to D-43: what I owe, each unpaid allocation's due date, and my repayments. Read-only.
 Route::get('/credit', [CreditController::class, 'show'])->name('credit.show');
 
@@ -47,9 +43,11 @@ Route::post('/customers', [CustomerController::class, 'store'])->name('customers
 Route::get('/customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
 Route::get('/customers/{customer}/history', [CustomerController::class, 'history'])->whereNumber('customer')->name('customers.history');
 
-
 // S-93, S-106: the only way a screening enters the system. Idempotent on idempotency_key.
 Route::post('/screenings', [ScreeningController::class, 'store'])->name('screenings.store');
+
+// D-26 to D-30, S-89, S-90: sell a pair against a same-day BUY screening. Idempotent (X-06).
+Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
 
 // D-34, D-35: follow up the referrals assigned to you and record how each ended.
 Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');

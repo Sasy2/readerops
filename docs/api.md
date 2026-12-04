@@ -1077,7 +1077,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
 | POST | `/api/distributor/screenings` | distributor | Submit raw symbol records; the server scores and stores them once |
-| POST | `/api/sales` | distributor | Only against a screening scored BUY |
+| POST | `/api/distributor/sales` | distributor | Sell one pair against your same-day BUY screening |
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |
 | POST | `/api/allocations/{id}/confirm` | distributor | Confirm receipt, enter quantities |
 | GET | `/api/referrals/mine` | distributor | Open referrals assigned to me |
@@ -1147,7 +1147,8 @@ Responses:
   ```json
   { "data": { "id": "0b6f…", "idempotency_key": "9d2c…", "customer_id": 42,
     "protocol_version": "1.0.0", "started_at": "…", "ended_at": "…", "symbol_count": 1,
-    "outcome": "BUY", "outcome_reason": "fit_confirmed", "created_at": "…" } }
+    "outcome": "BUY", "outcome_reason": "fit_confirmed", "fit_power": "2.00",
+    "created_at": "…" } }
   ```
 
 - `200` with the same body when this `idempotency_key` was already stored (S-106, X-06).
@@ -1158,6 +1159,8 @@ Responses:
 - **`outcome` is the server's, and it replaces the phone's (S-105).** Show it instead of
   the phone's "pending check" result (S-73). It is `null` only for screenings stored
   before server scoring existed. A `REFER` also raises a referral for admins (S-26).
+- `fit_power` is the lens power the server's fit check confirmed, for a `BUY`, and `null`
+  otherwise. Sell that power (S-89).
 
 **How the outcome is decided (S-101 to S-104).** The first rule that stops the screening
 decides, in this order:
@@ -1177,6 +1180,51 @@ decides, in this order:
 | Impaired, a trial power in range read to the pass mark at the fit-check level and clear "at" the string | BUY | `fit_confirmed` |
 | Impaired, finished fit tries but none confirmed | REFER | `no_fit` |
 | Impaired, no finished fit try (e.g. the power wasn't in stock) | INCOMPLETE | `walk_away` |
+
+## POST /api/distributor/sales
+
+Records a sale of one pair of readers (D-26 to D-30, S-89, S-90). The server checks the
+screening, never the phone (X-04).
+
+```json
+{
+  "idempotency_key": "5e1a…",
+  "screening_id": "0b6f…",
+  "sold_power": 2.0,
+  "payment_method": "mobile_money",
+  "sold_at": "2026-12-06T14:05:00Z"
+}
+```
+
+- `screening_id`: a screening **you** did, that the server scored `BUY` with reason
+  `fit_confirmed`.
+- `sold_at`: the phone's time of the sale. It must be **the same day as the screening**
+  (Ghana time) and not before it started (D-26). A sale recorded offline and synced the next
+  day is still accepted. A time more than 5 minutes ahead of the server's clock is refused.
+- `sold_power`: a power you hold. One pair leaves your stock (D-27, D-28), written as a
+  `sold` stock movement. It is normally the screening's `fit_power`. A different power is
+  accepted, and raises a `power_mismatch` flag for an admin to review.
+- `payment_method`: `cash` or `mobile_money` (D-30).
+
+Responses:
+
+- `201` with the sale. `recommended_power` is the screening's confirmed fit power (S-89):
+
+  ```json
+  { "data": { "id": "c41d…", "idempotency_key": "5e1a…", "screening_id": "0b6f…",
+    "customer_id": 42, "recommended_power": "2.00", "sold_power": "2.00",
+    "payment_method": "mobile_money", "sold_at": "…", "created_at": "…" } }
+  ```
+
+- `200` with the same body when this `idempotency_key` was already stored (X-06). Nothing
+  more leaves your stock.
+- `409` when the screening already has a sale (one sale per screening), or the key belongs to
+  a different sale.
+- `422` on the field at fault:
+  - `screening_id`: not one of your screenings, or not a `BUY` with a confirmed fit
+  - `sold_at`: not the screening's day
+  - `sold_power`: you hold none of that power
+  - `payment_method`: anything other than `cash` or `mobile_money`
 
 ## Errors
 
