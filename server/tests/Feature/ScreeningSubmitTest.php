@@ -76,6 +76,7 @@ class ScreeningSubmitTest extends TestCase
             ->assertJsonPath('data.outcome', 'BUY')
             ->assertJsonPath('data.outcome_reason', 'fit_confirmed');
         $this->assertSame(0, Referral::count());
+        $this->assertSame([null], ScreeningSymbol::where('phase', 'distance')->distinct()->pluck('level_index')->all());
     }
 
     public function test_the_servers_outcome_replaces_the_phones_and_a_refer_raises_a_referral(): void
@@ -211,6 +212,18 @@ class ScreeningSubmitTest extends TestCase
             ->assertJsonValidationErrorFor('calibration.px_per_mm', 'error.details');
     }
 
+    public function test_a_level_is_required_for_near_symbols_and_refused_for_distance_ones(): void
+    {
+        $body = $this->screening();
+        $body['symbols'][0]['level_index'] = null;
+        $body['symbols'][1] = [...$body['symbols'][1], 'phase' => 'distance', 'level_index' => 0];
+
+        $this->postJson('/api/distributor/screenings', $body)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrorFor('symbols.0.level_index', 'error.details')
+            ->assertJsonValidationErrorFor('symbols.1.level_index', 'error.details');
+    }
+
     public function test_an_unknown_customer_and_a_draft_protocol_are_refused(): void
     {
         $draft = ProtocolVersion::factory()->create();
@@ -306,7 +319,7 @@ class ScreeningSubmitTest extends TestCase
     private function scorableScreening(): array
     {
         $sequence = 0;
-        $run = function (string $phase, int $levelIndex, int $correct, ?float $power = null) use (&$sequence): array {
+        $run = function (string $phase, ?int $levelIndex, int $correct, ?float $power = null) use (&$sequence): array {
             $symbols = [];
             for ($i = 0; $i < 5; $i++) {
                 $symbols[] = [...$this->symbol(++$sequence, $i < $correct ? 'up' : null), 'phase' => $phase, 'level_index' => $levelIndex, 'lens_power' => $power];
@@ -315,7 +328,8 @@ class ScreeningSubmitTest extends TestCase
             return $symbols;
         };
 
-        $symbols = $run('distance', 0, 5);
+        // S-36, #210: the phone sends a distance symbol with no ladder level.
+        $symbols = $run('distance', null, 5);
         foreach ([4, 5, 6, 7, 8, 9] as $level) {
             $symbols = [...$symbols, ...$run('near', $level, 5)];
         }

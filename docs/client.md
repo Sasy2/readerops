@@ -554,8 +554,7 @@ replaces the phone's (S-105, see "Connected to the server" below).
   outcome, reason and words for the customer follow the server. When the server's outcome differs
   from the phone's, a `TopModal` says so.
 - **Distance symbols** go with `level_index: null` (S-36: the distance check is one size, not a
-  ladder level). The server refuses `null` until #210 lands, so until then a screening with a
-  distance check comes back "Not sent".
+  ladder level), which the server stores as no level (#210).
 
 ### The step contract (#68)
 
