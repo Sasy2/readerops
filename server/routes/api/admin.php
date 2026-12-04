@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DistributorController;
+use App\Http\Controllers\Admin\PriceSettingController;
 use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Admin\SmsMessageController;
 use App\Http\Controllers\Admin\SmsTemplateController;
@@ -50,3 +51,6 @@ Route::get('/stock/low', [StockController::class, 'low'])->name('stock.low');
 
 // D-24: what distributors have asked for.
 Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
+// A-15, A-16, A-17, A-59: prices, commission and unit cost. Changes are audited (X-07).
+Route::get('/price-settings', [PriceSettingController::class, 'show'])->name('price-settings.show');
+Route::put('/price-settings', [PriceSettingController::class, 'update'])->name('price-settings.update');
