@@ -10,6 +10,7 @@ Swagger shows what is built.
 | GET | `/api/me` | any signed-in user | Who is signed in: see below |
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
+| GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
 
 ### GET /api/me
 
@@ -54,6 +55,43 @@ access ends at once, even with a token that hasn't expired.
 - `204` when removed. Removing an admin again is fine.
 - `404` when `{id}` isn't an admin account (distributors are removed elsewhere).
 - `409` (`code: conflict`) when an admin tries to remove themselves.
+
+### GET /api/admin/audit-logs
+
+Every create, update and delete of an audited record, newest first, 50 per page
+(`?page=2`). Optional filters (A-55):
+
+| Query | Example | Meaning |
+| --- | --- | --- |
+| `user_id` | `e6253f9f-…` | Changes made by this user |
+| `action` | `updated` | `created`, `updated` or `deleted` |
+| `from` | `2026-12-01` | On or after this day |
+| `to` | `2026-12-02` | On or before this day (whole day included) |
+
+```json
+{
+  "data": [
+    {
+      "id": 42,
+      "user_id": "e6253f9f-0cab-46f7-bf66-616d8f21809e",
+      "action": "updated",
+      "entity_type": "regions",
+      "entity_id": "7",
+      "old_values": { "name": "Kumasi" },
+      "new_values": { "name": "Kumasi North" },
+      "created_at": "2026-12-02T09:15:00.000000Z"
+    }
+  ],
+  "links": { "…": "…" },
+  "meta": { "current_page": 1, "per_page": 50, "total": 1, "…": "…" }
+}
+```
+
+- `user_id` is `null` for changes made by the system. `old_values` is `null` for
+  `created`, `new_values` is `null` for `deleted`; on `updated` both hold only the
+  changed fields.
+- `422` with `details` for a filter that isn't valid (`to` before `from`, unknown action).
+- The log is read only: there is no endpoint to edit or delete an entry (A-56).
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.
