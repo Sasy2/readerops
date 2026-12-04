@@ -4,6 +4,7 @@
  */
 
 import type { BadgeTone } from "@readerops/ui/Badge";
+import { todayIso } from "@readerops/core/formatDate";
 import { validateReceipt, type ReceiptErrors, type ReceiptLine } from "./stock";
 
 /** AllocationResource. */
@@ -36,12 +37,6 @@ export type AllocationErrors = ReceiptErrors & {
   distributorId?: string;
   dueOn?: string;
 };
-
-/** Today as YYYY-MM-DD in the browser's time zone (Ghana is UTC all year). */
-export function todayIso(now = new Date()): string {
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-}
 
 /** Checks an allocation before it is sent: lines use the same rules as a delivery. */
 export function validateAllocation(

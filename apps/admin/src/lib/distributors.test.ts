@@ -5,6 +5,7 @@ import {
   hasErrors,
   pinError,
   registrationBody,
+  trainingDateError,
   serverRegistrationErrors,
   validatePlace,
   validateRegistration,
@@ -124,5 +125,17 @@ describe("validatePlace (A-07)", () => {
       regionId: undefined,
       community: undefined,
     });
+  });
+});
+
+describe("trainingDateError (A-03)", () => {
+  it("needs a day that is not in the future", () => {
+    expect(trainingDateError("", "2026-12-04")).toBe(
+      "Choose the day they finished training",
+    );
+    expect(trainingDateError("2026-12-05", "2026-12-04")).toBe(
+      "Choose today or an earlier day",
+    );
+    expect(trainingDateError("2026-12-04", "2026-12-04")).toBeUndefined();
   });
 });

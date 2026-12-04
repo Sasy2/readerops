@@ -73,6 +73,16 @@ export function pinError(pin: string): string | undefined {
   return undefined;
 }
 
+/** A-03: the training day is required and cannot be in the future. ISO dates compare as text. */
+export function trainingDateError(
+  date: string,
+  today: string,
+): string | undefined {
+  if (!date) return "Choose the day they finished training";
+  if (date > today) return "Choose today or an earlier day";
+  return undefined;
+}
+
 /** Checks the register form before anything is sent. Empty when every field is fine. */
 export function validateRegistration(
   form: RegistrationForm,
