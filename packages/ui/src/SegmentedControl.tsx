@@ -17,7 +17,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-pill bg-accent-tint p-1"
+      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-card bg-accent-tint/70 p-1"
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -28,7 +28,7 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option.value)}
-            className={`min-h-10 rounded-pill px-3 text-label font-semibold transition-colors duration-200 ${selected ? "bg-accent text-surface" : "text-accent hover:bg-surface/70"}`}
+            className={`min-h-10 rounded-control px-3 text-label font-semibold transition-colors duration-200 ${selected ? "bg-accent text-surface" : "text-accent hover:bg-surface/70"}`}
           >
             {option.label}
           </button>

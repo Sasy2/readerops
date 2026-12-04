@@ -80,6 +80,7 @@ export function AdminOverview() {
         <Figure
           href="/stock"
           icon={PackageMinus}
+          hue="apricot"
           label="Lens powers running low"
           count={lowRows.length}
           note={lowRows.length ? "Below the alert level" : "All stocked"}
@@ -87,6 +88,7 @@ export function AdminOverview() {
         <Figure
           href="/stock"
           icon={PackageCheck}
+          hue="aqua"
           label="Allocations not confirmed"
           count={unconfirmed.data.meta.total}
           note={
@@ -98,6 +100,7 @@ export function AdminOverview() {
         <Figure
           href="/credit"
           icon={Wallet}
+          hue="lavender"
           label="Distributors overdue"
           count={overdue.data.data.length}
           note={
@@ -109,6 +112,7 @@ export function AdminOverview() {
         <Figure
           href="/referrals"
           icon={Send}
+          hue="teal"
           label="Open referrals"
           count={referrals.data.meta.total}
           note={
@@ -161,8 +165,16 @@ function days(count: number): string {
 }
 
 function Panel({ children }: { children: ReactNode }) {
-  return <div className="rounded-sheet bg-surface p-5">{children}</div>;
+  return <div className="rounded-sheet glass p-5">{children}</div>;
 }
+
+/** Each figure's own colour, from the teal and its complements, so the four tell apart. */
+const HUES = {
+  apricot: "bg-apricot-tint text-[#a4521c]",
+  aqua: "bg-aqua-tint text-accent",
+  lavender: "bg-lavender-tint text-[#4652b0]",
+  teal: "bg-accent-tint text-accent-deep",
+};
 
 /**
  * One figure: what it counts, the number, and a short note that turns amber when it needs
@@ -171,12 +183,14 @@ function Panel({ children }: { children: ReactNode }) {
 function Figure({
   href,
   icon: Icon,
+  hue,
   label,
   count,
   note,
 }: {
   href: string;
   icon: LucideIcon;
+  hue: keyof typeof HUES;
   label: string;
   count: number;
   note: string;
@@ -184,15 +198,15 @@ function Figure({
   return (
     <Link
       href={href}
-      className="group flex flex-col gap-4 rounded-sheet bg-surface p-4 transition-colors duration-200 hover:bg-surface/60 sm:p-5"
+      className="group flex flex-col gap-4 rounded-sheet glass p-4 transition-colors duration-200 hover:bg-surface/85 sm:p-5"
     >
       <span className="flex items-start justify-between gap-2">
         <span className="text-label text-ink-muted">{label}</span>
         <span
           aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface-subtle text-ink-muted transition-colors duration-200 group-hover:bg-accent group-hover:text-surface"
+          className={`flex size-10 shrink-0 items-center justify-center rounded-card ${HUES[hue]}`}
         >
-          <Icon className="size-4.5" />
+          <Icon className="size-5" />
         </span>
       </span>
       <span className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
@@ -224,12 +238,12 @@ function ListPanel({
   children: ReactNode[];
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-sheet bg-surface p-5">
+    <section className="flex flex-col gap-3 rounded-sheet glass p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-heading font-semibold">{title}</h2>
         <Link
           href={href}
-          className="flex min-h-touch items-center gap-1 rounded-pill pr-2 pl-3 text-label font-semibold text-accent transition-colors hover:bg-accent-tint"
+          className="flex min-h-touch items-center gap-1 rounded-control pr-2 pl-3 text-label font-semibold text-accent transition-colors hover:bg-accent-tint"
         >
           View all
           <ChevronRight aria-hidden="true" className="size-4" />
@@ -238,7 +252,7 @@ function ListPanel({
       {children.length ? (
         <ul className="flex flex-col gap-1">{children}</ul>
       ) : (
-        <p className="rounded-card bg-surface-subtle px-4 py-3.5 text-ink-muted">
+        <p className="rounded-card bg-surface/70 px-4 py-3.5 text-ink-muted">
           {empty}
         </p>
       )}
@@ -258,7 +272,7 @@ function Row({
   valueNote: string;
 }) {
   return (
-    <li className="flex items-center gap-3 rounded-card bg-surface-subtle px-4 py-3">
+    <li className="flex items-center gap-3 rounded-card bg-surface/70 px-4 py-3">
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-semibold">{title}</span>
         <span className="truncate text-label text-ink-muted">{detail}</span>

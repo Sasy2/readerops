@@ -31,6 +31,17 @@
   --color-accent-hover: #09555c;
   --color-accent-pressed: #084e54;
   --color-accent-tint: #e6f3f4;
+  /*
+   * Complements to the teal, for washes, figures and charts (never body text on white):
+   * aqua is the teal's light end, apricot its warm opposite, lavender a cool partner.
+   */
+  --color-aqua: #5fbfb3;
+  --color-aqua-tint: #dcf2ef;
+  --color-apricot: #e8935a;
+  --color-apricot-tint: #fdeadc;
+  --color-lavender: #8b97e8;
+  --color-lavender-tint: #e8ebfc;
+
   /* Deep teal for the admin sidebar and lead figures; white text on it is 11:1. */
   --color-accent-deep: #073f44;
 
@@ -102,6 +113,41 @@
     Consolas, monospace;
 }
 
+/*
+ * Frosted glass: a translucent white panel that softly shows the colour wash behind it. No
+ * border and no shadow: space and the blur separate it from the page.
+ */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.62);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+/*
+ * The colour wash behind glass panels: aqua top left, apricot top right, lavender low down,
+ * all faint, on the mist canvas. Fixed, so it stays put while the page scrolls.
+ */
+@utility color-wash {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(
+      42rem 30rem at 0% 0%,
+      rgb(95 191 179 / 0.22),
+      transparent 70%
+    ),
+    radial-gradient(
+      38rem 28rem at 100% 0%,
+      rgb(232 147 90 / 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      48rem 32rem at 70% 100%,
+      rgb(139 151 232 / 0.18),
+      transparent 70%
+    );
+  background-attachment: fixed;
+}
+
 /* Reusable minimum touch-target helpers (48px standard, 64px screening controls) */
 @utility touch-target {
   min-width: var(--spacing-touch);
@@ -116,11 +162,35 @@
 @layer base {
   html {
     color-scheme: light;
+    /* Thin scrollbars with a transparent track, so they never draw a grey bar down the page. */
+    scrollbar-width: thin;
+    scrollbar-color: rgb(7 63 68 / 0.22) transparent;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
     /* Keep the scrollbar's space on every page, so content does not shift sideways between a
        short page and one long enough to scroll. Phones use overlay scrollbars: no change there. */
     scrollbar-gutter: stable;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(7 63 68 / 0.22) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(7 63 68 / 0.22);
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   body {

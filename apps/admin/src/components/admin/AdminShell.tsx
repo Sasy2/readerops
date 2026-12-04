@@ -40,8 +40,8 @@ export function useAdminUser(): Me {
 /**
  * The frame every admin page lives in (#87, X-19: 360 to 1920px).
  *
- * The page sits on the mist canvas; the sidebar is a deep-teal panel and the content is white
- * panels, separated by space rather than borders or shadows. From 1024px the sidebar is always visible:
+ * The page sits on a faint colour wash; the sidebar is a deep-teal panel and the content is
+ * frosted glass panels, separated by space rather than borders or shadows. From 1024px the sidebar is always visible:
  * hidden navigation is found about half as often, and worst on desktop (NN/g). Below that, the
  * frosted top bar has a labelled "Menu" button that opens the same menu in a native <dialog>:
  * showModal() keeps focus inside, makes the page behind inert, closes on Escape or the Android
@@ -69,7 +69,7 @@ export function AdminShell({
 
   return (
     <AdminUserContext value={user}>
-      <div className="flex flex-1 bg-canvas">
+      <div className="flex flex-1">
         <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 p-3 pr-0 lg:block">
           <div className="flex h-full flex-col rounded-sheet bg-accent-deep text-surface [&_:focus-visible]:outline-surface">
             <div className="flex min-h-16 items-center px-5">
@@ -130,7 +130,7 @@ function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
 
   return (
     <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
-      <div className="mx-auto flex min-h-14 max-w-shell items-center justify-between gap-3 rounded-pill bg-surface/75 pr-1.5 pl-5 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex min-h-14 max-w-shell items-center justify-between gap-3 rounded-card glass pr-1.5 pl-5">
         <div className="lg:hidden">
           <Brand />
         </div>
@@ -141,7 +141,7 @@ function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
         <button
           type="button"
           onClick={onOpenMenu}
-          className="flex min-h-touch items-center gap-2 rounded-pill bg-accent px-4 text-body font-semibold text-surface transition-colors hover:bg-accent-hover lg:hidden"
+          className="flex min-h-touch items-center gap-2 rounded-control bg-accent px-4 text-body font-semibold text-surface transition-colors hover:bg-accent-hover lg:hidden"
         >
           <Menu aria-hidden="true" className="size-5" />
           Menu
@@ -221,7 +221,7 @@ function AdminMenu({ user }: { user: Me }) {
         ))}
       </nav>
 
-      <ul className="flex flex-col gap-0.5 border-t border-surface/10 p-3">
+      <ul className="flex flex-col gap-0.5 p-3">
         <MenuLink
           href="/settings"
           icon={ADMIN_SECTIONS.settings.icon}
@@ -231,7 +231,7 @@ function AdminMenu({ user }: { user: Me }) {
           <button
             type="button"
             onClick={signOutAndLeave}
-            className="flex min-h-touch w-full items-center gap-3 rounded-pill px-3 text-body text-surface/80 transition-colors hover:bg-surface/10 hover:text-surface"
+            className="flex min-h-touch w-full items-center gap-3 rounded-control px-3 text-body text-surface/80 transition-colors hover:bg-surface/10 hover:text-surface"
           >
             <LogOut aria-hidden="true" className="size-5 shrink-0" />
             Sign out
@@ -259,7 +259,7 @@ function MenuLink({
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
-        className={`flex min-h-touch items-center gap-3 rounded-pill px-3 text-body transition-colors duration-200 ${
+        className={`flex min-h-touch items-center gap-3 rounded-control px-3 text-body transition-colors duration-200 ${
           current
             ? "bg-surface font-semibold text-accent-deep"
             : "text-surface/85 hover:bg-surface/10 hover:text-surface"

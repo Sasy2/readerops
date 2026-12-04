@@ -154,14 +154,14 @@ function Details({
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-label font-semibold text-accent hover:bg-accent-tint"
+              className="flex min-h-touch shrink-0 items-center gap-2 rounded-control px-4 text-label font-semibold text-accent hover:bg-accent-tint"
             >
               <Pencil aria-hidden="true" className="size-4" />
               Change<span className="sr-only"> region and community</span>
             </button>
           </div>
         )}
-        <dl className="grid gap-x-6 gap-y-3 border-t border-border pt-4 sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-3 pt-2 sm:grid-cols-2">
           <Fact term="Registered">{formatDate(distributor.created_at)}</Fact>
           <Fact term="Last active">
             {formatDate(distributor.last_activity_at) || (

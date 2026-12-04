@@ -45,7 +45,7 @@ export function Regions() {
               {regions.data.data.map((region) => (
                 <li
                   key={region.id}
-                  className="rounded-card bg-canvas px-4 py-2"
+                  className="rounded-card bg-surface/70 px-4 py-2"
                 >
                   {editing === region.id ? (
                     <EditRegion
@@ -64,7 +64,7 @@ export function Regions() {
                       <button
                         type="button"
                         onClick={() => setEditing(region.id)}
-                        className="flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-label font-semibold text-accent hover:bg-accent-tint"
+                        className="flex min-h-touch shrink-0 items-center gap-2 rounded-control px-4 text-label font-semibold text-accent hover:bg-accent-tint"
                       >
                         <Pencil aria-hidden="true" className="size-4" />
                         Edit<span className="sr-only"> {region.name}</span>

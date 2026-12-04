@@ -9,7 +9,7 @@ import { formatPairs, type LowStock } from "@/lib/stock";
 export function LowStockList({ rows }: { rows: LowStock[] }) {
   if (rows.length === 0) {
     return (
-      <p className="flex min-h-touch items-center gap-3 rounded-card bg-canvas px-4 py-3">
+      <p className="flex min-h-touch items-center gap-3 rounded-card bg-surface/70 px-4 py-3">
         <CheckIcon
           aria-hidden="true"
           className="size-5 shrink-0 text-success"
@@ -24,7 +24,7 @@ export function LowStockList({ rows }: { rows: LowStock[] }) {
       {rows.map((row) => (
         <li
           key={`${row.distributor.id}-${row.lens_power}`}
-          className="flex min-h-touch items-center gap-3 rounded-card bg-canvas px-4 py-3"
+          className="flex min-h-touch items-center gap-3 rounded-card bg-surface/70 px-4 py-3"
         >
           <span
             aria-hidden="true"

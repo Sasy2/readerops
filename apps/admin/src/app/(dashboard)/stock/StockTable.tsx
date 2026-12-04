@@ -23,12 +23,12 @@ export function StockTable({
   const [editing, setEditing] = useState<number | null>(null);
 
   return (
-    <div className="overflow-x-auto rounded-sheet bg-surface">
+    <div className="overflow-x-auto rounded-sheet glass">
       <table className="w-full min-w-136 text-left tabular-nums">
         <caption className="sr-only">
           Pairs of each lens power, and the alert level for distributors
         </caption>
-        <thead className="bg-accent-tint/70 text-label text-accent-deep">
+        <thead className="text-label text-accent-deep">
           <tr>
             <th scope="col" className="px-4 py-3 font-semibold">
               Power
@@ -47,7 +47,7 @@ export function StockTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody>
           {rows.map((row) => (
             <PowerRow
               key={row.lens_power}
@@ -103,7 +103,7 @@ function PowerRow({
               <button
                 type="button"
                 onClick={onEdit}
-                className="min-h-touch rounded-pill px-4 text-label font-semibold text-accent hover:bg-accent-tint"
+                className="min-h-touch rounded-control px-4 text-label font-semibold text-accent hover:bg-accent-tint"
               >
                 Change<span className="sr-only"> alert for {power}</span>
               </button>
@@ -112,7 +112,7 @@ function PowerRow({
         </td>
       </tr>
       {editing && (
-        <tr className="bg-surface-subtle">
+        <tr className="bg-accent-tint/50">
           <td colSpan={5} className="px-4 py-4">
             <ThresholdForm row={row} power={power} onDone={onDone} />
           </td>

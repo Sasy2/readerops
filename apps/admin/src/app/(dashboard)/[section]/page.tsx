@@ -47,7 +47,7 @@ export default async function AdminSectionPage({ params }: Props) {
   return (
     <>
       <PageHeader section={section} title={title} />
-      <div className="rounded-sheet bg-surface py-6">
+      <div className="rounded-sheet glass py-6">
         <EmptyState
           title="Coming soon"
           message={`This page is being built (#${ticket}).`}

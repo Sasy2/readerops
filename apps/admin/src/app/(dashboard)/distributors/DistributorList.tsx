@@ -62,12 +62,12 @@ export function DistributorList() {
       description="Open someone to change their details, PIN, training or stock."
       count={meta?.total}
     >
-      <div className="overflow-x-auto rounded-sheet bg-surface">
+      <div className="overflow-x-auto rounded-sheet glass">
         <table
           aria-busy={list.loading || undefined}
           className="w-full min-w-3xl text-left tabular-nums"
         >
-          <thead className="bg-accent-tint/70 text-label text-accent-deep">
+          <thead className="text-label text-accent-deep">
             <tr>
               <th scope="col" className="px-4 py-3 font-semibold">
                 Name
@@ -86,11 +86,11 @@ export function DistributorList() {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {list.data.data.map((distributor) => {
               const status = distributorStatus(distributor);
               return (
-                <tr key={distributor.id} className="hover:bg-surface-subtle">
+                <tr key={distributor.id}>
                   <th scope="row" className="px-4 py-2 font-normal">
                     <Link
                       href={`/distributors/${distributor.id}`}

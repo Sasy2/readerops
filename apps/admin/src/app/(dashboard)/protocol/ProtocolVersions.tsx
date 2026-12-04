@@ -69,7 +69,7 @@ export function ProtocolVersions() {
           </div>
           <Link
             href={`/protocol/${active.id}`}
-            className="flex min-h-touch shrink-0 items-center justify-center rounded-pill bg-surface px-6 font-semibold text-accent-deep transition-colors hover:bg-accent-tint focus-visible:outline-surface"
+            className="flex min-h-touch shrink-0 items-center justify-center rounded-control bg-surface px-6 font-semibold text-accent-deep transition-colors hover:bg-accent-tint focus-visible:outline-surface"
           >
             See its values
           </Link>
@@ -113,7 +113,7 @@ export function ProtocolVersions() {
               <li key={version.id}>
                 <Link
                   href={`/protocol/${version.id}`}
-                  className="flex min-h-touch flex-col gap-1 rounded-card bg-canvas px-4 py-3 transition-colors hover:bg-accent-tint sm:flex-row sm:items-center sm:gap-4"
+                  className="flex min-h-touch flex-col gap-1 rounded-card bg-surface/70 px-4 py-3 transition-colors hover:bg-accent-tint sm:flex-row sm:items-center sm:gap-4"
                 >
                   <span className="flex items-center gap-3">
                     <span className="w-16 font-semibold text-accent tabular-nums">

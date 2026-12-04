@@ -7,7 +7,7 @@ import { firstName, partOfDay } from "@/lib/greeting";
 const ICONS = { morning: Sunrise, afternoon: Sun, evening: Moon };
 
 /**
- * The dashboard's opening: today's date, a greeting by first name and, in the accent colour,
+ * The dashboard's opening: today's date, a greeting by first name and, in a teal-to-indigo blend,
  * what the page is for. Rendered in the browser only (inside the admin guard), so the time of
  * day is the admin's own.
  */
@@ -29,7 +29,9 @@ export function Greeting() {
       </p>
       <h1 className="text-[2.25rem] leading-tight font-semibold tracking-[-0.025em] sm:text-[2.75rem]">
         Good {part}, {firstName(user.full_name)}
-        <span className="block text-accent">Here is what needs you today.</span>
+        <span className="block bg-linear-to-r from-accent via-[#13807d] to-[#4652b0] bg-clip-text text-transparent">
+          Here is what needs you today.
+        </span>
       </h1>
     </div>
   );

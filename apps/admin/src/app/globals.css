@@ -5,3 +5,50 @@
 @source "../../../../packages/ui/src";
 
 /* Admin-only styles go here. */
+
+/*
+ * Data tables: a quiet header on a soft tint with rounded ends, roomy rows split by a faint
+ * line, and a teal highlight under the pointer so the eye can follow a row across.
+ */
+@layer components {
+  main table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  main thead th {
+    background-color: rgb(230 243 244 / 0.85);
+    padding-block: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  main thead th:first-child {
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
+  }
+
+  main thead th:last-child {
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
+
+  main tbody th,
+  main tbody td {
+    padding-block: 0.875rem;
+    border-bottom: 1px solid rgb(15 23 42 / 0.05);
+  }
+
+  main tbody tr:last-child th,
+  main tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  main tbody tr {
+    transition: background-color 150ms ease;
+  }
+
+  main tbody tr:hover {
+    background-color: rgb(230 243 244 / 0.55);
+  }
+}

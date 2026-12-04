@@ -32,7 +32,7 @@ export function PageHeader({
         {Icon && (
           <span
             aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-card bg-accent text-surface"
+            className="flex size-14 shrink-0 items-center justify-center rounded-card bg-linear-to-br from-accent to-accent-deep text-surface"
           >
             <Icon className="size-7" />
           </span>
@@ -81,7 +81,7 @@ export function Panel({
   return (
     <section
       aria-labelledby={id}
-      className={`flex min-w-0 flex-col gap-4 rounded-sheet bg-surface p-4 sm:p-5 ${className}`}
+      className={`flex min-w-0 flex-col gap-4 rounded-sheet glass p-4 sm:p-5 ${className}`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-0.5">
@@ -116,7 +116,7 @@ export type Figure = {
 
 /**
  * The page's figures in a row. The first is the lead figure, on deep teal, so the number the
- * page is about is seen first; the rest are white.
+ * page is about is seen first; the rest are glass.
  */
 export function Figures({ items }: { items: Figure[] }) {
   return (
@@ -127,7 +127,7 @@ export function Figures({ items }: { items: Figure[] }) {
           <div
             key={item.label}
             className={`flex flex-col gap-3 rounded-sheet p-5 ${
-              lead ? "bg-accent-deep text-surface" : "bg-surface"
+              lead ? "bg-accent-deep text-surface" : "glass"
             }`}
           >
             <dt

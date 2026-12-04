@@ -38,7 +38,7 @@ export function AdminsSection() {
       ) : (
         <ul
           aria-busy={admins.loading || undefined}
-          className="divide-y divide-border rounded-card bg-canvas"
+          className="divide-y divide-ink/5 rounded-card bg-surface/70"
         >
           {admins.data.data.map((admin) => (
             <AdminRow key={admin.id} admin={admin} onRemoved={admins.reload} />

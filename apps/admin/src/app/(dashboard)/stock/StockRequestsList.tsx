@@ -43,12 +43,12 @@ export function StockRequestsList() {
           message="When a distributor asks for more stock, it shows here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-sheet bg-surface">
+        <div className="overflow-x-auto rounded-sheet glass">
           <table
             aria-busy={requests.loading || undefined}
             className="w-full min-w-xl text-left tabular-nums"
           >
-            <thead className="bg-accent-tint/70 text-label text-accent-deep">
+            <thead className="text-label text-accent-deep">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Date
@@ -67,7 +67,7 @@ export function StockRequestsList() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {requests.data.data.map((request) => (
                 <tr key={request.id}>
                   <td className="px-4 py-3 whitespace-nowrap">

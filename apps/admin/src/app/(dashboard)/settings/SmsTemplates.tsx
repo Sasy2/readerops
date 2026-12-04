@@ -99,7 +99,7 @@ function TemplateCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-card bg-canvas p-4">
+    <li className="flex flex-col gap-3 rounded-card bg-surface/70 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <h3 className="font-semibold">{title}</h3>
@@ -143,13 +143,13 @@ function TemplateCard({
         </form>
       ) : (
         <>
-          <p className="rounded-control bg-surface-subtle px-3 py-2 break-words">
+          <p className="rounded-control bg-surface px-3 py-2 break-words">
             {template.body}
           </p>
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="flex min-h-touch w-fit items-center gap-2 rounded-pill px-4 text-label font-semibold text-accent hover:bg-accent-tint"
+            className="flex min-h-touch w-fit items-center gap-2 rounded-control px-4 text-label font-semibold text-accent hover:bg-accent-tint"
           >
             <Pencil aria-hidden="true" className="size-4" />
             Edit<span className="sr-only"> the {title} message</span>

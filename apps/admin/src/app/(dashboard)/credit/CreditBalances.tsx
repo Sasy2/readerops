@@ -90,12 +90,12 @@ export function CreditBalances() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-sheet bg-surface">
+          <div className="overflow-x-auto rounded-sheet glass">
             <table
               aria-busy={list.loading || undefined}
               className="w-full min-w-xl text-left tabular-nums"
             >
-              <thead className="bg-accent-tint/70 text-label text-accent-deep">
+              <thead className="text-label text-accent-deep">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     Distributor
@@ -114,7 +114,7 @@ export function CreditBalances() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {rows.map((row) => {
                   const status = creditStatus(row);
                   return (

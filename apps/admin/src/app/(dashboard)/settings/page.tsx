@@ -81,7 +81,7 @@ function RecordLink({
   return (
     <Link
       href={href}
-      className="group flex min-h-touch items-center gap-4 rounded-sheet bg-surface p-5 transition-colors hover:bg-accent-tint"
+      className="group flex min-h-touch items-center gap-4 rounded-sheet glass p-5 transition-colors hover:bg-accent-tint"
     >
       <span
         aria-hidden="true"

@@ -19,5 +19,5 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 /** Full-width pill at least 48px tall (`min-h-touch`, AGENTS.md touch-target rule). */
 export function buttonClassName(variant: ButtonVariant, className = "") {
-  return `inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-pill px-5 py-2 text-body font-semibold transition-colors aria-busy:cursor-progress ${VARIANTS[variant]} ${className}`;
+  return `inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-control px-5 py-2 text-body font-semibold transition-colors aria-busy:cursor-progress ${VARIANTS[variant]} ${className}`;
 }
