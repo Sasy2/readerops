@@ -7,6 +7,8 @@ use App\Auth\SupabaseAdminException;
 use App\Auth\SupabaseAuthService;
 use App\Enums\ProfileRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RecordTrainingRequest;
+use App\Http\Requests\Admin\ResetPinRequest;
 use App\Http\Requests\Admin\StoreDistributorRequest;
 use App\Http\Requests\Admin\UpdateDistributorRequest;
 use App\Http\Resources\DistributorResource;
@@ -18,11 +20,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
- * Admins register distributors and see them all (A-01, A-02, A-07).
+ * Admins register distributors, see them all, and control when they can screen and sign in
+ * (A-01 to A-07).
  */
 class DistributorController extends Controller
 {
@@ -100,6 +104,81 @@ class DistributorController extends Controller
         Distributor::firstOrNew(['profile_id' => $profile->id])->fill($request->validated())->save();
 
         return new DistributorResource($this->findForAdmins($profile->id));
+    }
+
+    /**
+     * Record training.
+     *
+     * The day the distributor was trained (A-03). They cannot screen until it is set (A-04).
+     * Sending it again corrects the date.
+     *
+     * @throws AuthenticationException 401: not signed in
+     * @throws AuthorizationException 403: not an active admin
+     * @throws ModelNotFoundException 404: no distributor with this id
+     */
+    public function recordTraining(RecordTrainingRequest $request, string $distributor): DistributorResource
+    {
+        $profile = $this->findForAdmins($distributor);
+
+        Distributor::firstOrNew(['profile_id' => $profile->id])->fill($request->validated())->save();
+
+        return new DistributorResource($this->findForAdmins($profile->id));
+    }
+
+    /**
+     * Deactivate a distributor.
+     *
+     * Their access ends at once, even with a token that hasn't expired: the profile is
+     * deactivated and their Supabase login banned (A-05). Their records are kept. Deactivating
+     * again is fine.
+     *
+     * @throws AuthenticationException 401: not signed in
+     * @throws AuthorizationException 403: not an active admin
+     * @throws ModelNotFoundException 404: no distributor with this id
+     * @throws ServiceUnavailableHttpException 503: Supabase cannot be reached
+     */
+    public function deactivate(string $distributor): DistributorResource
+    {
+        $profile = $this->findForAdmins($distributor);
+
+        try {
+            $this->supabase->disable($profile->id);
+        } catch (SupabaseAdminException $refused) {
+            // No Supabase login left to ban: the deactivated profile already blocks access.
+            if (! $refused->isUserNotFound()) {
+                throw $refused;
+            }
+        }
+
+        return new DistributorResource($this->findForAdmins($profile->id));
+    }
+
+    /**
+     * Reset a distributor's PIN.
+     *
+     * Sets a new 6-digit PIN for signing in with their phone (A-06). There is no self-service
+     * reset, so the admin passes it on in person. Sessions already signed in stay signed in.
+     *
+     * @throws AuthenticationException 401: not signed in
+     * @throws AuthorizationException 403: not an active admin
+     * @throws ModelNotFoundException 404: no distributor with this id, or their login is gone
+     * @throws ServiceUnavailableHttpException 503: Supabase cannot be reached
+     */
+    public function resetPin(ResetPinRequest $request, string $distributor): Response
+    {
+        $profile = $this->findForAdmins($distributor);
+
+        try {
+            $this->supabase->resetPassword($profile->id, $request->validated('pin'));
+        } catch (SupabaseAdminException $refused) {
+            if ($refused->isUserNotFound()) {
+                throw new ModelNotFoundException('This distributor has no login to reset.');
+            }
+
+            throw $refused;
+        }
+
+        return response()->noContent();
     }
 
     /**

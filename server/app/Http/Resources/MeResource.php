@@ -31,6 +31,11 @@ class MeResource extends JsonResource
                 'region' => $this->distributor?->region?->name,
                 /** The distributor's community; null until an admin sets it. */
                 'community' => $this->distributor?->community,
+                /**
+                 * A-04: false until an admin records their training; the app shows no screening
+                 * until it is true.
+                 */
+                'can_screen' => $this->distributor?->canScreen() ?? false,
             ]),
         ];
     }

@@ -35,6 +35,10 @@ Route::get('/distributors', [DistributorController::class, 'index'])->name('dist
 Route::post('/distributors', [DistributorController::class, 'store'])->name('distributors.store');
 Route::get('/distributors/{distributor}', [DistributorController::class, 'show'])->whereUuid('distributor')->name('distributors.show');
 Route::patch('/distributors/{distributor}', [DistributorController::class, 'update'])->whereUuid('distributor')->name('distributors.update');
+// A-03 to A-06: training date, deactivate and reset PIN.
+Route::put('/distributors/{distributor}/training', [DistributorController::class, 'recordTraining'])->whereUuid('distributor')->name('distributors.training.update');
+Route::post('/distributors/{distributor}/deactivate', [DistributorController::class, 'deactivate'])->whereUuid('distributor')->name('distributors.deactivate');
+Route::put('/distributors/{distributor}/pin', [DistributorController::class, 'resetPin'])->whereUuid('distributor')->name('distributors.pin.update');
 // A-55: search the audit log. Read only: no route edits or deletes an entry (A-56).
 Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 

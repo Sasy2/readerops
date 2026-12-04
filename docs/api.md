@@ -22,6 +22,9 @@ Swagger shows what is built.
 | POST | `/api/admin/distributors` | admin | Register a distributor (creates their login): see below |
 | GET | `/api/admin/distributors/{id}` | admin | One distributor: see below |
 | PATCH | `/api/admin/distributors/{id}` | admin | Move a distributor to another region or community: see below |
+| PUT | `/api/admin/distributors/{id}/training` | admin | Record a distributor's training date: see below |
+| POST | `/api/admin/distributors/{id}/deactivate` | admin | Deactivate a distributor: see below |
+| PUT | `/api/admin/distributors/{id}/pin` | admin | Reset a distributor's PIN: see below |
 | GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
 | GET | `/api/admin/stock` | admin | Stock totals by lens power: see below |
 | POST | `/api/admin/stock/receipts` | admin | Record stock received: see below |
@@ -52,8 +55,10 @@ The signed-in user, so the client knows which screens to show. Needs
 
 - `role` is `admin`, `distributor` or `reviewer`, and `status` is `active` (a `deactivated`
   account gets `403` instead).
-- `region` (the region's name) and `community` are only present for a distributor. They are
-  `null` until an admin assigns them (`PATCH /api/admin/distributors/{id}`).
+- `region` (the region's name), `community` and `can_screen` are only present for a
+  distributor. `region` and `community` are `null` until an admin assigns them
+  (`PATCH /api/admin/distributors/{id}`). `can_screen` is `false` until an admin records their
+  training (A-04): the app shows no screening until it is `true`.
 - The phone number is never returned.
 - `401` without a valid token, `403` for a deactivated account or a user with no profile
   (error shape below).
@@ -164,7 +169,17 @@ A-07). `{id}` is the distributor's Supabase user id. A distributor looks like:
   `{ "data": distributor }`.
 - `404` when `{id}` isn't a distributor. Distributors registered before regions existed have
   `region` and `community` `null` until an admin sets them with `PATCH`.
-- Status lives on the login's profile, not in `distributors`: deactivating is #21.
+- Status lives on the login's profile, not in `distributors`.
+- `PUT /api/admin/distributors/{id}/training`: body `{ "trained_on": "2026-11-20" }`, a
+  `YYYY-MM-DD` day not in the future (A-03). Sending it again corrects the date. Until it is
+  set the distributor can't screen (`can_screen: false` in `/api/me`, A-04). `200` with
+  `{ "data": distributor }`.
+- `POST /api/admin/distributors/{id}/deactivate`: no body. Their access ends at once, even
+  with a token that hasn't expired, and their records are kept (A-05). Deactivating again is
+  fine. `200` with `{ "data": distributor }`, `status: "deactivated"`.
+- `PUT /api/admin/distributors/{id}/pin`: body `{ "pin": "730215" }`, 6 digits (A-06). The
+  admin passes the PIN on in person; there is no self-service reset. Devices already signed in
+  stay signed in. `204`. `404` when the distributor has no login.
 
 ### GET /api/admin/audit-logs
 
