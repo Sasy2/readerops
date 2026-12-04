@@ -30,6 +30,14 @@ class SaleResource extends JsonResource
             'payment_method' => $this->payment_method,
             /** D-29: the customer had already bought a pair. Set by the server. */
             'second_pair' => $this->second_pair,
+            /**
+             * X-05, A-49: what you earn for this sale, at the rate in force when it was accepted.
+             * `pending` until a person has reviewed a quality flag on it; `verified` otherwise.
+             */
+            'commission' => $this->commissionLine === null ? null : [
+                'amount_pesewas' => $this->commissionLine->amount_pesewas,
+                'status' => $this->commissionLine->status,
+            ],
             /** When the phone recorded the sale. */
             'sold_at' => $this->sold_at,
             /** When the server stored it. */

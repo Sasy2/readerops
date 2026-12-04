@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CommissionKind;
+use App\Enums\CommissionStatus;
 use App\Enums\QualityFlagType;
 use App\Enums\ScreeningOutcome;
 use App\Enums\StockMovementType;
+use App\Models\CommissionLine;
 use App\Models\Customer;
 use App\Models\DistributorStock;
+use App\Models\PriceSetting;
 use App\Models\Profile;
 use App\Models\QualityFlag;
 use App\Models\Sale;
@@ -36,6 +40,7 @@ class SaleTest extends TestCase
         $this->distributor = $this->actingAsDistributor();
         $this->screening = $this->screeningBy($this->distributor);
         DistributorStock::factory()->create(['distributor_id' => $this->distributor->id, 'lens_power' => '2.00', 'quantity' => 3]);
+        PriceSetting::current()->fill(['sale_commission_pesewas' => 1000, 'second_pair_commission_pesewas' => 500])->save();
     }
 
     public function test_a_sale_is_stored_and_takes_one_pair_from_stock(): void
@@ -51,8 +56,13 @@ class SaleTest extends TestCase
             ->assertJsonPath('data.recommended_power', '2.00')
             ->assertJsonPath('data.sold_power', '2.00')
             ->assertJsonPath('data.payment_method', 'mobile_money')
-            ->assertJsonPath('data.second_pair', false);
+            ->assertJsonPath('data.second_pair', false)
+            ->assertJsonPath('data.commission', ['amount_pesewas' => 1000, 'status' => 'verified']);
         $this->assertSame(2, $this->stockOf('2.00'));
+
+        // X-05, A-49: one line, for the sale and the distributor who made it.
+        $line = CommissionLine::sole();
+        $this->assertSame([$sale->id, $this->distributor->id, CommissionKind::Sale, 1000, CommissionStatus::Verified], [$line->sale_id, $line->distributor_id, $line->kind, $line->amount_pesewas, $line->status]);
 
         $movement = StockMovement::sole();
         $this->assertSame([StockMovementType::Sold, -1, $this->distributor->id, $movement->id], [$movement->type, $movement->quantity, $movement->distributor_id, $sale->stock_movement_id]);
@@ -68,7 +78,9 @@ class SaleTest extends TestCase
 
         $this->postJson('/api/distributor/sales', $this->sale())
             ->assertCreated()
-            ->assertJsonPath('data.second_pair', true);
+            ->assertJsonPath('data.second_pair', true)
+            ->assertJsonPath('data.commission.amount_pesewas', 500);
+        $this->assertSame(CommissionKind::SecondPair, CommissionLine::sole()->kind);
     }
 
     public function test_another_customers_purchase_does_not_make_a_second_pair(): void
@@ -88,6 +100,7 @@ class SaleTest extends TestCase
         $this->postJson('/api/distributor/sales', $body)->assertOk()->assertJsonPath('data.id', $first);
 
         $this->assertSame(1, Sale::count());
+        $this->assertSame(1, CommissionLine::count());
         $this->assertSame(2, $this->stockOf('2.00'));
     }
 
@@ -211,7 +224,29 @@ class SaleTest extends TestCase
         $flag = QualityFlag::sole();
         $this->assertSame([QualityFlagType::PowerMismatch, $this->screening->id], [$flag->type, $flag->screening_id]);
         $this->assertEquals(['sold_power' => 2.5, 'fit_power' => 2.0], $flag->detail);
+        // A-49: a flagged sale's commission waits for a person to review it.
+        $line = CommissionLine::sole();
+        $this->assertSame([CommissionStatus::Pending, null], [$line->status, $line->verified_at]);
         $this->assertSame(3, $this->stockOf('2.00'));
+    }
+
+    public function test_a_sale_is_refused_until_commission_rates_are_set(): void
+    {
+        // X-05: a sale earns at the rates in force; with none set, it can't be accepted.
+        PriceSetting::current()->forceFill(['sale_commission_pesewas' => null])->save();
+
+        $this->postJson('/api/distributor/sales', $this->sale())->assertConflict();
+
+        $this->assertSame([0, 0, 3], [Sale::count(), CommissionLine::count(), $this->stockOf('2.00')]);
+    }
+
+    public function test_a_flag_on_the_screening_leaves_the_commission_pending(): void
+    {
+        QualityFlag::create(['distributor_id' => $this->distributor->id, 'screening_id' => $this->screening->id, 'type' => QualityFlagType::TooFast, 'detail' => null]);
+
+        $this->postJson('/api/distributor/sales', $this->sale())
+            ->assertCreated()
+            ->assertJsonPath('data.commission.status', 'pending');
     }
 
     public function test_admins_and_signed_out_requests_cannot_sell(): void
@@ -238,6 +273,8 @@ class SaleTest extends TestCase
         $this->assertSame($expectedSales, Sale::count());
         $this->assertSame($before, $this->stockOf('2.00'));
         $this->assertSame($expectedSales, StockMovement::count());
+        // X-05: a refused sale earns nothing.
+        $this->assertSame($expectedSales, CommissionLine::count());
     }
 
     /**

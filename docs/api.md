@@ -1213,17 +1213,23 @@ Responses:
   ```json
   { "data": { "id": "c41d…", "idempotency_key": "5e1a…", "screening_id": "0b6f…",
     "customer_id": 42, "recommended_power": "2.00", "sold_power": "2.00",
-    "payment_method": "mobile_money", "second_pair": false, "sold_at": "…",
-    "created_at": "…" } }
+    "payment_method": "mobile_money", "second_pair": false,
+    "commission": { "amount_pesewas": 1000, "status": "verified" },
+    "sold_at": "…", "created_at": "…" } }
   ```
+
+  `commission` is what you earn for the sale (X-05, A-49), created with it and only for you:
+  the sale rate, or the second-pair rate when `second_pair` is `true`, as set when the sale
+  was accepted (A-16, A-17). It is `verified` (earned) unless the sale or its screening raised
+  a quality flag; then it is `pending` until a person has reviewed the flag.
 
   `second_pair` is `true` when the customer had already bought a pair, from any distributor
   (D-29, A-33, D-40). The server sets it; the phone never sends it.
 
 - `200` with the same body when this `idempotency_key` was already stored (X-06). Nothing
   more leaves your stock.
-- `409` when the screening already has a sale (one sale per screening), or the key belongs to
-  a different sale.
+- `409` when the screening already has a sale (one sale per screening), the key belongs to
+  a different sale, or an admin hasn't set the commission rates yet (nothing is sold).
 - `422` on the field at fault:
   - `screening_id`: not one of your screenings, or not a `BUY` with a confirmed fit
   - `sold_at`: not the screening's day
