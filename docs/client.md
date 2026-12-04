@@ -280,8 +280,17 @@ try {
 
 - **Tokens:** importing `@/lib/auth` connects it to the API client, so every `apiRequest`
   sends `Authorization: Bearer <access token>`. Supabase refreshes the token by itself.
-- **Session:** kept on the device (`localStorage`, key `readerops-auth`), so a distributor stays
-  signed in through days without a network (D-03, #84).
+- **Session lifecycle (#84):**
+  - **Kept on the device** (`localStorage`, key `readerops-auth`) and refreshed by Supabase
+    before the 1-hour access token expires, while online.
+  - **Offline (D-03):** Supabase cannot refresh, so it reports "no session" once the hour is
+    up. `getSession()` then uses the saved session for up to `OFFLINE_SESSION_DAYS` (7) days
+    since its last refresh (`packages/core/src/offlineSession.ts`), so a distributor stays signed
+    in in the field. Only a **network** failure counts: a token Supabase rejects signs them out.
+    Back online, the token refreshes normally; the server never accepts an expired token.
+  - **After sign-in:** each sign-in screen sends the person to their side, from `/api/me`
+    (#82, #83). **Sign out:** the admin menu (#87) and the distributor header (#90). Both use
+    `signOut()`, which works offline and only ends this device's session.
 - **Phone logins:** a phone becomes the internal login `233241234567@phone.readerops.invalid`
   (`packages/core/src/phone.ts`); see `docs/auth.md` > Distributor sign-in.
 - Route guards (#86, #89) should check `getSession()` first (offline-safe), then `getUser()`
