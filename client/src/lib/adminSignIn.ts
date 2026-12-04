@@ -1,33 +1,15 @@
 /** Rules for the admin sign-in form (#82), kept out of the component so they can be tested. */
 
+import { safeNextWithin } from "./safeNext";
+
 const ADMIN_HOME = "/admin";
 
 /**
  * Where to go after signing in: the `next` page the guard (#86) sent along, but only if it is
- * an admin page on this site. Anything else (another site, "//evil.example", "/app") falls
- * back to the dashboard, so a crafted link cannot send a freshly signed-in admin elsewhere
- * (an open redirect).
+ * an admin page on this site (see safeNextWithin), otherwise the dashboard.
  */
 export function safeAdminNext(next: string | null | undefined): string {
-  if (!next?.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
-    return ADMIN_HOME;
-  }
-
-  // Resolve against a placeholder origin: if the origin changes, it was not a local path.
-  const base = "https://readerops.invalid";
-  let url: URL;
-  try {
-    url = new URL(next, base);
-  } catch {
-    return ADMIN_HOME;
-  }
-
-  const isAdminPage =
-    url.pathname === ADMIN_HOME || url.pathname.startsWith(`${ADMIN_HOME}/`);
-  const isSignIn = url.pathname.startsWith(`${ADMIN_HOME}/sign-in`);
-  if (url.origin !== base || !isAdminPage || isSignIn) return ADMIN_HOME;
-
-  return `${url.pathname}${url.search}${url.hash}`;
+  return safeNextWithin(next, ADMIN_HOME);
 }
 
 export type SignInFieldErrors = { email?: string; password?: string };
