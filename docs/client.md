@@ -277,6 +277,18 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 - **Stock requests** (D-24): what distributors asked for, newest first, paged
   (`GET /api/admin/stock-requests`). Read only; stock is sent with an allocation (#96).
 
+- **Sent to distributors** (#96, A-20): allocations, newest first, paged, opening on **Not
+  confirmed** (`GET /api/admin/allocations?status=`). The same list, for one distributor, is on
+  their page.
+- **Send stock** (`/stock/allocate`, #96, A-19, A-61): an active distributor, one line per power
+  (each option shows the pairs in the store), and the day they must pay by
+  (`POST /api/admin/allocations`). Nothing leaves the store until they confirm; a line asking
+  for more than is free shows the server's message on that line. From a distributor's page,
+  `?distributor=<id>` chooses them and the form returns there.
+
+Every stock form (receive, send, return, write off) uses `StockLines` for its power lines.
+`useDistributorOptions()` (`apps/admin/src/lib`) reads every page of distributors for pickers.
+
 A delivery or a new alert level reloads the totals and the low-stock list.
 
 ### Regions (`/regions`, #94)

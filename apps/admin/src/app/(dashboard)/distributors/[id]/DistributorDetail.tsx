@@ -10,11 +10,13 @@ import { EmptyState, LoadingState } from "@readerops/ui/StateMessage";
 import { ApiError } from "@readerops/core/api";
 import { formatDate } from "@readerops/core/formatDate";
 import { distributorStatus, type Distributor } from "@/lib/distributors";
+import { AllocationsList } from "../../stock/AllocationsList";
 import { HeldStockList } from "./HeldStockList";
 import { PlaceForm } from "./PlaceForm";
 
 /**
- * GET /api/admin/distributors/{id}: who they are, where they work, and the stock they hold.
+ * GET /api/admin/distributors/{id}: who they are, where they work, the stock they hold and the
+ * stock sent to them (#96).
  * Every change reloads the distributor from the server, so the page always matches it.
  */
 export function DistributorDetail({ id }: { id: string }) {
@@ -66,6 +68,29 @@ export function DistributorDetail({ id }: { id: string }) {
 
       <Details distributor={person} onSaved={distributor.reload} />
       <HeldStockList distributorId={person.id} />
+      <section aria-labelledby="sent-heading" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <h2 id="sent-heading" className="text-heading font-semibold">
+              Stock sent
+            </h2>
+            <p className="text-ink-muted">
+              Newest first. Not confirmed means they have not said it arrived.
+            </p>
+          </div>
+          {person.status === "active" && (
+            <div className="sm:w-56">
+              <ButtonLink
+                href={`/stock/allocate?distributor=${person.id}`}
+                variant="tinted"
+              >
+                Send stock
+              </ButtonLink>
+            </div>
+          )}
+        </div>
+        <AllocationsList distributorId={person.id} />
+      </section>
     </>
   );
 }
