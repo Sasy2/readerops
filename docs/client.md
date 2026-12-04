@@ -388,7 +388,17 @@ whole pesewas and shows as cedis (`@readerops/core/money`).
   (`GET`/`PUT /api/admin/price-settings`, rules in `apps/admin/src/lib/priceSettings.ts`). All
   four are required. Empty until first set: there are no defaults (Q-05, Q-06). Shows when they
   last changed; the history of changes is in the audit log.
-- **Invite an admin** (#103, A-52).
+- **Admins** (#103, A-52, A-53): everyone with admin access, badged Invited or Active, with
+  **Remove** for everyone but you (a danger confirmation; `DELETE /api/admin/admins/{id}`), and
+  **Invite an admin** below, which reloads the list.
+- **SMS messages** (#103, A-57): the six texts, each with when it is sent and whether it is the
+  default. **Edit** opens it in place, with the placeholders it may use and a live count
+  ("120 of 306 characters, 1 SMS"). Checks match the server: not empty, at most 306
+  characters, only that template's placeholders (`PUT /api/admin/sms-templates/{key}`).
+- **Audit log** (`/settings/audit-log`, #103, A-55, A-56): search by who (admins and
+  distributors), what they did (added, changed, removed) and a date range; filters apply on
+  **Search**. Newest first, 50 per page, each change listed field by field
+  ("Name: Kumasi → Kumasi North"). Read only. Rules in `apps/admin/src/lib/auditLog.ts`.
 
 ## Auth (`packages/core/src/auth.ts`)
 
