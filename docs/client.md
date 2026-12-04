@@ -249,29 +249,28 @@ The distributor app installs on Android and keeps working without a network (D-3
   reload. Lighthouse no longer has a PWA check (removed in 2024); use DevTools > Application >
   **Manifest** for installability instead.
 
-## Home screens and sample data
+## Home screens
 
-Each role lands on a home that shows what needs doing first, then totals:
+Each role lands on a home that shows what needs doing first. **No screen ever shows sample
+numbers (#234):** every figure comes from the server, and an item or screen whose endpoint does
+not exist yet is left out until it does.
 
-- **Distributor (distributor app `/`):** the screening first (their core job), then **Needs attention** (stock
-  deliveries to confirm, low lens powers, referred customers to follow up, records not sent
-  yet; referrals open `/referrals`) and **This month**: screenings, sales and walk-aways
-  (customers who needed a power the distributor had none of), each with last month's count
-  under it (#121), then the earnings card (#119, `components/EarningsCard.tsx`): what was
-  earned, split into **verified** (counts for pay) and **waiting** (checked once the sales are
-  sent), with a bar showing the split. It opens `/earnings`. Sample numbers until the server's
-  #47 and #58.
-- **Admin (admin app `/`):** **Needs attention** (quality flags, low store stock, unconfirmed
-  allocations, overdue credit, open referrals, payouts due), each opening its section, and
-  **This week**. Sections under `/<section>` (admin app) show a placeholder until their ticket builds
-  them (`adminSections.ts`). Admins never
-  run screenings.
+- **Distributor (distributor app `/`):** the screening first (their core job), then **Needs
+  attention** (`components/HomeAttention.tsx`): stock deliveries to confirm and lens powers
+  running low, both opening `/stock`. Referrals to follow up (#42), records not sent yet (#107),
+  the month's activity (#58) and earnings (#47, #51) join once their data exists.
+- **Admin (admin app `/`):** **Needs attention** (`AdminAttention.tsx`): lens powers running low
+  (`GET /api/admin/stock/low`), allocations not confirmed (`GET /api/admin/allocations?status=pending`),
+  distributors with overdue credit and how much (`GET /api/admin/credit?overdue=true`) and open
+  referrals (`GET /api/admin/referrals?status=open`), each opening its section. Quality flags
+  (#56), payouts due (#52) and the week's usage (#54) join once their endpoints exist. Sections
+  under `/<section>` (admin app) show a "Coming soon" placeholder, with no figures, until their
+  ticket builds them (`adminSections.ts`). Admins never run screenings.
 
-The distributor's stock rows are real (#108, see Stock below). The other numbers come from
-`packages/core/src/sampleData.ts` until their endpoints exist; each field has a
-`TODO(#…)` naming the ticket that replaces it, and both screens say "Sample numbers" on screen.
-Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
-now" otherwise) and `StatTiles` in `packages/ui/src`.
+Both lists wait for every request before showing anything, so "Nothing needs attention right
+now" is never said before the server has answered; a failed request shows the error or offline
+state with **Try again**. Shared pieces: `AttentionList` (only items with a count above 0) and
+`StatTiles` in `packages/ui/src`.
 
 ## Distributor pages
 
@@ -322,33 +321,6 @@ and offline states.
   Hidden when nothing is owed.
 - **Repayments** (D-43): cash Eyecon recorded, newest first. Read only: Eyecon records repayments
   when cash is handed over (A-62).
-
-### Follow up referrals (`/referrals`, #111)
-
-`apps/distributor/src/app/(app)/referrals`, rules in `apps/distributor/src/lib/myReferrals.ts`,
-opened from the home's "referred customers to follow up".
-
-- **List** (A-46): each referred customer assigned to the distributor, with why the screening
-  referred them in plain words (never a diagnosis, S-75), how long it has waited, a **Call**
-  button (`tel:`) and **Record follow-up**.
-- **Record follow-up** (A-47) takes over the page: how it ended, the same three outcomes an admin
-  closes a referral with (`CLOSING_OUTCOMES`, `@readerops/core/referral`, shared with the admin
-  app), and an optional note of up to 255 characters.
-- **Sample data** until the server's #42: a recorded follow-up only leaves the list until the
-  page reloads, and the page says "Sample numbers".
-
-### Earnings (`/earnings`, #120)
-
-`apps/distributor/src/app/(app)/earnings`, rules in `apps/distributor/src/lib/statements.ts`,
-opened from **Profile → Your money**. It replaced the last distributor placeholder, so the
-`/<section>` placeholder route is gone from the distributor app.
-
-- **Monthly statements**: newest first, each with its commission total, number of sales and
-  **Paid** or **Not paid yet**.
-- Opening one shows the month's total, the day it was paid, and each verified sale (lens power,
-  day, commission).
-- **Sample data** until the server's #51. #51 has no documented response yet, so the shape in
-  `statements.ts` is the screen's assumption, to switch to the real one when it lands.
 
 ## Admin pages
 

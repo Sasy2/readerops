@@ -40,12 +40,3 @@ export function StatTiles({
     </dl>
   );
 }
-
-/** Says plainly that the numbers above are samples until the server is connected. */
-export function SampleDataNote() {
-  return (
-    <p className="text-caption text-ink-subtle">
-      Sample numbers. Real figures appear once the server is connected.
-    </p>
-  );
-}
