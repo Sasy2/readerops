@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -39,6 +40,8 @@ class CustomerResource extends JsonResource
             'language' => $this->language,
             /** X-15: when the registering distributor recorded consent. */
             'consented_at' => $this->when($canView, fn () => $this->consented_at),
+            /** In the list of my customers only: when they were last screened, `null` if never. */
+            'last_screened_at' => $this->whenAggregated('screenings', 'started_at', 'max', fn ($startedAt) => $startedAt === null ? null : Carbon::parse($startedAt)),
         ];
     }
 }

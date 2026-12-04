@@ -22,13 +22,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * /<section> (customers, earnings): placeholder until each page's own ticket builds it,
- * so the bottom navigation (#90) leads somewhere real instead of a 404.
+ * /<section> (earnings): placeholder until each page's own ticket builds it, so the links to it
+ * (#90; Earnings opens from Profile) lead somewhere real instead of a 404.
  */
 export default async function DistributorSectionPage({ params }: Props) {
   const { section } = await params;
   if (!isDistributorSection(section)) notFound();
-  const { title, ticket } = DISTRIBUTOR_SECTIONS[section];
+  const { title, ticket, back } = DISTRIBUTOR_SECTIONS[section];
 
   return (
     <>
@@ -37,8 +37,8 @@ export default async function DistributorSectionPage({ params }: Props) {
         title="Coming soon"
         message={`This page is being built (#${ticket}).`}
         action={
-          <ButtonLink href="/" variant="tinted">
-            Back to home
+          <ButtonLink href={back.href} variant="tinted">
+            {back.label}
           </ButtonLink>
         }
       />

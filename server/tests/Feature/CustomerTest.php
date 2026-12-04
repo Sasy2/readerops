@@ -333,6 +333,88 @@ class CustomerTest extends TestCase
             ->assertJsonPath('error.code', 'forbidden');
     }
 
+    public function test_a_distributor_lists_only_their_own_customers_newest_first(): void
+    {
+        $distributor = $this->actingAsDistributor();
+        $older = Customer::factory()->for($distributor, 'distributor')
+            ->create(['name' => 'Akosua Boateng', 'created_at' => Carbon::parse('2026-11-01')]);
+        $newer = Customer::factory()->for($distributor, 'distributor')
+            ->create(['name' => 'Kwame Mensah', 'created_at' => Carbon::parse('2026-12-01')]);
+        Screening::factory()->for($older)->create(['started_at' => Carbon::parse('2026-11-20 09:00')]);
+        Screening::factory()->for($older)->create(['started_at' => Carbon::parse('2026-11-02 09:00')]);
+        // X-01: another distributor's customer is never listed.
+        Customer::factory()->create(['name' => 'Ama Owusu']);
+
+        $response = $this->getJson('/api/distributor/customers')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $newer->id)
+            ->assertJsonPath('data.0.last_screened_at', null)
+            ->assertJsonPath('data.1.id', $older->id)
+            ->assertJsonPath('data.1.name', 'Akosua Boateng')
+            ->assertJsonPath('data.1.last_screened_at', '2026-11-20T09:00:00.000000Z')
+            ->assertJsonPath('meta.total', 2);
+
+        // X-14: never a phone number.
+        $this->assertStringNotContainsString('+233', $response->getContent());
+        $this->assertStringNotContainsString('Ama Owusu', $response->getContent());
+    }
+
+    public function test_a_distributor_searches_their_customers_by_part_of_the_name(): void
+    {
+        $distributor = $this->actingAsDistributor();
+        $match = Customer::factory()->for($distributor, 'distributor')->create(['name' => 'Akosua Boateng']);
+        Customer::factory()->for($distributor, 'distributor')->create(['name' => 'Kwame Mensah']);
+
+        $this->getJson('/api/distributor/customers?search=boat')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $match->id);
+
+        // A typed wildcard matches itself, not every name.
+        $this->getJson('/api/distributor/customers?search='.urlencode('%'))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_a_search_over_120_characters_is_refused(): void
+    {
+        $this->actingAsDistributor();
+
+        $this->getJson('/api/distributor/customers?search='.str_repeat('a', 121))
+            ->assertUnprocessable()
+            ->assertJsonPath('error.details.search.0', fn (string $message) => $message !== '');
+    }
+
+    public function test_a_distributor_opens_their_own_customer_by_id(): void
+    {
+        $distributor = $this->actingAsDistributor();
+        $customer = Customer::factory()->for($distributor, 'distributor')
+            ->create(['phone' => '+233241234567', 'name' => 'Akosua Boateng']);
+        Screening::factory()->for($customer)->create(['started_at' => Carbon::parse('2026-12-01 09:00')]);
+
+        $response = $this->getJson("/api/distributor/customers/{$customer->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $customer->id)
+            ->assertJsonPath('data.name', 'Akosua Boateng')
+            ->assertJsonPath('data.last_screened_at', '2026-12-01T09:00:00.000000Z');
+
+        // X-14: never the phone.
+        $this->assertStringNotContainsString('+233', $response->getContent());
+    }
+
+    public function test_a_distributor_cannot_open_another_distributors_customer_by_id(): void
+    {
+        // X-01: an id alone must not reveal someone else's customer.
+        $customerOfB = Customer::factory()->create();
+        $this->actingAsDistributor();
+
+        $this->getJson("/api/distributor/customers/{$customerOfB->id}")
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'forbidden');
+        $this->getJson('/api/distributor/customers/999')->assertNotFound();
+    }
+
     public function test_an_unknown_customers_history_is_not_found(): void
     {
         $this->actingAsDistributor();
@@ -348,6 +430,8 @@ class CustomerTest extends TestCase
         $this->postJson('/api/distributor/customers', $this->registration(['phone' => '0501234567']))->assertForbidden();
         $this->postJson('/api/distributor/customers/lookup', ['phone' => '0241234567'])->assertForbidden();
         $this->getJson("/api/distributor/customers/{$customer->id}/history")->assertForbidden();
+        $this->getJson('/api/distributor/customers')->assertForbidden();
+        $this->getJson("/api/distributor/customers/{$customer->id}")->assertForbidden();
 
         $this->assertDatabaseCount('customers', 1);
     }
@@ -358,6 +442,8 @@ class CustomerTest extends TestCase
     public static function customerRoutes(): array
     {
         return [
+            'list' => ['GET', '/api/distributor/customers'],
+            'show' => ['GET', '/api/distributor/customers/1'],
             'lookup' => ['POST', '/api/distributor/customers/lookup'],
             'register' => ['POST', '/api/distributor/customers'],
             'history' => ['GET', '/api/distributor/customers/1/history'],

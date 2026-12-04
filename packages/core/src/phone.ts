@@ -33,7 +33,26 @@ export function normalizeGhanaPhone(input: string): string | null {
   return `+${COUNTRY_CODE}${national}`;
 }
 
+/** "+233241234567" → "024 123 4567", the way people say it. */
+export function formatGhanaPhone(e164: string): string {
+  const national = `0${e164.slice(4)}`;
+  return `${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`;
+}
+
 /** The internal Supabase login for a distributor's phone, e.g. "233241234567@phone.readerops.invalid". */
 export function phoneLoginEmail(e164Phone: string): string {
   return `${e164Phone.replace(/^\+/, "")}@${LOGIN_DOMAIN}`;
+}
+
+/**
+ * The phone back from a distributor's internal login, e.g. "233241234567@phone.readerops.invalid"
+ * → "+233241234567", so the app can show their own number without asking the server for it.
+ * Null for any other login (an admin's email).
+ */
+export function phoneFromLoginEmail(
+  email: string | null | undefined,
+): string | null {
+  const match = email?.match(/^(\d+)@(.+)$/);
+  if (!match || match[2] !== LOGIN_DOMAIN) return null;
+  return normalizeGhanaPhone(match[1]);
 }

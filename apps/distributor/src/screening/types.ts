@@ -2,7 +2,16 @@ import type { Direction } from "./optotype";
 
 export type Sex = "female" | "male";
 
-export type Customer = { name: string; dateOfBirth: string; sex: Sex };
+/**
+ * Who is screened. `id` is the server's customer (#105); it is missing when the customer was
+ * typed in offline. `name` is empty for a customer another distributor registered (X-01).
+ */
+export type Customer = {
+  id?: number;
+  name: string;
+  dateOfBirth: string;
+  sex: Sex;
+};
 
 /** S-04: everything we store about a calibration. */
 export type Calibration = {
