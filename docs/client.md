@@ -281,6 +281,19 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 - Your stock by lens power, confirming deliveries and the low-stock warning wait for the
   server's #39; the page says they are coming.
 
+### Earnings (`/earnings`, #120)
+
+`apps/distributor/src/app/(app)/earnings`, rules in `apps/distributor/src/lib/statements.ts`,
+opened from **Profile → Your money**. It replaced the last distributor placeholder, so the
+`/<section>` placeholder route is gone from the distributor app.
+
+- **Monthly statements**: newest first, each with its commission total, number of sales and
+  **Paid** or **Not paid yet**.
+- Opening one shows the month's total, the day it was paid, and each verified sale (lens power,
+  day, commission).
+- **Sample data** until the server's #51. #51 has no documented response yet, so the shape in
+  `statements.ts` is the screen's assumption, to switch to the real one when it lands.
+
 ## Admin pages
 
 ### Stock (`/stock`, #95)
