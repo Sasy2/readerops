@@ -6,18 +6,13 @@
 
 /**
  * What a distributor needs to act on, and how their month is going. Deliveries to confirm and
- * low stock are real (#108: StockAttention in the distributor app).
+ * low stock are real (#108: HomeAttention in the distributor app).
  */
 export type DistributorSummary = {
-  // TODO(#108): from GET /api/stock/mine
-  allocationsToConfirm: number;
-  lowStock: { lensPower: string; left: number }[];
   // TODO(#42): from the distributor's referrals endpoint; #111 shows the same sample list
-  // TODO(#111): from GET /api/referrals/mine
   referralsToFollowUp: number;
   // TODO(#107): from the offline queue (D-38)
   waitingToSync: number;
-  // TODO(#58): this month's activity (#121); TODO(#119): pending vs verified earnings
   // TODO(#58): this month's activity (#121); TODO(#47, #58): verified vs waiting earnings (#119)
   month: {
     screenings: number;

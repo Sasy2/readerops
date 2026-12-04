@@ -10,7 +10,7 @@ import { lowStock, type HeldStock } from "@/lib/myStock";
 
 /**
  * The home's "Needs attention". Deliveries to confirm (D-23) and low stock (D-25) come from the
- * server and open /stock. Until they load, or if they fail (offline), they are left out rather
+ * server and open /stock; referrals open /referrals (#111). Until they load, or if they fail (offline), they are left out rather
  * than blocking the home: /stock shows the error. Referrals and records waiting are still
  * sample counts passed in (#111, #107).
  */
@@ -60,6 +60,7 @@ export function HomeAttention({
             one: "referred customer to follow up",
             other: "referred customers to follow up",
           },
+          href: "/referrals",
         },
         {
           icon: <SyncIcon className="size-5" />,
