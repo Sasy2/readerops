@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Controllers\Distributor\StockRequestController;
+use Illuminate\Support\Facades\Route;
+
 /*
  * Distributor endpoints: served under /api/distributor and named distributor.*. Every
  * route here is only reachable by a signed-in, active distributor: routes/api.php wraps
  * this file in auth.supabase + role:distributor. A route that loads a record must still
  * authorize it (a policy extending App\Policies\DistributorOwnedPolicy), so a distributor
  * only ever sees their own data.
- *
- * Example: Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
  */
+
+// D-24: ask Eyecon for more stock of a lens power, and see your own requests.
+Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
+Route::post('/stock-requests', [StockRequestController::class, 'store'])->name('stock-requests.store');
+Route::get('/stock-requests/{stockRequest}', [StockRequestController::class, 'show'])->whereNumber('stockRequest')->name('stock-requests.show');
