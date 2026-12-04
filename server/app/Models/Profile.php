@@ -9,6 +9,8 @@ use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A signed-in person's role and status (X-02). The id is their Supabase user id, so a
@@ -56,5 +58,36 @@ class Profile extends Model implements AuthenticatableContract
             'role' => ProfileRole::class,
             'status' => ProfileStatus::class,
         ];
+    }
+
+    /**
+     * A distributor's region, community and training date (A-01, A-03). Null for other roles,
+     * and for distributors registered before #20 until an admin sets their region.
+     *
+     * @return HasOne<Distributor, $this>
+     */
+    public function distributor(): HasOne
+    {
+        return $this->hasOne(Distributor::class, 'profile_id');
+    }
+
+    /**
+     * The pairs a distributor holds, one row per lens power (A-23).
+     *
+     * @return HasMany<DistributorStock, $this>
+     */
+    public function distributorStock(): HasMany
+    {
+        return $this->hasMany(DistributorStock::class, 'distributor_id');
+    }
+
+    /**
+     * The stock a distributor has asked for (D-24).
+     *
+     * @return HasMany<StockRequest, $this>
+     */
+    public function stockRequests(): HasMany
+    {
+        return $this->hasMany(StockRequest::class, 'distributor_id');
     }
 }
