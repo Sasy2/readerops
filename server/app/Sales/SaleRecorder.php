@@ -3,6 +3,7 @@
 namespace App\Sales;
 
 use App\Enums\QualityFlagType;
+use App\Models\Customer;
 use App\Models\QualityFlag;
 use App\Models\Sale;
 use App\Models\Screening;
@@ -76,6 +77,8 @@ class SaleRecorder
     private function store(array $payload, string $distributorId): Sale
     {
         $screening = Screening::findOrFail($payload['screening_id']);
+        // D-29: lock the customer so two sales to them at once can't both count as the first.
+        Customer::whereKey($screening->customer_id)->lockForUpdate()->firstOrFail();
         // S-90: one sale per screening.
         if (Sale::where('screening_id', $screening->id)->exists()) {
             throw new ConflictHttpException('This screening already has a sale.');
@@ -90,6 +93,8 @@ class SaleRecorder
             'sold_power' => $payload['sold_power'],
             'payment_method' => $payload['payment_method'],
             'sold_at' => $payload['sold_at'],
+            // D-29, A-33: any earlier sale to this customer, by any distributor (D-40).
+            'second_pair' => Sale::where('customer_id', $screening->customer_id)->exists(),
         ]);
         $sale->id = $sale->newUniqueId();
         $sale->stock_movement_id = $this->ledger->sell($distributorId, $payload['sold_power'], "sale {$sale->id}")->id;

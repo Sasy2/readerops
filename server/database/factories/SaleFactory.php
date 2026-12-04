@@ -30,6 +30,7 @@ class SaleFactory extends Factory
             'sold_power' => fn (array $attributes) => $attributes['recommended_power'],
             'payment_method' => PaymentMethod::Cash,
             'sold_at' => now(),
+            'second_pair' => false,
             'stock_movement_id' => fn (array $attributes) => StockMovement::factory()->create([
                 'type' => StockMovementType::Sold,
                 'lens_power' => $attributes['sold_power'],
