@@ -2,17 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\ProtocolVersion;
 use App\Rules\LensPower;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
  * A-78: stock is counted per lens power, and only powers inside the protocol's range, on its
- * step, are accepted. Feature test because the rule reads config/protocol.php.
+ * step, are accepted. Feature test because the rule reads the active protocol version, or
+ * config/protocol.php before one is published.
  */
 class LensPowerRuleTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * @return array<string, array{0: mixed}>
      */
@@ -54,7 +59,25 @@ class LensPowerRuleTest extends TestCase
         $this->assertTrue($this->validate($power)->fails());
     }
 
-    public function test_the_range_comes_from_the_protocol_config(): void
+    public function test_the_range_comes_from_the_active_protocol_version(): void
+    {
+        ProtocolVersion::factory()->published()->create(['power_min' => 1.5, 'power_max' => 2.5]);
+
+        $this->assertTrue($this->validate(2.5)->passes());
+        $this->assertSame(
+            ['The lens power must be a lens power from 1.50 to 2.50 in steps of 0.25.'],
+            $this->validate(1.0)->errors()->get('lens_power'),
+        );
+    }
+
+    public function test_a_draft_protocol_does_not_change_the_range(): void
+    {
+        ProtocolVersion::factory()->create(['power_min' => 1.5, 'power_max' => 2.5]);
+
+        $this->assertTrue($this->validate(1.0)->passes());
+    }
+
+    public function test_before_any_version_is_published_the_range_comes_from_the_protocol_config(): void
     {
         config(['protocol.power_range' => ['min' => 1.0, 'max' => 3.5]]);
 

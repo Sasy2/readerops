@@ -14,7 +14,7 @@ use Illuminate\Database\Seeder;
 class ProtocolVersionSeeder extends Seeder
 {
     /**
-     * The v1.0.0 defaults, the same values as client/src/screening/protocol.ts.
+     * The v1.0.0 defaults, the same values as apps/distributor/src/screening/protocol.ts.
      *
      * @var array<string, mixed>
      */

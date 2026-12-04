@@ -255,9 +255,9 @@ with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
 ### Stock by lens power
 
 Stock is counted per lens power, in dioptres (`2.25`). A lens power must be inside the
-protocol's power range, on its step: 1.00 to 3.00 in steps of 0.25 for now
-(`server/config/protocol.php`, A-78, until protocol versions exist, #22). Anything else is
-`422`. Powers come back as JSON numbers (`2.25`, `2.0`).
+active protocol's `power_min` to `power_max`, in steps of 0.25 (A-78). Until a protocol
+version is published, the range is 1.00 to 3.00 (`server/config/protocol.php`). Anything else
+is `422`. Powers come back as JSON numbers (`2.25`, `2.0`).
 
 Every change to a quantity writes a `stock_movements` row in the same transaction, and every
 change to `store_stock` is in the audit log.
