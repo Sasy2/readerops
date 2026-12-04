@@ -30,6 +30,10 @@ Swagger shows what is built.
 | POST | `/api/admin/stock/receipts` | admin | Record stock received: see below |
 | PUT | `/api/admin/stock/thresholds` | admin | Set a low-stock threshold: see below |
 | GET | `/api/admin/stock/low` | admin | Distributors low on stock: see below |
+| GET | `/api/admin/allocations` | admin | Stock sent to distributors, pending or confirmed: see below |
+| POST | `/api/admin/allocations` | admin | Allocate stock to a distributor: see below |
+| GET | `/api/admin/allocations/{id}` | admin | One allocation: see below |
+| GET | `/api/admin/distributors/{id}/stock` | admin | What a distributor holds, by lens power: see below |
 | GET | `/api/admin/stock-requests` | admin | Every distributor's stock requests: see below |
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
@@ -359,11 +363,56 @@ not low. `data` is `[]` when nobody is low.
 }
 ```
 
+### Allocations: /api/admin/allocations
+
+Admins send stock from the store to a distributor (A-19), with the day it must be paid for
+(A-61). An allocation stays `pending` until the distributor confirms what arrived (A-20,
+#39). **Allocating moves no stock** and writes no `stock_movements` row (A-21): the store
+keeps its pairs until the confirmation.
+
+```json
+{
+  "id": 3,
+  "distributor": { "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e", "full_name": "Kofi Asante" },
+  "status": "pending",
+  "lines": [
+    { "lens_power": 1.5, "quantity": 20, "received_quantity": null },
+    { "lens_power": 2.25, "quantity": 10, "received_quantity": null }
+  ],
+  "total_quantity": 30,
+  "repayment_due_on": "2027-01-04",
+  "note": "Answers request 7",
+  "created_by": "5d1e…",
+  "confirmed_at": null,
+  "created_at": "2026-12-04T14:00:00.000000Z"
+}
+```
+
+- `POST /api/admin/allocations`: body `distributor_id` (an active distributor), `lines`
+  (`[{ "lens_power": 2.25, "quantity": 10 }]`, each power once, a stocked power, 1 to 100000
+  pairs), `repayment_due_on` (`YYYY-MM-DD`, today or later) and an optional `note`. `201` with
+  `{ "data": allocation }`.
+- **A line may ask for at most the pairs free in the store**: its quantity minus what other
+  `pending` allocations already promise. Otherwise `422` on `lines.N.quantity`, e.g. "Only 5
+  pairs of this power are free in the store." This keeps confirmations from taking the store
+  below zero.
+- `GET /api/admin/allocations`: newest first, 50 per page. Filter with `?distributor_id=` and
+  `?status=pending` or `confirmed`. `GET /api/admin/allocations/{id}`: one allocation.
+- `received_quantity` and `confirmed_at` stay `null` until the distributor confirms (#39).
+- Every allocation and line is in the audit log.
+
+### GET /api/admin/distributors/{id}/stock
+
+A-22: the pairs a distributor holds now, lowest power first:
+`{ "data": [{ "lens_power": 1.5, "quantity": 0 }, { "lens_power": 2.5, "quantity": 3 }] }`.
+Only confirmed allocations count; pending ones are in `GET /api/admin/allocations?status=pending`.
+A power they have run out of is listed with `0`. `404` when `{id}` isn't a distributor.
+
 ### Stock requests
 
 D-24: a distributor asks Eyecon for more pairs of one lens power. A request only records the
 ask: no stock moves, and no `stock_movements` row is written. Admins allocate stock separately
-(#25). A distributor only ever sees their own requests (X-01).
+(see Allocations above). A distributor only ever sees their own requests (X-01).
 
 A request looks like this everywhere:
 

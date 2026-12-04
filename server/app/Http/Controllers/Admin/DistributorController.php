@@ -12,6 +12,7 @@ use App\Http\Requests\Admin\ResetPinRequest;
 use App\Http\Requests\Admin\StoreDistributorRequest;
 use App\Http\Requests\Admin\UpdateDistributorRequest;
 use App\Http\Resources\DistributorResource;
+use App\Http\Resources\DistributorStockResource;
 use App\Models\Distributor;
 use App\Models\Profile;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -179,6 +180,24 @@ class DistributorController extends Controller
         }
 
         return response()->noContent();
+    }
+
+    /**
+     * A distributor's stock.
+     *
+     * The pairs they hold now, by lens power, lowest power first (A-22). Only confirmed
+     * allocations count: pending ones are in `GET /api/admin/allocations?status=pending`.
+     * Powers they have run out of are listed with `0`.
+     *
+     * @throws AuthenticationException 401: not signed in
+     * @throws AuthorizationException 403: not an active admin
+     * @throws ModelNotFoundException 404: no distributor with this id
+     */
+    public function stock(string $distributor): AnonymousResourceCollection
+    {
+        $profile = Profile::where('role', ProfileRole::Distributor)->whereKey($distributor)->firstOrFail();
+
+        return DistributorStockResource::collection($profile->distributorStock()->orderBy('lens_power')->get());
     }
 
     /**
