@@ -685,18 +685,23 @@ Every admin page sits inside `AdminShell`, which `AdminGuard` renders only for a
 | 1024px and up                        | Sidebar, always visible                                                      |
 | Below 1024px (phones, 768px tablets) | Top bar with a labelled **Menu** button that opens the same menu in a drawer |
 
-- **Look:** the mist canvas (`bg-canvas`, #f3f8f8: near-white with a breath of the accent) with
-  white panels (`rounded-sheet bg-surface`) separated by space, never by borders or shadows. The
-  sidebar is a floating deep-teal panel (`bg-accent-deep`) with white text; the current page is a
-  white pill. The top bar is frosted glass (`bg-surface/75 backdrop-blur-xl`) that stays on top
-  while the page scrolls and says where you are ("Admin / Stock").
+- **Look:** a faint colour wash (`color-wash`: aqua, apricot and lavender over the mist canvas
+  #f3f8f8) behind frosted glass panels (`rounded-sheet glass`), separated by space, never by
+  borders or shadows. The sidebar is a floating deep-teal panel (`bg-accent-deep`) with white
+  text; the current page is a white tile. The top bar is glass too, stays on top while the page
+  scrolls and says where you are ("Admin / Stock"). Buttons are softly squared
+  (`rounded-control`), not pills. Scrollbars are thin with a transparent track (`tokens.css`).
+- **Colours:** the teal family (accent, deep, tint) plus three complements in `tokens.css`, for
+  washes, figure icons and charts, never body text on white: aqua (#5fbfb3), apricot (#e8935a)
+  and lavender (#8b97e8), each with a `-tint`.
+- **Tables** (`apps/admin/src/app/globals.css`): a tinted header row with rounded ends, roomy
+  rows split by a faint line, and a teal highlight under the pointer.
 - **Page blocks** (`components/admin/Page.tsx`), so every page reads the same way:
   - `PageHeader`: the section's icon on an accent tile, the title, one sentence on what the page
     is for, and its actions (the main one filled, the rest white).
   - `Figures`: the page's numbers in a row; the first is the lead figure on deep teal.
   - `Panel`: one white panel per section with its title, an optional count chip and action
-    inside. Rows inside a panel sit on the canvas colour (`rounded-card bg-canvas`); tables get an
-    accent-tint header row.
+    inside. Rows inside a panel are a lighter glass (`rounded-card bg-surface/70`).
 - `useAdminUser()` gives pages inside the shell the signed-in admin (the dashboard greets them).
 
 - **Sections** come from `adminSections.ts`: title, Lucide icon, and the ticket that builds the
