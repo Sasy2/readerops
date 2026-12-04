@@ -365,6 +365,20 @@ whole pesewas and shows as cedis (`@readerops/core/money`).
   `POST …/repayments`) and the full history, newest first (A-67): stock received, returned and
   repayments, with amounts signed.
 
+### Referrals (`/referrals`, #101)
+
+`apps/admin/src/app/(dashboard)/referrals`, rules in `apps/admin/src/lib/referrals.ts`.
+
+- **Open / Completed / Declined / Unreachable** (`GET /api/admin/referrals?status=`, 50 per
+  page). Open referrals come longest waiting first (A-45), each badged "Waiting 9 days".
+- Each card: the customer (phone is a `tel:` link; "Name deleted on request" after C-09), why
+  the screening referred them in plain words (never a diagnosis, S-75), who screened them and
+  who follows up ("Nobody yet" in amber).
+- **Assign / Reassign** (A-46): an active distributor (`PUT …/assignee`).
+- **Close referral** (A-47): a confirmation with how it ended (completed, declined,
+  unreachable) and an optional note (`POST …/close`). A closed referral is final; if someone
+  closed it meanwhile (`409`), the list reloads.
+
 ### Settings (`/settings`)
 
 `apps/admin/src/app/(dashboard)/settings`.
