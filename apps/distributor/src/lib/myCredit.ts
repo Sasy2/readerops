@@ -1,43 +1,48 @@
 /**
- * What the signed-in distributor owes Eyecon for stock (#110, D-41 to D-43).
- *
- * Sample data until the server's #41 adds the distributor's own credit endpoint. It follows the
- * documented shape of GET /api/admin/distributors/{id}/credit (docs/api.md > Stock credit),
- * which #41 is expected to return for "me"; the page says the numbers are samples.
+ * What the signed-in distributor owes Eyecon for stock (#110, #228, D-41 to D-43), as
+ * GET /api/distributor/credit returns it (docs/api.md > GET /api/distributor/credit).
+ * Amounts are whole pesewas (`@readerops/core/money`).
  */
-import type { CreditStatement } from "@readerops/core/credit";
+import type { CreditSummary } from "@readerops/core/credit";
 
-// TODO(#41): replace with useApiData<{ data: CreditStatement }> on the endpoint #41 adds.
-export function sampleMyCredit(): CreditStatement {
-  return {
-    balance_pesewas: 17500,
-    next_due_on: "2027-01-10",
-    overdue: false,
-    entries: [
-      {
-        id: 3,
-        type: "repayment",
-        amount_pesewas: -5000,
-        quantity: null,
-        unit_cost_pesewas: null,
-        allocation_id: null,
-        due_on: null,
-        paid_on: "2026-12-03",
-        note: "Receipt 12",
-        created_at: "2026-12-03T15:00:00.000000Z",
-      },
-      {
-        id: 2,
-        type: "charge",
-        amount_pesewas: 22500,
-        quantity: 30,
-        unit_cost_pesewas: 750,
-        allocation_id: 3,
-        due_on: "2027-01-10",
-        paid_on: null,
-        note: null,
-        created_at: "2026-12-01T09:00:00.000000Z",
-      },
-    ],
-  };
+/** D-42: one delivery not yet fully paid. */
+export type UnpaidCharge = {
+  allocation_id: number;
+  /** Pairs charged. */
+  quantity: number;
+  /** What the delivery cost when it was charged. */
+  amount_pesewas: number;
+  /** What is still owed on it; the remaining amounts add up to the balance. */
+  remaining_pesewas: number;
+  /** YYYY-MM-DD (A-61). */
+  due_on: string;
+  /** A-65: the due day has passed. */
+  overdue: boolean;
+};
+
+/** D-43: cash handed to Eyecon. `amount_pesewas` is positive here. */
+export type Repayment = {
+  id: number;
+  amount_pesewas: number;
+  /** YYYY-MM-DD. */
+  paid_on: string | null;
+  created_at: string;
+};
+
+/** The whole response's `data`. */
+export type MyCredit = CreditSummary & {
+  /** Oldest due date first. */
+  unpaid_charges: UnpaidCharge[];
+  /** Newest first. */
+  repayments: Repayment[];
+};
+
+/** "4 pairs" / "1 pair". */
+export function pairs(quantity: number): string {
+  return quantity === 1 ? "1 pair" : `${quantity} pairs`;
+}
+
+/** What has been paid towards a delivery so far, never negative. */
+export function paidSoFar(charge: UnpaidCharge): number {
+  return Math.max(charge.amount_pesewas - charge.remaining_pesewas, 0);
 }

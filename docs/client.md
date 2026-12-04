@@ -302,17 +302,19 @@ The home's "Needs attention" reads the same two endpoints (`components/HomeAtten
 deliveries to confirm and powers running low, each opening `/stock`. Until they load, or when
 offline, those two rows are left out instead of blocking the home.
 
-### What you owe (`/credit`, #110)
+### What you owe (`/credit`, #110, #228)
 
-`apps/distributor/src/app/(app)/credit/page.tsx`, opened from **Profile → Your money**.
+`apps/distributor/src/app/(app)/credit`, types in `apps/distributor/src/lib/myCredit.ts`, opened
+from **Profile → Your money**. One request: `GET /api/distributor/credit`, with loading, error
+and offline states.
 
 - **Balance** (D-41): the amount owed, then when to pay: "Late" in red when the next due date has
   passed (A-65), "Pay by …" while owing (A-64), "Paid up" at zero.
-- **History** (D-42, D-43): every charge (stock received), return and repayment, newest first,
-  worded by `describeEntry` (`@readerops/core/credit`, shared with the admin app). Read only:
-  Eyecon records repayments when cash is handed over (A-62).
-- **Sample data** until the server's #41 (`apps/distributor/src/lib/myCredit.ts`, in the shape
-  of `GET /api/admin/distributors/{id}/credit`); the page says "Sample numbers".
+- **Deliveries to pay** (D-42): each delivery not yet fully paid, oldest due first, with what is
+  left on it, its due date, what has been paid towards it, and "Late" once its day has passed.
+  Hidden when nothing is owed.
+- **Repayments** (D-43): cash Eyecon recorded, newest first. Read only: Eyecon records repayments
+  when cash is handed over (A-62).
 
 ### Follow up referrals (`/referrals`, #111)
 
