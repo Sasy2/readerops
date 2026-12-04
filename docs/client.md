@@ -260,6 +260,20 @@ The numbers come from `packages/core/src/sampleData.ts` until their endpoints ex
 Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
 now" otherwise) and `StatTiles` in `packages/ui/src`.
 
+## Distributor pages
+
+### Stock (`/stock`, #108, part)
+
+`apps/distributor/src/app/(app)/stock`, rules in `apps/distributor/src/lib/stockRequest.ts`.
+
+- **Ask for more stock** (D-24): a lens power, 1 to 1000 pairs and an optional note
+  (`POST /api/distributor/stock-requests`). With no connection nothing is sent: a `TopModal`
+  says so and the form keeps what was typed. Queueing it to send later waits for the offline
+  queue (#107).
+- **Your requests**: your own, newest first, 50 per page (`GET /api/distributor/stock-requests`).
+- Your stock by lens power, confirming deliveries and the low-stock warning wait for the
+  server's #39; the page says they are coming.
+
 ## Admin pages
 
 ### Stock (`/stock`, #95)
