@@ -11,6 +11,8 @@ Swagger shows what is built.
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
 | GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
+| GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
+| PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
 
 ### GET /api/me
 
@@ -92,6 +94,38 @@ Every create, update and delete of an audited record, newest first, 50 per page
   changed fields.
 - `422` with `details` for a filter that isn't valid (`to` before `from`, unknown action).
 - The log is read only: there is no endpoint to edit or delete an entry (A-56).
+
+### GET /api/admin/price-settings
+
+The money values sales, commission and stock credit use (A-15, A-16, A-17, A-59).
+
+```json
+{
+  "data": {
+    "retail_price_pesewas": 5000,
+    "sale_commission_pesewas": 1000,
+    "second_pair_commission_pesewas": 500,
+    "unit_cost_pesewas": 2500,
+    "updated_at": "2026-12-04T10:00:00.000000Z"
+  }
+}
+```
+
+- **Every amount is whole pesewas** (GHS 1 = 100 pesewas): `5000` is GHS 50.00. Money is
+  never a decimal or float in this API, so adding up commission and credit never picks up
+  rounding errors. Show it as cedis by dividing by 100; send it back as pesewas.
+- Every value is `null` (and `updated_at` too) until an admin first sets them. There are
+  no default amounts: the retail price and commission are open questions (Q-05, Q-06).
+
+### PUT /api/admin/price-settings
+
+Set all four values. Body: the four `*_pesewas` fields above, each required, a whole
+number from `0` up. Returns `200` with the same shape as the GET.
+
+- The change is recorded in the audit log (`entity_type: price_settings`), with the
+  admin and the old and new values of what changed. That log is the history of these
+  settings: see `GET /api/admin/audit-logs`. Saving the same values again logs nothing.
+- `422` with `details` for a missing value, a decimal, a negative number or text.
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.

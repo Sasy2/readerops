@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\PriceSettingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,3 +17,7 @@ Route::delete('/admins/{admin}', [AdminAccountController::class, 'destroy'])->wh
 
 // A-55: search the audit log. Read only: no route edits or deletes an entry (A-56).
 Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+// A-15, A-16, A-17, A-59: prices, commission and unit cost. Changes are audited (X-07).
+Route::get('/price-settings', [PriceSettingController::class, 'show'])->name('price-settings.show');
+Route::put('/price-settings', [PriceSettingController::class, 'update'])->name('price-settings.update');
