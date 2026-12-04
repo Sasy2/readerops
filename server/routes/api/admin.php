@@ -49,6 +49,9 @@ Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-log
 // Stock by lens power: totals (A-23), receive (A-18), thresholds (A-24) and who is low (A-25).
 Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
 Route::post('/stock/receipts', [StockController::class, 'receive'])->name('stock.receipts.store');
+// A-26, A-27: stock coming back from a distributor, or lost.
+Route::post('/stock/returns', [StockController::class, 'returnToStore'])->name('stock.returns.store');
+Route::post('/stock/write-offs', [StockController::class, 'writeOff'])->name('stock.write-offs.store');
 Route::put('/stock/thresholds', [StockController::class, 'setThreshold'])->name('stock.thresholds.update');
 Route::get('/stock/low', [StockController::class, 'low'])->name('stock.low');
 
