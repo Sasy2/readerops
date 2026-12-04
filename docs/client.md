@@ -277,6 +277,21 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 
 A delivery or a new alert level reloads the totals and the low-stock list.
 
+### Settings (`/settings`, #103)
+
+`apps/admin/src/app/(dashboard)/settings`, rules in `apps/admin/src/lib/auditLog.ts` and
+`apps/admin/src/lib/smsTemplates.ts`.
+
+- **Invite an admin** (A-52): `POST /api/admin/admins`.
+- **Admins** list with Remove: "Coming soon" until the server can list admins (#167).
+- **SMS templates** (A-57): every template from `GET /api/admin/sms-templates`, each with its
+  own editor (`PUT /api/admin/sms-templates/{key}`). The client checks the text the way the
+  server does (required, at most 306 characters, only the template's own placeholders) and
+  shows a character count.
+- **Audit log** (A-55): `GET /api/admin/audit-logs`, newest first, 50 per page, filtered by kind
+  of change and dates. Read only (A-56). Who made a change shows the start of their user id
+  until admins can be listed by name (#167).
+
 ## Auth (`packages/core/src/auth.ts`)
 
 The one auth module the whole app uses. Sign-in goes straight to Supabase Auth (Laravel never

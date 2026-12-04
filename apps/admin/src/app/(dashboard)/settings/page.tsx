@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { Card } from "@readerops/ui/Card";
 import { EmptyState } from "@readerops/ui/StateMessage";
+import { AuditLog } from "./AuditLog";
 import { InviteAdminForm } from "./InviteAdminForm";
+import { SmsTemplates } from "./SmsTemplates";
 
 export const metadata: Metadata = { title: "Settings · ReaderOps" };
 
 /**
- * /settings (#103): administration. Inviting admins works end to end (A-52). The rest waits for
- * its endpoint: listing and removing admins (#167), the audit log (#18) and SMS templates (#49).
+ * /settings (#103): administration. Inviting admins (A-52), the audit log (A-55) and SMS templates
+ * (A-57) work end to end. Listing and removing admins waits for its endpoint (#167).
  */
 export default function SettingsPage() {
   return (
@@ -33,14 +35,31 @@ export default function SettingsPage() {
         heading="Admins"
         message="The list of admins, with Remove, comes when the server can list them (#167)."
       />
-      <ComingSoon
-        heading="Audit log"
-        message="Search every change by person, action and date (#18)."
-      />
-      <ComingSoon
-        heading="SMS templates"
-        message="Edit the receipt, referral and reminder messages (#49)."
-      />
+      <section aria-labelledby="sms-heading" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="sms-heading" className="text-heading font-semibold">
+            SMS templates
+          </h2>
+          <p className="text-ink-muted">
+            The texts customers and distributors receive. Words in braces, like
+            {" {distributor_name}"}, are filled in when each SMS is sent.
+          </p>
+        </div>
+        <SmsTemplates />
+      </section>
+
+      <section aria-labelledby="audit-heading" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="audit-heading" className="text-heading font-semibold">
+            Audit log
+          </h2>
+          <p className="text-ink-muted">
+            Every change to stock and settings, newest first. Entries cannot be
+            edited or deleted.
+          </p>
+        </div>
+        <AuditLog />
+      </section>
     </>
   );
 }
