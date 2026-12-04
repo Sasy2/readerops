@@ -161,6 +161,8 @@ Shared building blocks for every screen. See them all, with every state, at
 | `ToastProvider`, `useToast`                                | Short confirmations that need no decision ("Customer saved") | Announced to screen readers; disappears after 6 seconds or on tap. Wrap the app (or a layout) in `ToastProvider`                                                                                                                                                                                |
 | `LoadingState`, `EmptyState`, `ErrorState`, `OfflineState` | The four states every screen needs                           | Icon, short title, one sentence, at most one action                                                                                                                                                                                                                                             |
 | `useApiData`, `ApiDataError` (`@readerops/ui/ApiData`)       | Pages that read from the API                                 | `useApiData<T>(path)` GETs on open and returns `{ data, loading, error, reload }`; `data` keeps the last answer while `reload()` runs, so a refresh after a save does not blank the page. `ApiDataError` shows the offline or error state with "Try again" |
+| `Badge`                                                    | A status word ("Active", "Overdue")                          | Tinted pill; `tone`: `success`, `warning`, `danger`, `info`, `neutral`. The word carries the meaning, never the colour alone |
+| `Pager`                                                    | The server's 50-per-page lists                               | "Page 2 of 5" with Previous and Next (labels can change); renders nothing when there is one page |
 
 Rules these components follow, from research on older users and users with low literacy:
 
@@ -285,7 +287,22 @@ A delivery or a new alert level reloads the totals and the low-stock list.
 - **Add a region**: name (unique) and an optional description (`POST /api/admin/regions`).
 - **Edit** opens the same form inside the region's row (`PATCH /api/admin/regions/{id}`); a
   blank description clears it.
-- **Assign distributors** shows "Coming soon" until the distributors endpoint exists (#20).
+- A distributor's region is changed on their own page (#92).
+
+### Distributors (`/distributors`, #92)
+
+`apps/admin/src/app/(dashboard)/distributors`, rules in `apps/admin/src/lib/distributors.ts`.
+
+- **List** (A-01): everyone, active and deactivated, sorted by name, 50 per page, with status
+  (Active, Not trained, Deactivated), region, stock held and last activity
+  (`GET /api/admin/distributors`). The name opens their page.
+- **Register** (`/distributors/new`, A-02): name, Ghana phone, region, community and a 6-digit
+  PIN (`POST /api/admin/distributors`). Needs at least one region. A modal repeats the PIN,
+  because the admin hands it over in person, then opens the new distributor's page.
+- **Detail** (`/distributors/<id>`): region and community, with **Change** to move them
+  (`PATCH`, A-07); training date, registration and last activity; the stock they hold by lens
+  power (`GET /api/admin/distributors/{id}/stock`, A-22). An unknown id says "Distributor not
+  found".
 
 ## Auth (`packages/core/src/auth.ts`)
 

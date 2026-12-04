@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@readerops/ui/StateMessage";
+import Link from "next/link";
 import { Regions } from "./Regions";
 
 export const metadata: Metadata = { title: "Regions · ReaderOps" };
 
 /**
- * /regions (#94, A-01): the regions distributors work in. Creating, editing and listing work end
- * to end; assigning a distributor waits for the distributors endpoint (#20).
+ * /regions (#94, A-01): the regions distributors work in. A distributor's region is set on their
+ * own page (#92, A-07).
  */
 export default function RegionsPage() {
   return (
@@ -18,13 +18,16 @@ export default function RegionsPage() {
         </p>
       </div>
       <Regions />
-      <section className="flex flex-col gap-3">
-        <h2 className="text-heading font-semibold">Assign distributors</h2>
-        <EmptyState
-          title="Coming soon"
-          message="Choosing a distributor's region comes when the server can list distributors (#20)."
-        />
-      </section>
+      <p className="text-ink-muted">
+        To move a distributor to another region, open them in{" "}
+        <Link
+          href="/distributors"
+          className="font-semibold text-accent underline"
+        >
+          Distributors
+        </Link>{" "}
+        and choose Change.
+      </p>
     </>
   );
 }
