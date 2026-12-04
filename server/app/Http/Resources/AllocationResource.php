@@ -38,12 +38,8 @@ class AllocationResource extends JsonResource
                 'received_quantity' => $line->received_quantity,
             ])->all(),
             /** Pairs across every line. */
-            'total_quantity' => $this->lines->sum('quantity'),
-            /**
-             * A-61: the day it must be paid for.
-             *
-             * @var string
-             */
+            'total_quantity' => (int) $this->lines->sum('quantity'),
+            /** A-61: the day it must be paid for. */
             'repayment_due_on' => $this->repayment_due_on->toDateString(),
             'note' => $this->note,
             /** The admin who allocated it (Supabase user id). */
