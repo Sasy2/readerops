@@ -45,4 +45,21 @@ class ScreeningFactory extends Factory
             'outcome_reason' => 'fit_confirmed',
         ];
     }
+
+    /**
+     * Scored REFER because the customer answered yes to a red-flag question.
+     */
+    public function refer(): static
+    {
+        return $this->state([
+            'red_flag_answers' => ['sudden_vision_loss' => true],
+            'fit_attempts' => [],
+            'recommended_power' => null,
+            'chosen_power' => null,
+            'provisional_outcome' => ScreeningOutcome::Refer,
+            'provisional_reason' => 'red_flag',
+            'outcome' => ScreeningOutcome::Refer,
+            'outcome_reason' => 'red_flag',
+        ]);
+    }
 }
