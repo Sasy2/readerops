@@ -19,6 +19,10 @@ Swagger shows what is built.
 | POST | `/api/admin/stock/receipts` | admin | Record stock received: see below |
 | PUT | `/api/admin/stock/thresholds` | admin | Set a low-stock threshold: see below |
 | GET | `/api/admin/stock/low` | admin | Distributors low on stock: see below |
+| GET | `/api/admin/stock-requests` | admin | Every distributor's stock requests: see below |
+| POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
+| GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
+| GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
 
 ### GET /api/me
 
@@ -195,6 +199,51 @@ not low. `data` is `[]` when nobody is low.
   ]
 }
 ```
+
+### Stock requests
+
+D-24: a distributor asks Eyecon for more pairs of one lens power. A request only records the
+ask: no stock moves, and no `stock_movements` row is written. Admins allocate stock separately
+(#25). A distributor only ever sees their own requests (X-01).
+
+A request looks like this everywhere:
+
+```json
+{
+  "id": 7,
+  "distributor": { "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e", "full_name": "Kofi Asante" },
+  "lens_power": 2.25,
+  "quantity": 10,
+  "note": "Market day on Friday",
+  "created_at": "2026-12-04T09:30:00.000000Z"
+}
+```
+
+### POST /api/distributor/stock-requests
+
+Body: `{ "lens_power": 2.25, "quantity": 10, "note": "Market day on Friday" }`. `note` is
+optional (up to 255 characters). The request is always made for the signed-in distributor; a
+`distributor_id` in the body is ignored.
+
+- `201` with `{ "data": <request> }`.
+- `422` with `details` when the power is not a stocked power (same rule as receipts), or
+  `quantity` is not a whole number from 1 to 1000.
+- `403` for an admin: only distributors make requests.
+
+### GET /api/distributor/stock-requests
+
+The signed-in distributor's own requests, newest first, 50 per page (`?page=2`). Laravel's
+`links` and `meta` (`meta.total`, `meta.last_page`) come with `data`. `data` is `[]` when
+there are none.
+
+### GET /api/distributor/stock-requests/{id}
+
+One of the signed-in distributor's requests: `200` with `{ "data": <request> }`. `403` when
+it belongs to another distributor, `404` when it does not exist.
+
+### GET /api/admin/stock-requests
+
+Every distributor's requests, newest first, 50 per page, with `links` and `meta` as above.
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.
