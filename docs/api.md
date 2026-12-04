@@ -43,6 +43,9 @@ Swagger shows what is built.
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
 | GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
+| POST | `/api/distributor/customers/lookup` | distributor | Find a returning customer by phone: see below |
+| POST | `/api/distributor/customers` | distributor | Register a customer, only with consent: see below |
+| GET | `/api/distributor/customers/{id}/history` | distributor | A customer's screenings and referrals: see below |
 | GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
 | PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
 | GET | `/api/protocol/active` | admin, distributor | The protocol screenings run under now: see below |
@@ -565,6 +568,112 @@ it belongs to another distributor, `404` when it does not exist.
 
 Every distributor's requests, newest first, 50 per page, with `links` and `meta` as above.
 
+
+### Customers
+
+The person a distributor is serving (C-02). A distributor finds them by phone (D-06), or
+registers them with their consent (D-08, D-09, X-15). The phone number is **never** in a
+response or a log (X-14): it is stored encrypted and looked up through a keyed hash, so any
+written form of the same number (`024 123 4567`, `+233241234567`, `233241234567`) finds the
+same customer. One customer per phone, across all distributors.
+
+A customer looks like this to the distributor who registered them:
+
+```json
+{
+  "id": 42,
+  "registered_by_me": true,
+  "name": "Akosua Boateng",
+  "date_of_birth": "1968-03-14",
+  "sex": "female",
+  "language": "tw",
+  "consented_at": "2026-12-04T10:00:00.000000Z"
+}
+```
+
+**A customer another distributor registered** (D-40: any distributor can serve a returning
+customer) is found with what screening needs, and not their name or consent record (X-01):
+
+```json
+{ "id": 42, "registered_by_me": false, "date_of_birth": "1968-03-14", "sex": "female", "language": "tw" }
+```
+
+The date of birth drives the age gates and the starting power (S-21, S-77); the language
+runs the screening in the customer's language. Their history stays with the distributor
+who registered them.
+
+### POST /api/distributor/customers/lookup
+
+Body: `{ "phone": "024 123 4567" }`. The phone is in the body, not the URL, so it never lands
+in an access log or the browser history.
+
+- `200` with `{ "data": <customer> }`.
+- `404` (`not_found`) when no customer has this phone: register them.
+- `422` when `phone` is not a Ghana mobile number.
+
+### POST /api/distributor/customers
+
+Body:
+
+```json
+{
+  "phone": "024 123 4567",
+  "name": "Akosua Boateng",
+  "date_of_birth": "1968-03-14",
+  "sex": "female",
+  "language": "tw",
+  "consent": true
+}
+```
+
+`consent` must be `true` (D-09, X-15). The server records `consented_at` (now) and the
+signed-in distributor as the one who took consent; both are ignored if sent in the body. The
+phone is stored as `+233XXXXXXXXX`.
+
+- `201` with `{ "data": <customer> }`.
+- `422` with `details` when `consent` is missing or not `true` ("Ask the customer for consent
+  before saving."), the phone is not a Ghana number, `name` is empty or over 120 characters,
+  `date_of_birth` is not a past `YYYY-MM-DD`, `sex` is not `female` or `male`, or `language`
+  is missing. Nothing is saved.
+- `409` (`conflict`) when a customer with this phone is already registered, by you or by
+  another distributor. Look them up instead. The response holds none of their details.
+- `403` for an admin: only distributors register customers.
+
+### GET /api/distributor/customers/{id}/history
+
+D-07: the screenings and referrals of a customer you registered, newest first, with the
+outcome the server decided. It includes screenings another distributor did for them
+(`served_by_me: false`). Purchases are added here once sales exist (#44).
+
+```json
+{
+  "data": {
+    "screenings": [
+      {
+        "id": "0b7c1f2e-…",
+        "started_at": "2026-12-01T09:00:00.000000Z",
+        "outcome": "BUY",
+        "chosen_power": 1.5,
+        "served_by_me": true
+      }
+    ],
+    "referrals": [
+      {
+        "id": 7,
+        "screening_id": "4f77f608-…",
+        "status": "open",
+        "created_at": "2026-12-01T09:05:00.000000Z",
+        "closed_at": null
+      }
+    ]
+  }
+}
+```
+
+A referral shows its status only (`open`, `completed`, `declined`, `unreachable`), never a
+diagnosis (S-75). `screenings` and `referrals` are `[]` when there are none. `403` for another distributor's customer, `404`
+when the customer does not exist.
+
 ### Referrals: /api/admin/referrals
 
 A screening the server scores REFER raises one referral (S-26, raised by the scorer, #34).
@@ -620,6 +729,7 @@ language are kept for those statistics.
 the same for every customer not screened for `CUSTOMER_RETENTION_DAYS` days (counted from
 registration for a customer never screened). The period is an open question (Q-29), so the
 job does nothing until the variable is set.
+
 
 ### GET /api/admin/price-settings
 
@@ -773,8 +883,6 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/customers?phone=` | distributor | Find a returning customer |
-| POST | `/api/customers` | distributor | Register, requires recorded consent |
 | POST | `/api/distributor/screenings` | distributor | Submit raw symbol records; the server scores and stores them once |
 | POST | `/api/sales` | distributor | Only against a screening scored BUY |
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |
@@ -828,7 +936,8 @@ field names in snake_case. It never sends a correctness value or an outcome (S-6
   and `chosen_power` may be `null`; `symbols`, `step_times`, `red_flag_answers` and
   `fit_attempts` may be empty (e.g. a screening that stopped at the red-flag questions).
   Every key must be sent.
-- `customer_id` must be one of your own customers; `protocol_version` must be a
+- `customer_id` must be a registered customer: yours, or a returning customer another
+  distributor registered (D-40). The screening is yours either way. `protocol_version` must be a
   **published** version (A-13), not necessarily the active one, as an offline phone may
   have run the previous one.
 - `ladder` and `provisional` are what the phone showed (S-73). They are stored to compare
