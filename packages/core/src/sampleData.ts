@@ -13,7 +13,7 @@ export type DistributorSummary = {
   referralsToFollowUp: number;
   // TODO(#107): from the offline queue (D-38)
   waitingToSync: number;
-  // TODO(#121): this month's activity; TODO(#119): pending vs verified earnings
+  // TODO(#58): this month's activity (#121); TODO(#47, #58): verified vs waiting earnings (#119)
   month: {
     screenings: number;
     sales: number;
