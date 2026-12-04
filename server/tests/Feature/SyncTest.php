@@ -72,6 +72,30 @@ class SyncTest extends TestCase
         $this->assertSame(3, $this->stockOf('1.50'));
     }
 
+    public function test_a_walk_away_is_stored_with_its_screening(): void
+    {
+        // S-88: the distributor didn't have the power, so no fit was tried.
+        $screening = $this->scorableScreening();
+        $screening = [
+            ...$screening,
+            'symbols' => array_values(array_filter($screening['symbols'], fn (array $symbol): bool => $symbol['phase'] !== 'fit')),
+            'fit_attempts' => [],
+            'chosen_power' => null,
+        ];
+
+        $this->sync([
+            $this->record('screening', 's1', $screening),
+            $this->record('walk_away', 'w1', [
+                'idempotency_key' => (string) Str::uuid(), 'screening_id' => $screening['id'],
+                'lens_power' => 1.5, 'recorded_at' => '2026-12-06T10:03:00Z',
+            ]),
+        ])->assertOk()
+            ->assertJsonPath('data.*.status', ['accepted', 'accepted'])
+            ->assertJsonPath('data.0.record.outcome_reason', 'walk_away')
+            ->assertJsonPath('data.1.type', 'walk_away')
+            ->assertJsonPath('data.1.record.lens_power', '1.50');
+    }
+
     public function test_a_retried_sync_stores_nothing_twice(): void
     {
         // X-06: the answer to the first sync was lost, so the phone sends the same queue again.

@@ -9,11 +9,14 @@ use App\Exceptions\ApiErrorRenderer;
 use App\Http\Requests\Distributor\RegisterCustomerRequest;
 use App\Http\Requests\Distributor\StoreSaleRequest;
 use App\Http\Requests\Distributor\StoreScreeningRequest;
+use App\Http\Requests\Distributor\StoreWalkAwayRequest;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\SaleResource;
 use App\Http\Resources\ScreeningResource;
+use App\Http\Resources\WalkAwayResource;
 use App\Models\Profile;
 use App\Sales\SaleRecorder;
+use App\Sales\WalkAwayRecorder;
 use App\Screening\ScreeningRecorder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
@@ -36,6 +39,7 @@ class SyncProcessor
         private CustomerRegistrar $customers,
         private ScreeningRecorder $screenings,
         private SaleRecorder $sales,
+        private WalkAwayRecorder $walkAways,
     ) {}
 
     /**
@@ -58,6 +62,7 @@ class SyncProcessor
                     SyncRecordType::Customer => $this->customer($record, $request, $distributor),
                     SyncRecordType::Screening => $this->screening($record, $request, $distributor, $customerIds),
                     SyncRecordType::Sale => $this->sale($record, $request, $distributor),
+                    SyncRecordType::WalkAway => $this->walkAway($record, $request, $distributor),
                 };
             } catch (ValidationException $exception) {
                 $result = $this->rejected($record['key'], $type, 422, $exception->errors());
@@ -134,6 +139,21 @@ class SyncProcessor
         ['sale' => $sale, 'created' => $created] = $this->sales->record($validated, $distributor->id);
 
         return $this->stored($record['key'], SyncRecordType::Sale, $created, new SaleResource($sale), $request);
+    }
+
+    /**
+     * D-31, S-88: a walk-away, as POST /api/distributor/walk-aways takes it. Its screening must
+     * already be stored, earlier in this sync or before.
+     *
+     * @param  array{type: string, key: string, data: array<string, mixed>}  $record
+     */
+    private function walkAway(array $record, Request $request, Profile $distributor): SyncResult
+    {
+        /** @var array{idempotency_key: string, screening_id: string, lens_power: float|int|string, recorded_at: string} $validated */
+        $validated = $this->validate(StoreWalkAwayRequest::class, $record['data'], $request);
+        ['walkAway' => $walkAway, 'created' => $created] = $this->walkAways->record($validated, $distributor->id);
+
+        return $this->stored($record['key'], SyncRecordType::WalkAway, $created, new WalkAwayResource($walkAway), $request);
     }
 
     /**

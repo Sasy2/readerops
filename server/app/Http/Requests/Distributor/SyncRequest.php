@@ -32,8 +32,8 @@ class SyncRequest extends FormRequest
             'records.*.key' => ['required', 'uuid', 'distinct'],
             /**
              * The body the record's own endpoint takes: POST /api/distributor/customers,
-             * /screenings or /sales. A screening may send `customer_key` (a customer record's
-             * `key` earlier in this sync) instead of `customer_id`.
+             * /screenings, /sales or /walk-aways. A screening may send `customer_key` (a
+             * customer record's `key` earlier in this sync) instead of `customer_id`.
              *
              * @var array<string, mixed>
              */

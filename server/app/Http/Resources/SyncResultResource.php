@@ -25,8 +25,8 @@ class SyncResultResource extends JsonResource
             /** `accepted`: stored now. `duplicate`: already stored, nothing new. `rejected`: not stored, see `error`. */
             'status' => $this->status,
             /**
-             * The stored record, as its own endpoint returns it (CustomerResource, ScreeningResource
-             * or SaleResource); `null` when rejected.
+             * The stored record, as its own endpoint returns it (CustomerResource,
+             * ScreeningResource, SaleResource or WalkAwayResource); `null` when rejected.
              */
             'record' => $this->record,
             /**
