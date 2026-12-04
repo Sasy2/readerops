@@ -287,6 +287,59 @@ try {
 - Route guards (#86, #89) should check `getSession()` first (offline-safe), then `getUser()`
   for the role.
 
+## Near vision screening (`apps/distributor/src/screening`, #67)
+
+The whole screening runs on the phone at `/test`, with no login and no server yet: it records
+raw answers only and works out a **provisional** outcome ("Pending check"). The server rescores
+everything later (#30), and its result wins (S-105).
+
+### The step contract (#68)
+
+`ScreeningFlow.tsx` runs the steps in order. Each step is a client component that receives
+`StepProps` (`flow.ts`) and nothing else:
+
+| Prop | What it is for |
+| --- | --- |
+| `protocol` | Every number the screening uses (`protocol.ts`, `DEFAULT_PROTOCOL`): ladder, thresholds, distances, age table, red flags. Never hard-code one in a step |
+| `record` | The screening so far (`types.ts` > `ScreeningRecord`) |
+| `update(patch)` | Merge fields into the record |
+| `addSymbols(records)` | Append raw symbol answers; sequence numbers are assigned here |
+| `calibration`, `setCalibration` | The phone's bank-card calibration (S-01 to S-09) |
+| `next()` | Go to the next step |
+| `end(outcome, reason)` | Stop with a provisional outcome (BUY, REFER, BLOCKED, NO_CORRECTION_NEEDED, INCOMPLETE) |
+| `step`, `totalSteps` | For the "Step 3 of 9" indicator (S-17) |
+
+**Add or reorder a step:** write it in `steps/` against `StepProps`, then add it to the `STEPS`
+list in `ScreeningFlow.tsx`. A step owns its own sub-screens (e.g. handover → string check →
+practice → ladder in `NearStep`) with local state.
+
+**Order** (Test protocol §2): customer → calibration → setup → health history → distance check
+→ near test → result → trial fit → aftercare.
+
+### Building blocks
+
+- `SymbolRun`: shows N symbols of one size, one at a time, with a 250 ms blank between them
+  (S-51); answers by **swipe only** (keyboard arrows also work); "I can't see it"; restarts the
+  level if the app loses focus (S-16); never shows whether an answer was right (S-49).
+- `Optotype` + `optotype.ts`: the tumbling E at an exact physical size (S-53 to S-58), with the
+  ISO 8596 white field around it.
+- `ladder.ts`: the near acuity ladder as a pure, tested state machine (S-59 to S-67).
+- `records.ts`: saves each finished screening in IndexedDB (S-70); the end screen exports them
+  as JSON.
+
+### Decisions that differ from the requirements
+
+| Requirement | What the screening does | Why |
+| --- | --- | --- |
+| S-21, S-22 age gate | Off (`protocol.ageGate: false`) | So testers of any age can run it; must be on before real screening |
+| S-78 age outside the table | Uses the nearest row | Same reason |
+| S-45 arrow buttons | **Swipe only**, plus keyboard arrows | Team decision; update S-45/S-46 in the requirements |
+| S-52 / A-81 unseen timeout | None: a symbol stays until answered | Team decision; answers Q-47 |
+| S-29 one eye at a time | Distance check with **both eyes** together | Team decision (Test protocol §2) |
+| S-79 stock check | Every power counts as in stock | No stock endpoint yet (#106) |
+| S-15 ambient light | Recorded as "unknown" | Browsers do not expose the light sensor |
+| Render floor (Q-41) | 3 device px | Open question; the protocol doc says 6 CSS px |
+
 ## Route guards
 
 **Admin pages (every admin-app page, #86):** `AdminGuard` in `app/(admin)/layout.tsx` shows a page only to a
