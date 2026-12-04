@@ -1,0 +1,23 @@
+{
+  "name": "@readerops/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared design system: tokens and components for both apps.",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./buttonStyles": "./src/buttonStyles.ts",
+    "./useApiErrorToast": "./src/useApiErrorToast.ts",
+    "./*": "./src/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@readerops/core": "*"
+  },
+  "peerDependencies": {
+    "next": "16.4.6",
+    "react": "19.3.0"
+  }
+}

@@ -7,7 +7,7 @@ How people sign in and how the API knows who they are. Kept deliberately minimal
 - **Admins sign in with email + password**; **distributors sign in with phone + PIN**
   (a 6-digit PIN: Supabase passwords are at least 6 characters). Both go through Supabase
   Auth password sign-in; see "Distributor sign-in" below for how a phone becomes a login.
-- **The client talks to Supabase directly** (`signInWithPassword`, in `client/src/lib/auth.ts`).
+- **The client talks to Supabase directly** (`signInWithPassword`, in `packages/core/src/auth.ts`).
   Laravel never sees a password or PIN and has no login or logout endpoint.
 - **Only admins create accounts.** Public sign-up is turned off in Supabase. An admin
   endpoint in Laravel creates the user through the Supabase Admin API (see below).
@@ -27,7 +27,7 @@ from their phone number**, and their **PIN is the password**:
 - The `.invalid` top-level domain is reserved (RFC 2606) and can never receive mail, and the
   account is created already confirmed, so **no email is ever sent**.
 - **Client and server must build the login email the same way.** The client does it in
-  `client/src/lib/phone.ts`. When an admin registers a distributor, the server should take the
+  `packages/core/src/phone.ts`. When an admin registers a distributor, the server should take the
   phone number and build this email itself, then call `createDistributorLogin` with it, so
   admins never type the internal email.
 - A forgotten PIN is reset by an admin (`resetPassword`, #93). There is no self-service
@@ -132,7 +132,7 @@ the Admin API.
 **Distributors sign in with phone + PIN or with a real email + password**: the admin chooses
 when registering them. For a phone login, the server builds the login email from the phone
 itself, so admins never type it. `App\Auth\GhanaPhone` (server) and
-`client/src/lib/phone.ts` (client) **must build exactly the same email**; `GhanaPhoneTest`
+`packages/core/src/phone.ts` (client) **must build exactly the same email**; `GhanaPhoneTest`
 uses the client's test cases. A phone that already has a login gets `isEmailTaken()`. For
 phone fields, validate with `['required', 'string', new App\Rules\GhanaPhoneNumber]` and a
 PIN with `['required', 'digits:6']`.
@@ -174,5 +174,5 @@ a user id inside the record.
 | Where | Setting |
 | --- | --- |
 | `server/.env` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
-| `client/.env.local` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| `apps/distributor/.env.local`, `apps/admin/.env.local` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
 | Supabase (`server/supabase/config.toml` locally; Authentication settings in the cloud dashboard) | Sign-up off (see above); minimum password length 6 |

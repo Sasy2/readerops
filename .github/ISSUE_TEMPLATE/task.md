@@ -24,4 +24,4 @@ assignees: ''
 
 ## Scope
 
-<!-- server ticket: only server/ + docs. ui ticket: only client/ + docs. -->
+<!-- server ticket: only server/ + docs. ui ticket: only apps/ and packages/ + docs. -->

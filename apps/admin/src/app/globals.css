@@ -1,0 +1,7 @@
+@import "tailwindcss";
+/* Shared tokens, base styles and component motion (packages/ui, #161). */
+@import "../../../../packages/ui/src/tokens.css";
+/* Generate the classes used by the shared components, which live outside this app. */
+@source "../../../../packages/ui/src";
+
+/* Admin-only styles go here. */

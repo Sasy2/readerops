@@ -1,0 +1,25 @@
+{
+  "name": "@readerops/distributor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Distributor PWA: near vision screening, phone + PIN sign-in, works offline.",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@readerops/core": "*",
+    "@readerops/ui": "*",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "tailwindcss": "4.3.3"
+  }
+}

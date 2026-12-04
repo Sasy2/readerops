@@ -8,7 +8,9 @@ Requirements doc; cite requirement IDs (A-, D-, S-, C-, X-) when you implement t
 
 | Part | Stack | Notes |
 | --- | --- | --- |
-| `client/` | Next.js 16 (TypeScript, App Router, Tailwind), npm | Distributor PWA + admin dashboard. Next 16 has breaking changes: read `client/AGENTS.md` and the docs in `client/node_modules/next/dist/docs/` before writing Next code |
+| `apps/distributor/` | Next.js 16 (TypeScript, App Router, Tailwind), npm workspace | The distributor PWA, deployed on its own domain. Next 16 has breaking changes: read `apps/<app>/AGENTS.md` and the docs in `node_modules/next/dist/docs/` before writing Next code |
+| `apps/admin/` | Next.js 16, npm workspace | The admin dashboard (desktop, no PWA), deployed on its own domain |
+| `packages/ui`, `packages/core` | TypeScript source, no build step | Shared design tokens and components, and shared client logic. Both apps import them by name (`@readerops/ui/…`, `@readerops/core/…`). See `docs/client.md` |
 | `server/` | Laravel 13, PHP 8.5 | REST API, server-side scoring, integrity flags |
 | Database | Supabase (Postgres 17) | Local Supabase in Docker for development (`server/supabase/`); the shared **ReaderOps** cloud project, migrated with `php artisan migrate --env=cloud` from `main` (README > Database: Supabase cloud). Schema changes only via Laravel migrations |
 
@@ -22,12 +24,12 @@ Work is tracked as GitHub issues. Each **epic** (parent issue) has **sub-issues*
 always work on a single sub-issue (or a small standalone issue). Labels tell you where it
 belongs:
 
-- Area: `server` (Laravel, `server/`) or `ui` (Next.js, `client/`)
+- Area: `server` (Laravel, `server/`) or `ui` (Next.js, `apps/` and `packages/`)
 - Phase: `phase-1` … `phase-5`. `phase-1` is only the minimal setup needed to test.
 
 **Stay inside the ticket's scope.**
-- A `server` ticket changes only `server/` (and docs). Do not touch `client/`.
-- A `ui` ticket changes only `client/` (and docs). Do not touch `server/`. Use mock data
+- A `server` ticket changes only `server/` (and docs). Do not touch `apps/` or `packages/`.
+- A `ui` ticket changes only `apps/` and `packages/` (and docs). Do not touch `server/`. Use mock data
   until the server endpoint exists; follow the contract in `docs/api.md`.
 - Do only what the ticket's Tasks list. Anything else you find (bugs, refactors, missing
   endpoints) gets a new issue, not extra changes in this PR.
@@ -70,7 +72,7 @@ chore/4-ci-setup
   it (exact steps), screenshots for UI, and any open question (Q-xx) it touches.
 - Update the docs other people rely on, in the same PR: every endpoint must appear
   correctly in the Swagger UI (`/docs/api`, generated from code — use Form Requests and
-  API Resources, plus a PHPDoc summary on the controller method), `client/README.md` for
+  API Resources, plus a PHPDoc summary on the controller method), `docs/client.md` for
   shared UI modules, README for setup changes.
 - CI must be green and one reviewer from outside your area must approve.
 
@@ -91,7 +93,7 @@ chore/4-ci-setup
   ```js
   // S-62: orientation must come from a CSPRNG, never Math.random
   ```
-- Public functions/classes get a short doc block (TSDoc in `client/`, PHPDoc in `server/`):
+- Public functions/classes get a short doc block (TSDoc in `apps/` and `packages/`, PHPDoc in `server/`):
   purpose, params, return value.
 - Formulas get the formula and units:
   ```js
@@ -106,7 +108,7 @@ chore/4-ci-setup
 - Check role/ownership on every API request; a distributor never sees another's data.
 - Eloquent / query builder only (prepared statements); no raw string-built SQL.
 - Secrets live in `.env` / `.env.local` only. Never commit them. The Supabase
-  **service role key never goes in `client/`** — only the anon key, via `NEXT_PUBLIC_` vars.
+  **service role key never goes in `apps/` or `packages/`** — only the anon key, via `NEXT_PUBLIC_` vars.
 
 **Server (Laravel)**
 - Thin controllers; business logic in service classes (e.g. `app/Screening/Scorer.php`).
@@ -126,7 +128,7 @@ chore/4-ci-setup
 - Target Chrome for Android 100+ (X-17); keep first load small (X-18).
 
 **Before you finish**
-- `cd client && npm run lint && npm run build` passes.
+- `npm run lint && npm run typecheck && npm test && npm run build` passes (repo root, every client workspace).
 - `cd server && php artisan test` passes.
 - You ran the change and saw it work, not only the tests.
 
@@ -164,7 +166,7 @@ distributor app fast on low-end Android phones (X-18).
 - Every screen has a loading, empty, error and offline state.
 - Never use the browser's `alert()`, `confirm()` or `prompt()`, and no inline alert text
   near the bottom buttons. Show messages that need attention with the `TopModal` component
-  (`client/src/components/ui/TopModal.tsx`): it appears at the top of the screen, because the
+  (`packages/ui/src/TopModal.tsx`): it appears at the top of the screen, because the
   action buttons live at the bottom.
 - Use semantic HTML (`button`, `label`, `main`, headings in order) before adding ARIA.
 
