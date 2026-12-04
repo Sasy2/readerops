@@ -38,6 +38,7 @@ export type SignInFailure =
   | "wrong_credentials" // wrong phone/email or PIN/password
   | "deactivated" // the account was disabled by an admin (A-05)
   | "too_many_attempts" // rate limited (X-11)
+  | "captcha_failed" // Supabase refused the CAPTCHA token (#151)
   | "network_error"; // could not reach Supabase
 
 /** Thrown by the sign-in functions. Screens choose their wording from `reason`. */
@@ -124,22 +125,42 @@ export function onChange(callback: (session: Session | null) => void) {
   return () => data.subscription.unsubscribe();
 }
 
-/** Distributor sign-in with phone + PIN (#83). Throws SignInError. */
-export async function signInDistributor(phone: string, pin: string) {
+/**
+ * Distributor sign-in with phone + PIN (#83). Throws SignInError.
+ * @param captchaToken the Turnstile token (#151), when CAPTCHA is on
+ */
+export async function signInDistributor(
+  phone: string,
+  pin: string,
+  captchaToken?: string,
+) {
   const e164 = normalizeGhanaPhone(phone);
   if (!e164) throw new SignInError("invalid_phone");
-  return signIn(phoneLoginEmail(e164), pin);
+  return signIn(phoneLoginEmail(e164), pin, captchaToken);
 }
 
-/** Admin sign-in with email + password (#82). Throws SignInError. */
-export async function signInAdmin(email: string, password: string) {
-  return signIn(email.trim(), password);
+/**
+ * Admin sign-in with email + password (#82). Throws SignInError.
+ * @param captchaToken the Turnstile token (#151), when CAPTCHA is on
+ */
+export async function signInAdmin(
+  email: string,
+  password: string,
+  captchaToken?: string,
+) {
+  return signIn(email.trim(), password, captchaToken);
 }
 
-async function signIn(email: string, password: string): Promise<Session> {
+async function signIn(
+  email: string,
+  password: string,
+  captchaToken?: string,
+): Promise<Session> {
   const { data, error } = await authClient().signInWithPassword({
     email,
     password,
+    // #151: Supabase checks the token when CAPTCHA is turned on (Attack Protection).
+    ...(captchaToken ? { options: { captchaToken } } : {}),
   });
   if (error || !data.session) throw new SignInError(signInFailure(error));
   cachedMe = null;
@@ -150,6 +171,7 @@ function signInFailure(error: unknown): SignInFailure {
   if (isAuthRetryableFetchError(error)) return "network_error";
   if (isAuthError(error)) {
     if (error.code === "user_banned") return "deactivated";
+    if (error.code === "captcha_failed") return "captcha_failed";
     if (error.code === "over_request_rate_limit" || error.status === 429) {
       return "too_many_attempts";
     }
