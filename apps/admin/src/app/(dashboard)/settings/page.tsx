@@ -2,17 +2,33 @@ import type { Metadata } from "next";
 import { Card } from "@readerops/ui/Card";
 import { EmptyState } from "@readerops/ui/StateMessage";
 import { InviteAdminForm } from "./InviteAdminForm";
+import { PriceSettingsForm } from "./PriceSettingsForm";
 
 export const metadata: Metadata = { title: "Settings · ReaderOps" };
 
 /**
- * /settings (#103): administration. Inviting admins works end to end (A-52). The rest waits for
- * its endpoint: listing and removing admins (#167), the audit log (#18) and SMS templates (#49).
+ * /settings (#103): administration. Prices and commission (#100, A-15 to A-17) and inviting
+ * admins (A-52) work end to end. The rest waits for its endpoint: listing and removing admins
+ * (#167), the audit log (#18) and SMS templates (#49).
  */
 export default function SettingsPage() {
   return (
     <>
       <h1 className="text-title font-semibold">Settings</h1>
+
+      <section aria-labelledby="prices-heading" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="prices-heading" className="text-heading font-semibold">
+            Prices and commission
+          </h2>
+          <p className="text-ink-muted">
+            The amounts every sale, payout and stock debt is worked out with.
+          </p>
+        </div>
+        <Card>
+          <PriceSettingsForm />
+        </Card>
+      </section>
 
       <section aria-labelledby="invite-heading" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">

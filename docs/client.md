@@ -218,6 +218,7 @@ try {
 | `lensPower.ts` | `stockedLensPowers()` (+1.00 to +3.00 in 0.25 steps, A-78, same as `server/config/protocol.php`) and `formatLensPower(2.25)` → `"+2.25"` |
 | `quantity.ts` | `quantityError(text, max, min = 1)`: the message for a typed number of pairs, or undefined |
 | `formatDate.ts` | `formatDate` ("4 Dec 2026"), `formatDateTime` ("4 Dec 2026, 14:05") and `todayIso()` ("2026-12-04", for date fields) |
+| `money.ts` | `formatPesewas(5000)` → `"GH₵ 50.00"`, `parseCedis("50.5")` → `{ pesewas: 5050 }` (exact, no floats), `pesewasToCedisText`. The API counts money in whole pesewas; screens show and take cedis |
 | `stockRequest.ts` | The `StockRequest` type both apps receive (D-24) |
 
 ## Offline (PWA)
@@ -340,6 +341,17 @@ A delivery or a new alert level reloads the totals and the low-stock list.
   confirmation: every screening uses it at once and it never changes. Unsaved changes are
   saved first. A published version opens read only, with **New draft from this**.
 - Field-by-field change history is in the audit log (Settings, #103).
+
+### Settings (`/settings`)
+
+`apps/admin/src/app/(dashboard)/settings`.
+
+- **Prices and commission** (#100, A-15 to A-17, A-59): selling price, commission per sale,
+  commission on a second pair and unit cost, typed in cedis and sent as whole pesewas
+  (`GET`/`PUT /api/admin/price-settings`, rules in `apps/admin/src/lib/priceSettings.ts`). All
+  four are required. Empty until first set: there are no defaults (Q-05, Q-06). Shows when they
+  last changed; the history of changes is in the audit log.
+- **Invite an admin** (#103, A-52).
 
 ## Auth (`packages/core/src/auth.ts`)
 
