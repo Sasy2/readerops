@@ -488,8 +488,28 @@ try {
 The whole screening runs on the phone at `/test`, for a signed-in distributor. It starts by
 choosing one of their customers (#105), kept in the URL as `/test?customer=42`; a reload carries
 on at the step it was on (`screening/checkpoint.ts`). It records raw answers only and works out a
-**provisional** outcome ("Pending check"); sending it to the server is #106. The server rescores
-everything later (#30), and its result wins (S-105).
+**provisional** outcome ("Pending check"). The end screen sends it to the server, whose outcome
+replaces the phone's (S-105, see "Connected to the server" below).
+
+### Connected to the server (#106)
+
+- **Protocol** (A-13, `activeProtocol.ts`): `/test` uses the protocol saved on the phone at once,
+  then downloads the active one (`GET /api/protocol/active`) and saves it in `localStorage` for
+  offline use. A run keeps the protocol it started with; the next run uses a newer one. With
+  nothing saved and no answer from the server (first use offline), it falls back to the built-in
+  v1.0.0 (`DEFAULT_PROTOCOL`), the same values the server was seeded with. `ageGate` is a
+  phone-only testing switch and keeps its built-in value.
+- **Sending** (S-93, `useSubmission.ts`, body in `submission.ts`): the end screen saves the
+  screening in IndexedDB, then sends it (`POST /api/distributor/screenings`). Sending again is
+  safe (the idempotency key, S-106), so **Send again** appears when it failed or there was no
+  connection. A customer typed in offline has no server id, so the screening stays on the phone
+  until offline sync (#107). The server's result is saved on the record (`serverResult`).
+- **The server's outcome** (S-73, S-105): "Pending check" becomes "Checked by the server" and the
+  outcome, reason and words for the customer follow the server. When the server's outcome differs
+  from the phone's, a `TopModal` says so.
+- **Distance symbols** go with `level_index: null` (S-36: the distance check is one size, not a
+  ladder level). The server refuses `null` until #210 lands, so until then a screening with a
+  distance check comes back "Not sent".
 
 ### The step contract (#68)
 
@@ -498,7 +518,7 @@ everything later (#30), and its result wins (S-105).
 
 | Prop | What it is for |
 | --- | --- |
-| `protocol` | Every number the screening uses (`protocol.ts`, `DEFAULT_PROTOCOL`): ladder, thresholds, distances, age table, red flags. Never hard-code one in a step |
+| `protocol` | Every number the screening uses (the server's active protocol, `protocol.ts` for the shape): ladder, thresholds, distances, age table, red flags. Never hard-code one in a step |
 | `record` | The screening so far (`types.ts` > `ScreeningRecord`) |
 | `update(patch)` | Merge fields into the record |
 | `addSymbols(records)` | Append raw symbol answers; sequence numbers are assigned here |

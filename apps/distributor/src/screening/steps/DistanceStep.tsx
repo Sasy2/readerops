@@ -136,7 +136,8 @@ export function DistanceStep({
         protocol={protocol}
         calibration={calibration}
         count={protocol.symbolsPerLevel}
-        levelIndex={-1}
+        // S-36: the distance check is one size, not a ladder level, so it has none (#210).
+        levelIndex={null}
         logMAR={protocol.distanceCheckLogMAR}
         distanceMm={protocol.distanceCheckMm}
         meta={{
