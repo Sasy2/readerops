@@ -24,8 +24,11 @@ export const REASON_TEXT: Record<OutcomeReason, string> = {
   below_min_age:
     "The customer is younger than the minimum age for reading glasses.",
   red_flag: "The customer answered yes to a health question.",
+  red_flags_unanswered: "Not every health question was answered.",
   distance_va: "The customer couldn't pass the distance check.",
+  distance_incomplete: "The distance check didn't finish.",
   no_level_passed: "The customer couldn't read the largest near symbols.",
+  incomplete_level: "The near test stopped before it found a result.",
   incomplete_render: "This phone couldn't draw the next symbol size clearly.",
   outside_age_table: "There's no starting power for the customer's age.",
   no_fit: "No trial power gave clear reading at the string length.",

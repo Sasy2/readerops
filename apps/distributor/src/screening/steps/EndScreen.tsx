@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@readerops/ui/Button";
 import { Group, Row } from "@readerops/ui/Group";
+import { TopModal } from "@readerops/ui/TopModal";
 import { ScreenFrame } from "../components/ScreenFrame";
 import { customerMessage, OUTCOME_TITLE, REASON_TEXT } from "../outcomeText";
-import { downloadJson, listScreenings, saveScreening } from "../records";
+import { downloadJson } from "../records";
 import { formatPower } from "../scoring";
+import { differsFromPhone } from "../submission";
 import type { Outcome, ScreeningRecord } from "../types";
+import { useSubmission, type Submission } from "../useSubmission";
 import { PendingCheck, SayToCustomer } from "./ResultStep";
 
 /**
  * The end of a screening: outcome, reason, power, and one next action (S-74).
- * The screening is saved on the phone here (S-70), and saved screenings can be exported
- * as JSON until the server sync exists.
+ * The screening is saved on the phone (S-70) and sent to the server, whose outcome replaces
+ * the phone's "pending check" (S-73, S-105). Saved screenings can still be exported as JSON.
  */
 /** Status colours follow the design tokens (#62): BUY success, REFER warning, BLOCKED danger. */
 const OUTCOME_COLOUR: Record<Outcome, string> = {
@@ -39,15 +42,14 @@ export function EndScreen({
   record: ScreeningRecord;
   onRestart: () => void;
 }) {
-  const [saved, setSaved] = useState<ScreeningRecord[]>([]);
+  const { submission, saved, retry } = useSubmission(record);
+  const [toldDifferent, setToldDifferent] = useState(false);
 
-  // Saving twice (React StrictMode) is harmless: records are keyed by id.
-  useEffect(() => {
-    void saveScreening(record).then(listScreenings).then(setSaved);
-  }, [record]);
-
-  const result = record.provisional;
+  const server = submission.kind === "sent" ? submission.result : null;
+  const result = server ?? record.provisional;
   if (!result) return null;
+  const different =
+    server !== null && !toldDifferent && differsFromPhone(record, server);
   const title =
     result.reason === "walk_away"
       ? "Walk-away recorded"
@@ -60,7 +62,7 @@ export function EndScreen({
       title={title}
       actions={<Button onClick={onRestart}>Start a new screening</Button>}
     >
-      <PendingCheck />
+      <CheckStatus submission={submission} />
       <Group footer={REASON_TEXT[result.reason]}>
         <Row>
           <span>Customer</span>
@@ -100,6 +102,12 @@ export function EndScreen({
         <SayToCustomer text={customerMessage(result.outcome)} />
       )}
 
+      {(submission.kind === "offline" || submission.kind === "failed") && (
+        <Button variant="tinted" onClick={() => void retry()}>
+          Send again
+        </Button>
+      )}
+
       <Group header="On this phone">
         <Row>
           <span>
@@ -121,6 +129,39 @@ export function EndScreen({
           </button>
         </Row>
       </Group>
+
+      {different && server && record.provisional && (
+        // S-73: the distributor must know the phone's result was replaced.
+        <TopModal
+          title="The server's result is different"
+          message={`The phone showed "${OUTCOME_LABEL[record.provisional.outcome]}". The server checked the answers and decided "${OUTCOME_LABEL[server.outcome]}". Use the server's result.`}
+          onClose={() => setToldDifferent(true)}
+        />
+      )}
     </ScreenFrame>
+  );
+}
+
+/** Whether the server has checked the result yet, and why not. */
+function CheckStatus({ submission }: { submission: Submission }) {
+  if (submission.kind === "sending") return <PendingCheck />;
+  if (submission.kind === "sent") {
+    return (
+      <p className="w-fit rounded-pill bg-success-tint px-3 py-1 text-caption font-semibold text-success">
+        Checked by the server
+      </p>
+    );
+  }
+  const why = {
+    no_customer:
+      "Saved on this phone. It is sent once the customer is registered.",
+    offline: "Saved on this phone. Not sent: no connection.",
+    failed: `Saved on this phone. Not sent: ${submission.kind === "failed" ? submission.message : ""}`,
+  }[submission.kind];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <PendingCheck />
+      <p className="text-label text-ink-muted">{why}</p>
+    </div>
   );
 }

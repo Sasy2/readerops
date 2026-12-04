@@ -258,30 +258,89 @@ Each role lands on a home that shows what needs doing first, then totals:
   yet) and **This month**: screenings, sales and walk-aways (customers who needed a power the
   distributor had none of), each with last month's count under it (#121), then earnings.
   Sample numbers until the server's #58.
+  yet) and **This month**: screenings and sales, then the earnings card (#119,
+  `components/EarningsCard.tsx`): what was earned, split into **verified** (counts for pay) and
+  **waiting** (checked once the sales are sent), with a bar showing the split. It opens
+  `/earnings`. Sample numbers until the server's #47 and #58.
 - **Admin (admin app `/`):** **Needs attention** (quality flags, low store stock, unconfirmed
   allocations, overdue credit, open referrals, payouts due), each opening its section, and
   **This week**. Sections under `/<section>` (admin app) show a placeholder until their ticket builds
   them (`adminSections.ts`). Admins never
   run screenings.
 
-The numbers come from `packages/core/src/sampleData.ts` until their endpoints exist; each field has a
+The distributor's stock rows are real (#108, see Stock below). The other numbers come from
+`packages/core/src/sampleData.ts` until their endpoints exist; each field has a
 `TODO(#…)` naming the ticket that replaces it, and both screens say "Sample numbers" on screen.
 Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
 now" otherwise) and `StatTiles` in `packages/ui/src`.
 
 ## Distributor pages
 
-### Stock (`/stock`, #108, part)
+### Stock (`/stock`, #108)
 
-`apps/distributor/src/app/(app)/stock`, rules in `apps/distributor/src/lib/stockRequest.ts`.
+`apps/distributor/src/app/(app)/stock`, rules in `apps/distributor/src/lib/delivery.ts`,
+`myStock.ts` and `stockRequest.ts`.
 
+- **Deliveries to check** (D-23): allocations Eyecon sent that are still `pending`
+  (`GET /api/distributor/allocations?status=pending`), first on the page because they block
+  selling. Hidden when there are none.
+- **Check delivery** takes over the page (one task per screen): one field per lens power,
+  filled in with the pairs sent, to change if fewer arrived (0 up to the pairs sent). A shortfall
+  says "Eyecon will see this" (A-41). A `TopModal` asks once more, because confirming can't be
+  undone: it moves the pairs into the distributor's stock and adds their cost to what they owe
+  (A-21, A-60), then `POST /api/distributor/allocations/{id}/confirm`. The server's 422 messages
+  show on their line; a missing unit cost, a `409` (confirmed before with other numbers) and no
+  connection show a `TopModal`. With no connection the numbers stay filled in.
+- **Your glasses** (D-22, D-25): every power held, with the total (`GET /api/distributor/stock`).
+  Rows the server marks `low_stock` are tinted, with "Running low" or "None left".
 - **Ask for more stock** (D-24): a lens power, 1 to 1000 pairs and an optional note
   (`POST /api/distributor/stock-requests`). With no connection nothing is sent: a `TopModal`
   says so and the form keeps what was typed. Queueing it to send later waits for the offline
   queue (#107).
 - **Your requests**: your own, newest first, 50 per page (`GET /api/distributor/stock-requests`).
-- Your stock by lens power, confirming deliveries and the low-stock warning wait for the
-  server's #39; the page says they are coming.
+
+The home's "Needs attention" reads the same two endpoints (`components/HomeAttention.tsx`):
+deliveries to confirm and powers running low, each opening `/stock`. Until they load, or when
+offline, those two rows are left out instead of blocking the home.
+
+### What you owe (`/credit`, #110)
+
+`apps/distributor/src/app/(app)/credit/page.tsx`, opened from **Profile → Your money**.
+
+- **Balance** (D-41): the amount owed, then when to pay: "Late" in red when the next due date has
+  passed (A-65), "Pay by …" while owing (A-64), "Paid up" at zero.
+- **History** (D-42, D-43): every charge (stock received), return and repayment, newest first,
+  worded by `describeEntry` (`@readerops/core/credit`, shared with the admin app). Read only:
+  Eyecon records repayments when cash is handed over (A-62).
+- **Sample data** until the server's #41 (`apps/distributor/src/lib/myCredit.ts`, in the shape
+  of `GET /api/admin/distributors/{id}/credit`); the page says "Sample numbers".
+
+### Follow up referrals (`/referrals`, #111)
+
+`apps/distributor/src/app/(app)/referrals`, rules in `apps/distributor/src/lib/myReferrals.ts`,
+opened from the home's "referred customers to follow up".
+
+- **List** (A-46): each referred customer assigned to the distributor, with why the screening
+  referred them in plain words (never a diagnosis, S-75), how long it has waited, a **Call**
+  button (`tel:`) and **Record follow-up**.
+- **Record follow-up** (A-47) takes over the page: how it ended, the same three outcomes an admin
+  closes a referral with (`CLOSING_OUTCOMES`, `@readerops/core/referral`, shared with the admin
+  app), and an optional note of up to 255 characters.
+- **Sample data** until the server's #42: a recorded follow-up only leaves the list until the
+  page reloads, and the page says "Sample numbers".
+
+### Earnings (`/earnings`, #120)
+
+`apps/distributor/src/app/(app)/earnings`, rules in `apps/distributor/src/lib/statements.ts`,
+opened from **Profile → Your money**. It replaced the last distributor placeholder, so the
+`/<section>` placeholder route is gone from the distributor app.
+
+- **Monthly statements**: newest first, each with its commission total, number of sales and
+  **Paid** or **Not paid yet**.
+- Opening one shows the month's total, the day it was paid, and each verified sale (lens power,
+  day, commission).
+- **Sample data** until the server's #51. #51 has no documented response yet, so the shape in
+  `statements.ts` is the screen's assumption, to switch to the real one when it lands.
 
 ## Admin pages
 
@@ -474,8 +533,28 @@ try {
 The whole screening runs on the phone at `/test`, for a signed-in distributor. It starts by
 choosing one of their customers (#105), kept in the URL as `/test?customer=42`; a reload carries
 on at the step it was on (`screening/checkpoint.ts`). It records raw answers only and works out a
-**provisional** outcome ("Pending check"); sending it to the server is #106. The server rescores
-everything later (#30), and its result wins (S-105).
+**provisional** outcome ("Pending check"). The end screen sends it to the server, whose outcome
+replaces the phone's (S-105, see "Connected to the server" below).
+
+### Connected to the server (#106)
+
+- **Protocol** (A-13, `activeProtocol.ts`): `/test` uses the protocol saved on the phone at once,
+  then downloads the active one (`GET /api/protocol/active`) and saves it in `localStorage` for
+  offline use. A run keeps the protocol it started with; the next run uses a newer one. With
+  nothing saved and no answer from the server (first use offline), it falls back to the built-in
+  v1.0.0 (`DEFAULT_PROTOCOL`), the same values the server was seeded with. `ageGate` is a
+  phone-only testing switch and keeps its built-in value.
+- **Sending** (S-93, `useSubmission.ts`, body in `submission.ts`): the end screen saves the
+  screening in IndexedDB, then sends it (`POST /api/distributor/screenings`). Sending again is
+  safe (the idempotency key, S-106), so **Send again** appears when it failed or there was no
+  connection. A customer typed in offline has no server id, so the screening stays on the phone
+  until offline sync (#107). The server's result is saved on the record (`serverResult`).
+- **The server's outcome** (S-73, S-105): "Pending check" becomes "Checked by the server" and the
+  outcome, reason and words for the customer follow the server. When the server's outcome differs
+  from the phone's, a `TopModal` says so.
+- **Distance symbols** go with `level_index: null` (S-36: the distance check is one size, not a
+  ladder level). The server refuses `null` until #210 lands, so until then a screening with a
+  distance check comes back "Not sent".
 
 ### The step contract (#68)
 
@@ -484,7 +563,7 @@ everything later (#30), and its result wins (S-105).
 
 | Prop | What it is for |
 | --- | --- |
-| `protocol` | Every number the screening uses (`protocol.ts`, `DEFAULT_PROTOCOL`): ladder, thresholds, distances, age table, red flags. Never hard-code one in a step |
+| `protocol` | Every number the screening uses (the server's active protocol, `protocol.ts` for the shape): ladder, thresholds, distances, age table, red flags. Never hard-code one in a step |
 | `record` | The screening so far (`types.ts` > `ScreeningRecord`) |
 | `update(patch)` | Merge fields into the record |
 | `addSymbols(records)` | Append raw symbol answers; sequence numbers are assigned here |
