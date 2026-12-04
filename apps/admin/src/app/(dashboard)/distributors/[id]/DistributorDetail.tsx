@@ -11,13 +11,14 @@ import { ApiError } from "@readerops/core/api";
 import { formatDate } from "@readerops/core/formatDate";
 import { distributorStatus, type Distributor } from "@/lib/distributors";
 import { AllocationsList } from "../../stock/AllocationsList";
+import { CreditSection } from "./CreditSection";
 import { DistributorActions } from "./DistributorActions";
 import { HeldStockList } from "./HeldStockList";
 import { PlaceForm } from "./PlaceForm";
 
 /**
- * GET /api/admin/distributors/{id}: who they are, where they work, the stock they hold and the
- * stock sent to them (#96), and the actions that control their access (#93).
+ * GET /api/admin/distributors/{id}: who they are, where they work, the stock they hold, the
+ * stock sent to them (#96), what they owe (#98), and the actions that control their access (#93).
  * Every change reloads the distributor from the server, so the page always matches it.
  */
 export function DistributorDetail({ id }: { id: string }) {
@@ -98,6 +99,7 @@ export function DistributorDetail({ id }: { id: string }) {
             </div>
             <AllocationsList distributorId={person.id} />
           </section>
+          <CreditSection distributorId={person.id} name={person.full_name} />
         </div>
         <DistributorActions
           distributor={person}

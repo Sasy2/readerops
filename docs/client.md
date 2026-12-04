@@ -342,6 +342,20 @@ A delivery or a new alert level reloads the totals and the low-stock list.
   saved first. A published version opens read only, with **New draft from this**.
 - Field-by-field change history is in the audit log (Settings, #103).
 
+### Credit (`/credit`, #98)
+
+`apps/admin/src/app/(dashboard)/credit`, rules in `apps/admin/src/lib/credit.ts`. Money comes in
+whole pesewas and shows as cedis (`@readerops/core/money`).
+
+- **Totals**: owed in all, how many are overdue and what they owe.
+- **Balances** (A-59, A-64, A-65): every distributor with what they owe, the next due date and
+  a badge (Overdue, Owing, Paid up); **Everyone / Overdue only** (`GET /api/admin/credit`,
+  `?overdue=true`). Overdue rows are tinted. The name opens their page at **Credit**.
+- **On the distributor's page**: the balance, **Record a repayment** while they owe anything
+  (amount in cedis, at most what they owe; paid on today or earlier; optional note, A-62, A-63,
+  `POST …/repayments`) and the full history, newest first (A-67): stock received, returned and
+  repayments, with amounts signed.
+
 ### Settings (`/settings`)
 
 `apps/admin/src/app/(dashboard)/settings`.
