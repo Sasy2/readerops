@@ -53,6 +53,9 @@ is the product.
   Lookups go through `phone_hash`, an HMAC-SHA256 of the normalised number keyed with
   `APP_KEY`, so `024 123 4567` and `+233241234567` find the same customer. Rotating
   `APP_KEY` needs a re-encryption job for both columns
+- On request an admin deletes a customer's name and phone (C-09); a daily job does the same
+  after `CUSTOMER_RETENTION_DAYS` without a screening (X-16, off until Q-29 is decided). The
+  row and its screenings stay, so statistics still count
 
 ## Logging
 

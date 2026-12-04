@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AllocationController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CreditController;
+use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DistributorController;
 use App\Http\Controllers\Admin\PriceSettingController;
 use App\Http\Controllers\Admin\ProtocolVersionController;
@@ -91,3 +92,6 @@ Route::prefix('referrals')->name('referrals.')->whereNumber('referral')->group(f
     Route::put('/{referral}/assignee', [ReferralController::class, 'assign'])->name('assign');
     Route::post('/{referral}/close', [ReferralController::class, 'close'])->name('close');
 });
+
+// C-09: delete a customer's name and phone on request; their screenings stay for statistics.
+Route::delete('/customers/{customer}/personal-data', [CustomerController::class, 'deletePersonalData'])->whereNumber('customer')->name('customers.personal-data.destroy');
