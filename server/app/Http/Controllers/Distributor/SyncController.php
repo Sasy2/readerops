@@ -19,8 +19,8 @@ class SyncController extends Controller
     /**
      * Sync queued records.
      *
-     * Sends the customers, screenings and sales the phone recorded offline in one call, in the
-     * order they were made. Each record is checked and stored exactly as its own endpoint would,
+     * Sends the customers, screenings, sales and walk-aways the phone recorded offline in one
+     * call, in the order they were made. Each record is checked and stored exactly as its own endpoint would,
      * and gets its own result, in the same order: `accepted`, `duplicate` (already stored, e.g.
      * by an earlier sync that lost its answer) or `rejected` with the reason. One rejection never
      * stops the others, so the call itself succeeds with `200` whatever happened to the records.

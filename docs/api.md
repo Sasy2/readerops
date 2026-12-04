@@ -1081,6 +1081,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |
 | POST | `/api/allocations/{id}/confirm` | distributor | Confirm receipt, enter quantities |
 | GET | `/api/referrals/mine` | distributor | Open referrals assigned to me |
+| POST | `/api/distributor/walk-aways` | distributor | A customer left because their power was out of stock |
 | POST | `/api/distributor/sync` | distributor | The offline queue in one call, with a result per record |
 | GET | `/api/metrics` | admin | Programme metrics, filterable |
 | GET | `/api/flags` | admin | Quality flags |
@@ -1230,11 +1231,38 @@ Responses:
   - `sold_power`: you hold none of that power
   - `payment_method`: anything other than `cash` or `mobile_money`
 
+## POST /api/distributor/walk-aways
+
+Records the lens power a customer needed that you didn't have, so admins can see which powers
+are missing where (D-31, S-88, A-28). Send the screening first: it must be **yours**, and the
+server must have scored it INCOMPLETE with reason `walk_away`.
+
+```json
+{
+  "idempotency_key": "7f3b…",
+  "screening_id": "0b6f…",
+  "lens_power": 2.25,
+  "recorded_at": "2026-12-06T10:03:00Z"
+}
+```
+
+- `lens_power`: the power the customer needed, from the protocol's range in 0.25 steps.
+- `recorded_at`: the phone's time; a walk-away recorded offline may sync later.
+
+Responses:
+
+- `201` with `{ "data": { "id", "idempotency_key", "screening_id", "customer_id",
+  "lens_power": "2.25", "recorded_at", "created_at" } }`.
+- `200` with the same body when this `idempotency_key` was already stored (X-06).
+- `409` when the screening already has a walk-away, or the key belongs to a different one.
+- `422` on `screening_id` when it isn't your screening or wasn't scored a walk-away, and on
+  any invalid field.
+
 ## POST /api/distributor/sync
 
 The phone's offline queue in one call (D-37, X-03). It sends up to 50 queued customers,
-screenings and sales **in the order they were made**, and gets back one result per record, in
-the same order (D-39). A longer queue goes in several calls.
+screenings, sales and walk-aways **in the order they were made**, and gets back one result per
+record, in the same order (D-39). A longer queue goes in several calls.
 
 ```json
 {
@@ -1251,19 +1279,20 @@ the same order (D-39). A longer queue goes in several calls.
 }
 ```
 
-- `type`: `customer`, `screening` or `sale`.
+- `type`: `customer`, `screening`, `sale` or `walk_away`.
 - `key`: a UUID the phone gives each queued record, unique in the call. It comes back with the
   record's result, so the phone can match results to its queue.
 - `data`: exactly the body of the record's own endpoint:
   [`POST /api/distributor/customers`](#post-apidistributorcustomers),
-  [`/screenings`](#post-apidistributorscreenings) or [`/sales`](#post-apidistributorsales).
+  [`/screenings`](#post-apidistributorscreenings), [`/sales`](#post-apidistributorsales) or
+  [`/walk-aways`](#post-apidistributorwalk-aways).
   The same checks apply, so a sync never stores anything those endpoints would refuse.
 - **A customer registered offline** has no server id yet. Their screening sends
   `customer_key`, the `key` of the customer's record earlier in the same call, instead of
   `customer_id`. Once a customer is accepted, use the `customer_id` from their result in
   later calls.
-- A sale's `screening_id` is the screening's own `id`, so the screening can be in the same
-  call (before the sale) or an earlier one.
+- A sale's or walk-away's `screening_id` is the screening's own `id`, so the screening can be
+  in the same call (before it) or an earlier one.
 
 `200`, whatever happened to the records:
 

@@ -10,4 +10,7 @@ enum SyncRecordType: string
     case Customer = 'customer';
     case Screening = 'screening';
     case Sale = 'sale';
+
+    /** D-31, S-88 */
+    case WalkAway = 'walk_away';
 }
