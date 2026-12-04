@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Credit\CreditLedger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReceiveStockRequest;
 use App\Http\Requests\Admin\ReturnStockRequest;
@@ -19,6 +20,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -28,7 +30,7 @@ use Illuminate\Validation\ValidationException;
  */
 class StockController extends Controller
 {
-    public function __construct(private StockLedger $ledger, private StockLevels $levels) {}
+    public function __construct(private StockLedger $ledger, private StockLevels $levels, private CreditLedger $credit) {}
 
     /**
      * Stock totals by lens power.
@@ -76,7 +78,8 @@ class StockController extends Controller
      *
      * A distributor brings pairs back to the store, one line per lens power, all or nothing
      * (A-26). Each line writes two `returned` movements, both returned: the pairs leaving the
-     * distributor (negative) and arriving in the store (positive).
+     * distributor (negative) and arriving in the store (positive). What they owe goes down by
+     * the pairs × the unit cost they were charged at, never below zero (A-66).
      *
      * @status 201
      *
@@ -86,11 +89,16 @@ class StockController extends Controller
      */
     public function returnToStore(ReturnStockRequest $request): JsonResponse
     {
-        $movements = $this->ledger->returnToStore(
-            $request->validated('distributor_id'),
-            $request->validated('items'),
-            $request->validated('note'),
-        );
+        // One transaction: the stock never moves back without the credit that goes with it.
+        $movements = DB::transaction(function () use ($request): array {
+            $distributorId = $request->validated('distributor_id');
+            $items = $request->validated('items');
+
+            $movements = $this->ledger->returnToStore($distributorId, $items, $request->validated('note'));
+            $this->credit->creditReturn($distributorId, array_sum(array_column($items, 'quantity')), $request->user()?->getAuthIdentifier());
+
+            return $movements;
+        });
 
         return StockMovementResource::collection($movements)->response()->setStatusCode(201);
     }

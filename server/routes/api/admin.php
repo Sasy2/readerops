@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AllocationController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\CreditController;
 use App\Http\Controllers\Admin\DistributorController;
 use App\Http\Controllers\Admin\PriceSettingController;
 use App\Http\Controllers\Admin\ProtocolVersionController;
@@ -59,6 +60,11 @@ Route::get('/stock/low', [StockController::class, 'low'])->name('stock.low');
 Route::get('/allocations', [AllocationController::class, 'index'])->name('allocations.index');
 Route::post('/allocations', [AllocationController::class, 'store'])->name('allocations.store');
 Route::get('/allocations/{allocation}', [AllocationController::class, 'show'])->whereNumber('allocation')->name('allocations.show');
+
+// A-62 to A-67: what distributors owe for stock, and in-person repayments.
+Route::get('/credit', [CreditController::class, 'index'])->name('credit.index');
+Route::get('/distributors/{distributor}/credit', [CreditController::class, 'show'])->whereUuid('distributor')->name('distributors.credit');
+Route::post('/distributors/{distributor}/repayments', [CreditController::class, 'recordRepayment'])->whereUuid('distributor')->name('distributors.repayments.store');
 
 // D-24: what distributors have asked for.
 Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
