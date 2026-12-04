@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAccountController;
+use App\Http\Controllers\Admin\SmsMessageController;
+use App\Http\Controllers\Admin\SmsTemplateController;
 use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\StockController;
@@ -17,6 +19,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('/admins', [AdminAccountController::class, 'store'])->name('admins.store');
 Route::delete('/admins/{admin}', [AdminAccountController::class, 'destroy'])->whereUuid('admin')->name('admins.destroy');
 
+// A-57, A-58: the SMS texts, and the delivery status of every SMS sent.
+Route::get('/sms-templates', [SmsTemplateController::class, 'index'])->name('sms-templates.index');
+Route::put('/sms-templates/{template}', [SmsTemplateController::class, 'update'])->name('sms-templates.update');
+Route::get('/sms-messages', [SmsMessageController::class, 'index'])->name('sms-messages.index');
 // A-01: admins manage the regions distributors work in.
 Route::get('/regions', [RegionController::class, 'index'])->name('regions.index');
 Route::post('/regions', [RegionController::class, 'store'])->name('regions.store');
