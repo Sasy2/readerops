@@ -16,9 +16,9 @@ import {
  * Invite another admin (#103, A-52): POST /api/admin/admins. Supabase emails them a link to
  * set their password; they appear as an admin straight away. Field mistakes, including "this
  * email already has an account" from the server, show next to the field; any other failure
- * shows the shared API error toast (#65).
+ * shows the shared API error toast (#65). `onInvited` lets the admin list show them.
  */
-export function InviteAdminForm() {
+export function InviteAdminForm({ onInvited }: { onInvited?: () => void }) {
   const showToast = useToast();
   const showApiError = useApiErrorToast();
 
@@ -51,6 +51,7 @@ export function InviteAdminForm() {
       showToast(`Invitation sent to ${email.trim()}`);
       setFullName("");
       setEmail("");
+      onInvited?.();
     } catch (error) {
       if (error instanceof ApiError && error.code === "validation_failed") {
         const fromServer = serverInviteErrors(error.details);
