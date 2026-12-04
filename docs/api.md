@@ -36,6 +36,9 @@ Swagger shows what is built.
 | POST | `/api/admin/allocations` | admin | Allocate stock to a distributor: see below |
 | GET | `/api/admin/allocations/{id}` | admin | One allocation: see below |
 | GET | `/api/admin/distributors/{id}/stock` | admin | What a distributor holds, by lens power: see below |
+| GET | `/api/admin/credit` | admin | Every distributor's balance, next due date and overdue flag: see below |
+| GET | `/api/admin/distributors/{id}/credit` | admin | One distributor's balance and full credit history: see below |
+| POST | `/api/admin/distributors/{id}/repayments` | admin | Record cash a distributor paid in person: see below |
 | GET | `/api/admin/stock-requests` | admin | Every distributor's stock requests: see below |
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
@@ -445,6 +448,77 @@ A-22: the pairs a distributor holds now, lowest power first:
 `{ "data": [{ "lens_power": 1.5, "quantity": 0 }, { "lens_power": 2.5, "quantity": 3 }] }`.
 Only confirmed allocations count; pending ones are in `GET /api/admin/allocations?status=pending`.
 A power they have run out of is listed with `0`. `404` when `{id}` isn't a distributor.
+
+### Stock credit
+
+What each distributor owes Eyecon for stock (A-60 to A-67). Every amount is **whole pesewas**
+(`5000` is GHS 50.00). The balance comes from an append-only list of entries: no entry is ever
+changed or deleted, so the history is complete (A-67).
+
+| Entry `type` | When | `amount_pesewas` |
+| --- | --- | --- |
+| `charge` | The distributor confirms an allocation (#39): received pairs × unit cost (A-60), due on the allocation's `repayment_due_on` (A-61) | positive |
+| `repayment` | An admin records cash handed over in person (A-62, A-63) | negative |
+| `return_credit` | Stock is returned to the store (`POST /api/admin/stock/returns`): pairs × the unit cost they were charged at (A-66) | negative |
+
+- The **unit cost is fixed when a charge is written**, so changing it in price settings never
+  changes an old debt. Charging needs a unit cost: until one is set, confirming fails with
+  `422` on `unit_cost_pesewas`.
+- **Next due date** (A-64): payments clear the oldest charge first (by due date), so it's the
+  due date of the oldest charge not yet fully paid. `null` when nothing is owed.
+- **Overdue** (A-65): the next due date has passed (being due today is not late).
+- A return never takes the balance below zero, and a **write-off doesn't change it**: stock in a
+  distributor's care stays theirs to pay for.
+
+#### GET /api/admin/credit
+
+Every distributor, sorted by name, not paginated. `?overdue=true` lists only those who are late.
+
+```json
+{
+  "data": [
+    {
+      "distributor": { "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e", "full_name": "Kofi Asante" },
+      "balance_pesewas": 17500,
+      "next_due_on": "2027-01-10",
+      "overdue": false
+    }
+  ]
+}
+```
+
+#### GET /api/admin/distributors/{id}/credit
+
+One distributor's `balance_pesewas`, `next_due_on` and `overdue`, plus `entries`, newest first:
+
+```json
+{
+  "data": {
+    "balance_pesewas": 17500,
+    "next_due_on": "2027-01-10",
+    "overdue": false,
+    "entries": [
+      {
+        "id": 3, "type": "repayment", "amount_pesewas": -5000, "quantity": null,
+        "unit_cost_pesewas": null, "allocation_id": null, "due_on": null,
+        "paid_on": "2026-12-03", "recorded_by": "5d1e…", "note": "Receipt 12",
+        "created_at": "2026-12-04T15:00:00.000000Z"
+      }
+    ]
+  }
+}
+```
+
+`404` when `{id}` isn't a distributor.
+
+#### POST /api/admin/distributors/{id}/repayments
+
+Body: `{ "amount_pesewas": 5000, "paid_on": "2026-12-03", "note": "Receipt 12" }`. The signed-in
+admin is recorded as the one who received it (A-63). `paid_on` can't be in the future.
+
+- `201` with the distributor's credit, as `GET` returns it.
+- `422` on `amount_pesewas` when it isn't a whole number of at least 1, or is more than they
+  owe ("This is more than they owe (5000 pesewas).").
 
 ### Stock requests
 

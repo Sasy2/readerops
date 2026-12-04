@@ -58,6 +58,8 @@ class StockLedger
     /**
      * A-27: pairs that are lost, broken or stolen leave the books, from a distributor's stock
      * or from the store (null distributor). The reason is required and kept on the movement.
+     * It doesn't change what a distributor owes: stock in their care stays theirs to pay for,
+     * and Eyecon's own losses are written off from the store (#27).
      *
      * @param  list<array{lens_power: float|string, quantity: int}>  $items
      * @return list<StockMovement> one per item
