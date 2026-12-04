@@ -64,7 +64,9 @@ export function EndScreen({
       <Group footer={REASON_TEXT[result.reason]}>
         <Row>
           <span>Customer</span>
-          <span className="ml-auto text-ink-muted">{record.customer.name}</span>
+          <span className="ml-auto text-ink-muted">
+            {record.customer.name || "Returning customer"}
+          </span>
         </Row>
         <Row>
           <span>Outcome</span>

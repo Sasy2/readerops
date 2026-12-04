@@ -24,7 +24,17 @@ import { DistributorShell } from "./DistributorShell";
  * admin guard, a distributor signed in on this phone still gets in when the server cannot be
  * reached, because the distributor app works offline (see distributorGuardDecision).
  */
-export function DistributorGuard({ children }: { children: ReactNode }) {
+export function DistributorGuard({
+  children,
+  bare = false,
+}: {
+  children: ReactNode;
+  /**
+   * Show the page on its own, without the app frame and navigation: the screening (/test) runs
+   * full screen, because the test area must be plain white (S-14).
+   */
+  bare?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [access, setAccess] = useState<RoleAccess | null>(null);
@@ -39,9 +49,10 @@ export function DistributorGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (decision !== "sign_in") return;
-    // After sign-in, #83 sends the distributor back to the page they asked for.
+    // After sign-in, #83 sends the distributor back to the page they asked for, with its query
+    // (e.g. /test?customer=42, so the screening carries on with the same customer).
     router.replace(
-      `${DISTRIBUTOR_SIGN_IN_PATH}?next=${encodeURIComponent(pathname)}`,
+      `${DISTRIBUTOR_SIGN_IN_PATH}?next=${encodeURIComponent(pathname + window.location.search)}`,
     );
   }, [decision, pathname, router]);
 
@@ -53,7 +64,7 @@ export function DistributorGuard({ children }: { children: ReactNode }) {
   // Only a signed-in distributor gets the app frame and navigation (#90); every other state
   // shows in a plain header, so nobody sees distributor navigation they cannot use.
   if (decision === "show")
-    return <DistributorShell>{children}</DistributorShell>;
+    return bare ? children : <DistributorShell>{children}</DistributorShell>;
 
   return (
     <div className="flex flex-1 flex-col">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   useSyncExternalStore,
   type ComponentType,
@@ -15,26 +15,25 @@ import {
   HomeIcon,
   OfflineIcon,
   PeopleIcon,
+  PersonIcon,
   ScreeningIcon,
-  SignOutIcon,
-  WalletIcon,
 } from "@readerops/ui/icons";
-import { signOut } from "@readerops/core/auth";
 import {
   getConnectivity,
   subscribeToConnectivity,
 } from "@readerops/core/connectivity";
-import { DISTRIBUTOR_SIGN_IN_PATH } from "@/lib/distributorSignIn";
 
 type NavItem = {
   href: string;
   label: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /** Pages reached from this tab, which keep it highlighted (Earnings opens from Profile). */
+  includes?: string[];
 };
 
 /**
  * The five places a distributor goes (#90), in the order of their day: the screening sits in
- * the middle, where the thumb rests. "Screen" opens /test, which runs full screen with no
+ * the middle, where the thumb rests. Profile holds Earnings and Sign out. "Screen" opens /test, which runs full screen with no
  * navigation, because the test area must be plain white (S-14).
  */
 const NAV: NavItem[] = [
@@ -42,12 +41,17 @@ const NAV: NavItem[] = [
   { href: "/customers", label: "Customers", icon: PeopleIcon },
   { href: "/test", label: "Screen", icon: ScreeningIcon },
   { href: "/stock", label: "Stock", icon: BoxIcon },
-  { href: "/earnings", label: "Earnings", icon: WalletIcon },
+  {
+    href: "/profile",
+    label: "Profile",
+    icon: PersonIcon,
+    includes: ["/earnings"],
+  },
 ];
 
 /**
  * The distributor app's frame (#90), shown only to a signed-in distributor (DistributorGuard):
- * a header with sync status and Sign out, the page, and a bottom navigation within thumb reach
+ * a header with sync status, the page, and a bottom navigation within thumb reach
  * on a 360px phone. Every target is at least 48px (`min-h-touch`).
  */
 export function DistributorShell({ children }: { children: ReactNode }) {
@@ -59,7 +63,6 @@ export function DistributorShell({ children }: { children: ReactNode }) {
           <p className="text-heading font-semibold">ReaderOps</p>
           <div className="ml-auto flex items-center gap-1">
             <SyncStatus />
-            <SignOutButton />
           </div>
         </div>
       </header>
@@ -107,27 +110,6 @@ function SyncStatus() {
   );
 }
 
-/** Signs out on this phone and returns to sign-in. Icon with a visible label stays readable. */
-function SignOutButton() {
-  const router = useRouter();
-
-  async function signOutAndLeave() {
-    await signOut();
-    router.replace(DISTRIBUTOR_SIGN_IN_PATH);
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={signOutAndLeave}
-      className="flex min-h-touch min-w-touch flex-col items-center justify-center gap-0.5 rounded-control px-2 text-caption text-ink-muted hover:bg-surface-hover"
-    >
-      <SignOutIcon className="size-5" />
-      Sign out
-    </button>
-  );
-}
-
 function BottomNav() {
   const pathname = usePathname();
 
@@ -137,9 +119,11 @@ function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid w-full max-w-reading grid-cols-5">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {NAV.map(({ href, label, icon: Icon, includes = [] }) => {
           const current =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
+            href === "/"
+              ? pathname === "/"
+              : [href, ...includes].some((path) => pathname.startsWith(path));
           return (
             <li key={href}>
               <Link

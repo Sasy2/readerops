@@ -31,6 +31,8 @@ export type Me = {
   /** Distributors only; null until regions exist (#20). */
   region?: string | null;
   community?: string | null;
+  /** Distributors only. A-04: false until an admin records their training; no screening until true. */
+  can_screen?: boolean;
 };
 
 export type SignInFailure =
