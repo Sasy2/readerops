@@ -1,7 +1,15 @@
 <?php
 
+
 use App\Http\Controllers\Distributor\ReferralController;
+
+use App\Http\Controllers\Distributor\CreditController;
+
+use App\Http\Controllers\Distributor\AllocationController;
+use App\Http\Controllers\Distributor\CustomerController;
+
 use App\Http\Controllers\Distributor\ScreeningController;
+use App\Http\Controllers\Distributor\StockController;
 use App\Http\Controllers\Distributor\StockRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,10 +21,32 @@ use Illuminate\Support\Facades\Route;
  * only ever sees their own data.
  */
 
+// D-22, D-25: the stock I hold, with the low-stock warning.
+Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+
+// D-23, A-21, A-41, A-60: stock sent to me, and confirming what arrived.
+Route::get('/allocations', [AllocationController::class, 'index'])->name('allocations.index');
+Route::get('/allocations/{allocation}', [AllocationController::class, 'show'])->whereNumber('allocation')->name('allocations.show');
+Route::post('/allocations/{allocation}/confirm', [AllocationController::class, 'confirm'])->whereNumber('allocation')->name('allocations.confirm');
+
 // D-24: ask Eyecon for more stock of a lens power, and see your own requests.
 Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
 Route::post('/stock-requests', [StockRequestController::class, 'store'])->name('stock-requests.store');
 Route::get('/stock-requests/{stockRequest}', [StockRequestController::class, 'show'])->whereNumber('stockRequest')->name('stock-requests.show');
+
+
+// D-41 to D-43: what I owe, each unpaid allocation's due date, and my repayments. Read-only.
+Route::get('/credit', [CreditController::class, 'show'])->name('credit.show');
+
+// D-06 to D-09, D-40: list and search your own customers, find a returning customer by phone,
+// register a new one with consent, and read a customer's history (D-07). A phone to look up
+// goes in a POST body, never a URL (X-14).
+Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+Route::post('/customers/lookup', [CustomerController::class, 'lookup'])->name('customers.lookup');
+Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+Route::get('/customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
+Route::get('/customers/{customer}/history', [CustomerController::class, 'history'])->whereNumber('customer')->name('customers.history');
+
 
 // S-93, S-106: the only way a screening enters the system. Idempotent on idempotency_key.
 Route::post('/screenings', [ScreeningController::class, 'store'])->name('screenings.store');

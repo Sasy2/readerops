@@ -75,4 +75,14 @@ class Allocation extends Model
     {
         return $this->hasMany(AllocationLine::class)->orderBy('lens_power');
     }
+
+    /**
+     * A-41: the distributor confirmed a different number of pairs than were sent, on any line.
+     * Always false while pending. Expects `lines` loaded.
+     */
+    public function hasMismatch(): bool
+    {
+        return $this->status === AllocationStatus::Confirmed
+            && $this->lines->contains(fn (AllocationLine $line): bool => $line->received_quantity !== $line->quantity);
+    }
 }

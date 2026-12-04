@@ -39,7 +39,8 @@ export function SymbolRun({
   protocol: Protocol;
   calibration: Calibration;
   count: number;
-  levelIndex: number;
+  /** null for the distance check, which is not a ladder level (S-36). */
+  levelIndex: number | null;
   logMAR: number;
   distanceMm: number;
   /** Extra fields stored on every record of this run. */

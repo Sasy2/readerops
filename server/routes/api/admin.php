@@ -58,7 +58,7 @@ Route::post('/stock/write-offs', [StockController::class, 'writeOff'])->name('st
 Route::put('/stock/thresholds', [StockController::class, 'setThreshold'])->name('stock.thresholds.update');
 Route::get('/stock/low', [StockController::class, 'low'])->name('stock.low');
 
-// A-19 to A-21, A-61: stock sent to distributors, pending until they confirm it (#39).
+// A-19 to A-21, A-61: stock sent to distributors, pending until they confirm it (D-23).
 Route::get('/allocations', [AllocationController::class, 'index'])->name('allocations.index');
 Route::post('/allocations', [AllocationController::class, 'store'])->name('allocations.store');
 Route::get('/allocations/{allocation}', [AllocationController::class, 'show'])->whereNumber('allocation')->name('allocations.show');

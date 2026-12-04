@@ -2,7 +2,16 @@ import type { Direction } from "./optotype";
 
 export type Sex = "female" | "male";
 
-export type Customer = { name: string; dateOfBirth: string; sex: Sex };
+/**
+ * Who is screened. `id` is the server's customer (#105); it is missing when the customer was
+ * typed in offline. `name` is empty for a customer another distributor registered (X-01).
+ */
+export type Customer = {
+  id?: number;
+  name: string;
+  dateOfBirth: string;
+  sex: Sex;
+};
 
 /** S-04: everything we store about a calibration. */
 export type Calibration = {
@@ -27,7 +36,11 @@ export type Phase = "distance" | "practice" | "near" | "fit";
 export type SymbolRecord = {
   sequence: number;
   phase: Phase;
-  levelIndex: number;
+  /**
+   * Index into the protocol's ladder (S-68). null for a distance symbol: the distance check is
+   * one size at 3 m, not a ladder level, and S-36 records it without one (#210).
+   */
+  levelIndex: number | null;
   n: string;
   logMAR: number;
   eye?: Eye;
@@ -48,8 +61,11 @@ export type OutcomeReason =
   | "under_18"
   | "below_min_age"
   | "red_flag"
+  | "red_flags_unanswered"
   | "distance_va"
+  | "distance_incomplete"
   | "no_level_passed"
+  | "incomplete_level"
   | "incomplete_render"
   | "outside_age_table"
   | "no_fit"
@@ -85,4 +101,9 @@ export type ScreeningRecord = {
   chosenPower: number | null;
   /** Provisional, shown as "pending check" until the server confirms (S-73). */
   provisional: { outcome: Outcome; reason: OutcomeReason } | null;
+  /** S-105: the server's outcome once it stored the screening; it replaces `provisional`. */
+  serverResult?: ScreeningResult | null;
 };
+
+/** What the server decided (ScreeningResource `outcome`, `outcome_reason`). */
+export type ScreeningResult = { outcome: Outcome; reason: OutcomeReason };

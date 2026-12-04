@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
-import { AttentionList } from "@readerops/ui/AttentionList";
 import { SampleDataNote, StatTiles } from "@readerops/ui/StatTiles";
 import { ButtonLink } from "@readerops/ui/ButtonLink";
-import { AlertIcon, BoxIcon, PeopleIcon, SyncIcon } from "@readerops/ui/icons";
-import {
-  formatCedis,
-  sampleDistributorSummary,
-} from "@readerops/core/sampleData";
+import { sampleDistributorSummary } from "@readerops/core/sampleData";
+import { EarningsCard } from "@/components/EarningsCard";
+import { HomeAttention } from "@/components/HomeAttention";
 
 export const metadata: Metadata = { title: "Home · ReaderOps" };
 
 /**
  * /app: the distributor's home. The screening comes first because it is their core job; below
- * it, what needs their attention and how the month is going. Sample data until the endpoints exist.
+ * it, what needs their attention and how the month is going. Stock items are real (#108); the
+ * rest is sample data until the endpoints exist.
  */
 export default function DistributorHomePage() {
   const summary = sampleDistributorSummary();
-  const lowStock = summary.lowStock[0];
 
   return (
     <>
@@ -42,45 +39,9 @@ export default function DistributorHomePage() {
         <h2 id="attention-heading" className="text-heading font-semibold">
           Needs attention
         </h2>
-        <AttentionList
-          items={[
-            {
-              icon: <BoxIcon className="size-5" />,
-              count: summary.allocationsToConfirm,
-              label: {
-                one: "stock delivery to confirm",
-                other: "stock deliveries to confirm",
-              },
-            },
-            {
-              icon: <AlertIcon className="size-5" />,
-              count: summary.lowStock.length,
-              label: {
-                one: "lens power running low",
-                other: "lens powers running low",
-              },
-              detail:
-                lowStock && `${lowStock.lensPower}: ${lowStock.left} left`,
-              tone: "warning",
-            },
-            {
-              icon: <PeopleIcon className="size-5" />,
-              count: summary.referralsToFollowUp,
-              label: {
-                one: "referred customer to follow up",
-                other: "referred customers to follow up",
-              },
-            },
-            {
-              icon: <SyncIcon className="size-5" />,
-              count: summary.waitingToSync,
-              label: {
-                one: "record not sent yet",
-                other: "records not sent yet",
-              },
-              detail: "They send when you are online.",
-            },
-          ]}
+        <HomeAttention
+          referralsToFollowUp={summary.referralsToFollowUp}
+          waitingToSync={summary.waitingToSync}
         />
       </section>
 
@@ -88,18 +49,30 @@ export default function DistributorHomePage() {
         <h2 id="month-heading" className="text-heading font-semibold">
           This month
         </h2>
+        {/* #121: each count with last month's under it, so the change reads at a glance. */}
         <StatTiles
-          className="grid-cols-2"
+          className="grid-cols-3"
           stats={[
-            { value: String(summary.month.screenings), label: "Screenings" },
-            { value: String(summary.month.sales), label: "Sales" },
             {
-              value: formatCedis(summary.month.earnedCedis),
-              label: "Earned",
-              note: `${formatCedis(summary.month.verifiedCedis)} verified so far`,
-              wide: true,
+              value: String(summary.month.screenings),
+              label: "Screenings",
+              note: `Last month ${summary.lastMonth.screenings}`,
+            },
+            {
+              value: String(summary.month.sales),
+              label: "Sales",
+              note: `Last month ${summary.lastMonth.sales}`,
+            },
+            {
+              value: String(summary.month.walkAways),
+              label: "Walk-aways",
+              note: `Last month ${summary.lastMonth.walkAways}`,
             },
           ]}
+        />
+        <EarningsCard
+          earnedCedis={summary.month.earnedCedis}
+          verifiedCedis={summary.month.verifiedCedis}
         />
         <SampleDataNote />
       </section>

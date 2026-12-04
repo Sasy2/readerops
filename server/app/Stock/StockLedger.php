@@ -56,6 +56,35 @@ class StockLedger
     }
 
     /**
+     * A-21: pairs a distributor confirmed receiving leave the store and join their stock. Two
+     * movements per lens power, so both balances can be explained. Lines of 0 pairs move
+     * nothing and write no movement.
+     *
+     * @param  list<array{lens_power: float|string, quantity: int}>  $items
+     * @param  string  $errorKey  sprintf format for the field a shortage is reported on
+     * @return list<StockMovement> per moved item: the store's movement, then the distributor's
+     *
+     * @throws ValidationException when the store holds fewer pairs than a line moves
+     */
+    public function moveToDistributor(string $distributorId, array $items, ?string $note = null, string $errorKey = 'items.%d.quantity'): array
+    {
+        return DB::transaction(function () use ($distributorId, $items, $note, $errorKey): array {
+            $this->ensureEnough($items, fn (string $lensPower): int => StoreStock::where('lens_power', $lensPower)->lockForUpdate()->value('quantity') ?? 0, 'The store', $errorKey);
+
+            $movements = [];
+            foreach ($items as $item) {
+                if ($item['quantity'] === 0) {
+                    continue;
+                }
+                $movements[] = $this->changeStore($item['lens_power'], -$item['quantity'], StockMovementType::Allocated, $note);
+                $movements[] = $this->changeDistributor($distributorId, $item['lens_power'], $item['quantity'], StockMovementType::Allocated, $note);
+            }
+
+            return $movements;
+        });
+    }
+
+    /**
      * A-27: pairs that are lost, broken or stolen leave the books, from a distributor's stock
      * or from the store (null distributor). The reason is required and kept on the movement.
      * It doesn't change what a distributor owes: stock in their care stays theirs to pay for,
@@ -89,16 +118,17 @@ class StockLedger
      *
      * @param  list<array{lens_power: float|string, quantity: int}>  $items
      * @param  callable(string): int  $held  pairs held of a lens power ("2.25")
+     * @param  string  $errorKey  sprintf format for the field an error is reported on
      *
      * @throws ValidationException
      */
-    private function ensureEnough(array $items, callable $held, string $holder): void
+    private function ensureEnough(array $items, callable $held, string $holder, string $errorKey = 'items.%d.quantity'): void
     {
         $errors = [];
         foreach ($items as $position => $item) {
             $available = $held($this->lensPowerKey($item['lens_power']));
             if ($item['quantity'] > $available) {
-                $errors["items.$position.quantity"] = "$holder holds only $available pairs of this power.";
+                $errors[sprintf($errorKey, $position)] = "$holder holds only $available pairs of this power.";
             }
         }
 

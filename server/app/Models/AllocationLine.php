@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $allocation_id
  * @property string $lens_power dioptres, two decimals, e.g. "2.25"
  * @property int $quantity pairs sent
- * @property int|null $received_quantity pairs the distributor confirmed (#39)
+ * @property int|null $received_quantity pairs the distributor confirmed (D-23); null while pending
  */
 class AllocationLine extends Model
 {

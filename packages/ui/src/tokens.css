@@ -115,6 +115,9 @@
     color-scheme: light;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    /* Keep the scrollbar's space on every page, so content does not shift sideways between a
+       short page and one long enough to scroll. Phones use overlay scrollbars: no change there. */
+    scrollbar-gutter: stable;
   }
 
   body {

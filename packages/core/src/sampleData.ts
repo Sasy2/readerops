@@ -4,22 +4,26 @@
  * these says so, so nobody mistakes them for real figures.
  */
 
-/** What a distributor needs to act on, and how their month is going. */
+/**
+ * What a distributor needs to act on, and how their month is going. Deliveries to confirm and
+ * low stock are real (#108: HomeAttention in the distributor app).
+ */
 export type DistributorSummary = {
-  // TODO(#108): from GET /api/stock/mine
-  allocationsToConfirm: number;
-  lowStock: { lensPower: string; left: number }[];
-  // TODO(#111): from GET /api/referrals/mine
+  // TODO(#42): from the distributor's referrals endpoint; #111 shows the same sample list
   referralsToFollowUp: number;
   // TODO(#107): from the offline queue (D-38)
   waitingToSync: number;
-  // TODO(#121): this month's activity; TODO(#119): pending vs verified earnings
+  // TODO(#58): this month's activity (#121); TODO(#47, #58): verified vs waiting earnings (#119)
   month: {
     screenings: number;
     sales: number;
+    /** Customers who needed a power the distributor had none of (#121). */
+    walkAways: number;
     earnedCedis: number;
     verifiedCedis: number;
   };
+  // TODO(#58): last month's activity, to compare with (#121)
+  lastMonth: { screenings: number; sales: number; walkAways: number };
 };
 
 /** What needs an admin's attention across the programme, and this week's totals. */
@@ -47,11 +51,16 @@ export type AdminSummary = {
 
 export function sampleDistributorSummary(): DistributorSummary {
   return {
-    allocationsToConfirm: 2,
-    lowStock: [{ lensPower: "+2.00", left: 1 }],
     referralsToFollowUp: 3,
     waitingToSync: 4,
-    month: { screenings: 18, sales: 7, earnedCedis: 84, verifiedCedis: 60 },
+    month: {
+      screenings: 18,
+      sales: 7,
+      walkAways: 2,
+      earnedCedis: 84,
+      verifiedCedis: 60,
+    },
+    lastMonth: { screenings: 14, sales: 6, walkAways: 3 },
   };
 }
 

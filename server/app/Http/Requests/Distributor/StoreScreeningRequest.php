@@ -28,11 +28,8 @@ class StoreScreeningRequest extends FormRequest
             'id' => ['required', 'uuid'],
             /** X-06, S-106: the same key on a retry returns the screening already stored. */
             'idempotency_key' => ['required', 'uuid'],
-            /** One of your own customers. */
-            'customer_id' => [
-                'required', 'integer',
-                Rule::exists('customers', 'id')->where('distributor_id', $this->user()?->getAuthIdentifier()),
-            ],
+            /** A registered customer, yours or a returning one another distributor registered (D-40). */
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')],
             /** A-13: the published protocol version the phone ran, e.g. `1.0.0`. */
             'protocol_version' => [
                 'required', 'string',
@@ -73,8 +70,14 @@ class StoreScreeningRequest extends FormRequest
             'symbols' => ['present', 'array', 'max:1000'],
             'symbols.*.sequence' => ['required', 'integer', 'min:1', 'max:65535', 'distinct'],
             'symbols.*.phase' => ['required', 'string', Rule::in(['distance', 'practice', 'near', 'fit'])],
-            /** Index into the protocol's ladder (A-69). */
-            'symbols.*.level_index' => ['required', 'integer', 'min:0', 'max:255'],
+            /**
+             * Index into the protocol's ladder (A-69). `null` for a distance symbol: the distance
+             * check is one size, not a ladder level (S-36, #210). Required for every other phase.
+             */
+            'symbols.*.level_index' => [
+                'required_unless:symbols.*.phase,distance', 'prohibited_if:symbols.*.phase,distance',
+                'nullable', 'integer', 'min:0', 'max:255',
+            ],
             /** The level's N-point name, e.g. `N8`. */
             'symbols.*.n' => ['required', 'string', 'max:10'],
             'symbols.*.logmar' => ['required', 'numeric', 'between:-1,3'],
@@ -114,7 +117,7 @@ class StoreScreeningRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'customer_id.exists' => 'Choose one of your customers.',
+            'customer_id.exists' => 'Register the customer first.',
             'protocol_version.exists' => 'Use a published protocol version.',
         ];
     }
