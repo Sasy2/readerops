@@ -262,24 +262,40 @@ Each role lands on a home that shows what needs doing first, then totals:
   them (`adminSections.ts`). Admins never
   run screenings.
 
-The numbers come from `packages/core/src/sampleData.ts` until their endpoints exist; each field has a
+The distributor's stock rows are real (#108, see Stock below). The other numbers come from
+`packages/core/src/sampleData.ts` until their endpoints exist; each field has a
 `TODO(#…)` naming the ticket that replaces it, and both screens say "Sample numbers" on screen.
 Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
 now" otherwise) and `StatTiles` in `packages/ui/src`.
 
 ## Distributor pages
 
-### Stock (`/stock`, #108, part)
+### Stock (`/stock`, #108)
 
-`apps/distributor/src/app/(app)/stock`, rules in `apps/distributor/src/lib/stockRequest.ts`.
+`apps/distributor/src/app/(app)/stock`, rules in `apps/distributor/src/lib/delivery.ts`,
+`myStock.ts` and `stockRequest.ts`.
 
+- **Deliveries to check** (D-23): allocations Eyecon sent that are still `pending`
+  (`GET /api/distributor/allocations?status=pending`), first on the page because they block
+  selling. Hidden when there are none.
+- **Check delivery** takes over the page (one task per screen): one field per lens power,
+  filled in with the pairs sent, to change if fewer arrived (0 up to the pairs sent). A shortfall
+  says "Eyecon will see this" (A-41). A `TopModal` asks once more, because confirming can't be
+  undone: it moves the pairs into the distributor's stock and adds their cost to what they owe
+  (A-21, A-60), then `POST /api/distributor/allocations/{id}/confirm`. The server's 422 messages
+  show on their line; a missing unit cost, a `409` (confirmed before with other numbers) and no
+  connection show a `TopModal`. With no connection the numbers stay filled in.
+- **Your glasses** (D-22, D-25): every power held, with the total (`GET /api/distributor/stock`).
+  Rows the server marks `low_stock` are tinted, with "Running low" or "None left".
 - **Ask for more stock** (D-24): a lens power, 1 to 1000 pairs and an optional note
   (`POST /api/distributor/stock-requests`). With no connection nothing is sent: a `TopModal`
   says so and the form keeps what was typed. Queueing it to send later waits for the offline
   queue (#107).
 - **Your requests**: your own, newest first, 50 per page (`GET /api/distributor/stock-requests`).
-- Your stock by lens power, confirming deliveries and the low-stock warning wait for the
-  server's #39; the page says they are coming.
+
+The home's "Needs attention" reads the same two endpoints (`components/HomeAttention.tsx`):
+deliveries to confirm and powers running low, each opening `/stock`. Until they load, or when
+offline, those two rows are left out instead of blocking the home.
 
 ## Admin pages
 
