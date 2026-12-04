@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\QualityFlagType;
 use App\Models\Customer;
 use App\Models\Distributor;
 use App\Models\Profile;
 use App\Models\ProtocolVersion;
+use App\Models\QualityFlag;
 use App\Models\Referral;
 use App\Models\Screening;
 use App\Models\ScreeningSymbol;
@@ -110,6 +112,30 @@ class ScreeningSubmitTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.outcome', 'BLOCKED')
             ->assertJsonPath('data.outcome_reason', 'under_18');
+    }
+
+    public function test_integrity_flags_are_raised_and_never_change_the_outcome(): void
+    {
+        // S-28: the near string was not confirmed. 50 on the day, so +1.50 is the age-table power.
+        $this->customer->forceFill(['date_of_birth' => '1976-06-01'])->save();
+        $body = [...$this->scorableScreening(), 'near_string_confirmed' => false];
+
+        $this->postJson('/api/distributor/screenings', $body)
+            ->assertCreated()
+            ->assertJsonPath('data.outcome', 'BUY');
+
+        $flag = QualityFlag::sole();
+        $this->assertSame([$this->distributor->id, $body['id'], QualityFlagType::NoDistanceAid, ['checks' => ['near']]], [$flag->distributor_id, $flag->screening_id, $flag->type, $flag->detail]);
+    }
+
+    public function test_a_retry_raises_no_more_flags(): void
+    {
+        $body = [...$this->scorableScreening(), 'calibration' => null];
+
+        $this->postJson('/api/distributor/screenings', $body)->assertCreated();
+        $this->postJson('/api/distributor/screenings', $body)->assertOk();
+
+        $this->assertSame(1, QualityFlag::where('type', QualityFlagType::Uncalibrated)->count());
     }
 
     public function test_the_same_idempotency_key_returns_the_original_and_stores_nothing(): void
