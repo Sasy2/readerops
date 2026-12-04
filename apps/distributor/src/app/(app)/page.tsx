@@ -88,11 +88,25 @@ export default function DistributorHomePage() {
         <h2 id="month-heading" className="text-heading font-semibold">
           This month
         </h2>
+        {/* #121: each count with last month's under it, so the change reads at a glance. */}
         <StatTiles
-          className="grid-cols-2"
+          className="grid-cols-3"
           stats={[
-            { value: String(summary.month.screenings), label: "Screenings" },
-            { value: String(summary.month.sales), label: "Sales" },
+            {
+              value: String(summary.month.screenings),
+              label: "Screenings",
+              note: `Last month ${summary.lastMonth.screenings}`,
+            },
+            {
+              value: String(summary.month.sales),
+              label: "Sales",
+              note: `Last month ${summary.lastMonth.sales}`,
+            },
+            {
+              value: String(summary.month.walkAways),
+              label: "Walk-aways",
+              note: `Last month ${summary.lastMonth.walkAways}`,
+            },
             {
               value: formatCedis(summary.month.earnedCedis),
               label: "Earned",

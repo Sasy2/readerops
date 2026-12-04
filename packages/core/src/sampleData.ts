@@ -13,13 +13,17 @@ export type DistributorSummary = {
   referralsToFollowUp: number;
   // TODO(#107): from the offline queue (D-38)
   waitingToSync: number;
-  // TODO(#121): this month's activity; TODO(#119): pending vs verified earnings
+  // TODO(#58): this month's activity (#121); TODO(#119): pending vs verified earnings
   month: {
     screenings: number;
     sales: number;
+    /** Customers who needed a power the distributor had none of (#121). */
+    walkAways: number;
     earnedCedis: number;
     verifiedCedis: number;
   };
+  // TODO(#58): last month's activity, to compare with (#121)
+  lastMonth: { screenings: number; sales: number; walkAways: number };
 };
 
 /** What needs an admin's attention across the programme, and this week's totals. */
@@ -51,7 +55,14 @@ export function sampleDistributorSummary(): DistributorSummary {
     lowStock: [{ lensPower: "+2.00", left: 1 }],
     referralsToFollowUp: 3,
     waitingToSync: 4,
-    month: { screenings: 18, sales: 7, earnedCedis: 84, verifiedCedis: 60 },
+    month: {
+      screenings: 18,
+      sales: 7,
+      walkAways: 2,
+      earnedCedis: 84,
+      verifiedCedis: 60,
+    },
+    lastMonth: { screenings: 14, sales: 6, walkAways: 3 },
   };
 }
 

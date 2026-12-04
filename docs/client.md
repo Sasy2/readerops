@@ -255,7 +255,9 @@ Each role lands on a home that shows what needs doing first, then totals:
 
 - **Distributor (distributor app `/`):** the screening first (their core job), then **Needs attention** (stock
   deliveries to confirm, low lens powers, referred customers to follow up, records not sent
-  yet) and **This month** (screenings, sales, earnings).
+  yet) and **This month**: screenings, sales and walk-aways (customers who needed a power the
+  distributor had none of), each with last month's count under it (#121), then earnings.
+  Sample numbers until the server's #58.
 - **Admin (admin app `/`):** **Needs attention** (quality flags, low store stock, unconfirmed
   allocations, overdue credit, open referrals, payouts due), each opening its section, and
   **This week**. Sections under `/<section>` (admin app) show a placeholder until their ticket builds
