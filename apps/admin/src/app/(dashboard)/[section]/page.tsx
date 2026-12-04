@@ -9,9 +9,14 @@ import {
 
 type Props = { params: Promise<{ section: string }> };
 
-/** Prerender one placeholder per admin section; any other URL is a 404. */
+/** Sections that have their own page now, instead of this placeholder. */
+const BUILT: string[] = ["settings"]; // #103
+
+/** Prerender one placeholder per unbuilt admin section; any other URL is a 404. */
 export function generateStaticParams() {
-  return Object.keys(ADMIN_SECTIONS).map((section) => ({ section }));
+  return Object.keys(ADMIN_SECTIONS)
+    .filter((section) => !BUILT.includes(section))
+    .map((section) => ({ section }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
