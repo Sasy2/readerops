@@ -29,9 +29,7 @@ export function Greeting() {
       </p>
       <h1 className="text-[2.25rem] leading-tight font-semibold tracking-[-0.025em] sm:text-[2.75rem]">
         Good {part}, {firstName(user.full_name)}
-        <span className="block text-accent">
-          Here is what needs you today.
-        </span>
+        <span className="block text-accent">Here is what needs you today.</span>
       </h1>
     </div>
   );
