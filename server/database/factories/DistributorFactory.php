@@ -26,4 +26,12 @@ class DistributorFactory extends Factory
             'trained_on' => null,
         ];
     }
+
+    /**
+     * Trained, so they may screen (A-04).
+     */
+    public function trained(): static
+    {
+        return $this->state(['trained_on' => now()->subMonth()->toDateString()]);
+    }
 }

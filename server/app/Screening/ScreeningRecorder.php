@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Screening;
+
+use App\Models\Screening;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+/**
+ * Stores a screening the phone recorded, exactly once (S-93, S-106, X-06). The only place a
+ * screening is written; the rows can never change afterwards (S-107).
+ */
+class ScreeningRecorder
+{
+    /**
+     * Stores the screening and its symbols, or returns the one already stored under the same
+     * idempotency key. `created` is false for a retry.
+     *
+     * TODO(#34): score the raw records here and store the server's outcome with the row.
+     *
+     * @param  array<string, mixed>  $payload  the validated StoreScreeningRequest body
+     * @param  string  $distributorId  the signed-in distributor, never taken from the body
+     * @return array{screening: Screening, created: bool}
+     *
+     * @throws ConflictHttpException when the key or the id belongs to a different screening
+     */
+    public function record(array $payload, string $distributorId): array
+    {
+        $existing = $this->retryOf($payload, $distributorId);
+        if ($existing !== null) {
+            return ['screening' => $existing, 'created' => false];
+        }
+
+        try {
+            $screening = DB::transaction(fn (): Screening => $this->store($payload, $distributorId));
+        } catch (UniqueConstraintViolationException) {
+            // Two copies of the same sync raced past the check above: the other one won.
+            $existing = $this->retryOf($payload, $distributorId)
+                ?? throw new ConflictHttpException('A different screening already has this id.');
+
+            return ['screening' => $existing, 'created' => false];
+        }
+
+        return ['screening' => $screening, 'created' => true];
+    }
+
+    /**
+     * S-106: the screening already stored under this idempotency key, if any.
+     *
+     * @param  array<string, mixed>  $payload
+     *
+     * @throws ConflictHttpException when the key or the id is another distributor's or another screening's
+     */
+    private function retryOf(array $payload, string $distributorId): ?Screening
+    {
+        $byKey = Screening::where('idempotency_key', $payload['idempotency_key'])->first();
+        if ($byKey !== null) {
+            // X-01: never hand one distributor's screening to another, even by a reused key.
+            if ($byKey->distributor_id !== $distributorId || $byKey->id !== $payload['id']) {
+                throw new ConflictHttpException('This idempotency key belongs to a different screening.');
+            }
+
+            return $byKey;
+        }
+
+        if (Screening::whereKey($payload['id'])->exists()) {
+            throw new ConflictHttpException('A different screening already has this id.');
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function store(array $payload, string $distributorId): Screening
+    {
+        $screening = Screening::create([
+            'id' => $payload['id'],
+            'idempotency_key' => $payload['idempotency_key'],
+            'customer_id' => $payload['customer_id'],
+            'distributor_id' => $distributorId,
+            'protocol_version' => $payload['protocol_version'],
+            'calibration' => $payload['calibration'],
+            'started_at' => $payload['started_at'],
+            'ended_at' => $payload['ended_at'],
+            'step_times' => $payload['step_times'],
+            'brightness_confirmed' => $payload['brightness_confirmed'],
+            'ambient_lux' => $payload['ambient_lux'] === null ? null : (int) round((float) $payload['ambient_lux']),
+            'distance_string_confirmed' => $payload['distance_string_confirmed'],
+            'near_string_confirmed' => $payload['near_string_confirmed'],
+            'red_flag_answers' => $payload['red_flag_answers'],
+            'fit_attempts' => $payload['fit_attempts'],
+            'recommended_power' => $payload['recommended_power'],
+            'chosen_power' => $payload['chosen_power'],
+            'provisional_ladder' => $payload['ladder'],
+            'provisional_outcome' => $payload['provisional']['outcome'] ?? null,
+            'provisional_reason' => $payload['provisional']['reason'] ?? null,
+        ]);
+
+        $screening->symbols()->createMany(array_map(fn (array $symbol): array => [
+            'sequence' => $symbol['sequence'],
+            'phase' => $symbol['phase'],
+            'level_index' => $symbol['level_index'],
+            'n' => $symbol['n'],
+            'logmar' => $symbol['logmar'],
+            'eye' => $symbol['eye'] ?? null,
+            'pinhole' => $symbol['pinhole'] ?? null,
+            'lens_power' => $symbol['lens_power'] ?? null,
+            'shown' => $symbol['shown'],
+            'answered' => $symbol['answered'],
+            'response_ms' => $symbol['response_ms'],
+            'stroke_device_px' => $symbol['stroke_device_px'],
+            'shown_at' => $symbol['shown_at'],
+        ], $payload['symbols']));
+
+        return $screening;
+    }
+}
