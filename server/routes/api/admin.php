@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CreditController;
 use App\Http\Controllers\Admin\DistributorController;
 use App\Http\Controllers\Admin\PriceSettingController;
 use App\Http\Controllers\Admin\ProtocolVersionController;
+use App\Http\Controllers\Admin\ReferralController;
 use App\Http\Controllers\Admin\RegionController;
 use App\Http\Controllers\Admin\SmsMessageController;
 use App\Http\Controllers\Admin\SmsTemplateController;
@@ -81,3 +82,12 @@ Route::prefix('protocol-versions')->name('protocol-versions.')->whereNumber('pro
 // A-15, A-16, A-17, A-59: prices, commission and unit cost. Changes are audited (X-07).
 Route::get('/price-settings', [PriceSettingController::class, 'show'])->name('price-settings.show');
 Route::put('/price-settings', [PriceSettingController::class, 'update'])->name('price-settings.update');
+
+// A-45 to A-47: follow up every referral. The scorer raises them (#34); none are created or
+// deleted here.
+Route::prefix('referrals')->name('referrals.')->whereNumber('referral')->group(function (): void {
+    Route::get('/', [ReferralController::class, 'index'])->name('index');
+    Route::get('/{referral}', [ReferralController::class, 'show'])->name('show');
+    Route::put('/{referral}/assignee', [ReferralController::class, 'assign'])->name('assign');
+    Route::post('/{referral}/close', [ReferralController::class, 'close'])->name('close');
+});

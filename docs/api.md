@@ -565,6 +565,43 @@ it belongs to another distributor, `404` when it does not exist.
 
 Every distributor's requests, newest first, 50 per page, with `links` and `meta` as above.
 
+### Referrals: /api/admin/referrals
+
+A screening the server scores REFER raises one referral (S-26, raised by the scorer, #34).
+Admins follow each up: assign it to a distributor (A-46) and close it with how it ended
+(A-47). There is no endpoint to create or delete a referral.
+
+```json
+{
+  "id": 7,
+  "status": "open",
+  "days_open": 9,
+  "customer": { "id": 42, "name": "Ama Owusu", "phone": "+233241234567" },
+  "reason": "red_flag",
+  "screening_id": "4f77f608-2b62-3d7c-9fce-0eecc7487bbf",
+  "screened_by": { "id": "e6253f9f-…", "full_name": "Kofi Asante" },
+  "assignee": null,
+  "assigned_at": null,
+  "closed_at": null,
+  "close_note": null,
+  "created_at": "2026-11-25T10:05:02.000000Z"
+}
+```
+
+- `GET /api/admin/referrals`: **open referrals, longest waiting first** (A-45), 50 per page.
+  `days_open` counts whole days since it was raised (until it was closed, for closed ones).
+  Filter with `?status=` (`open`, `completed`, `declined`, `unreachable`) and
+  `?assigned_to=<distributor id>`. `GET /api/admin/referrals/{id}`: one referral.
+- `PUT /api/admin/referrals/{id}/assignee`: body `{ "distributor_id": "…" }`, an active
+  distributor (`422` "Choose an active distributor." otherwise). Assigning again replaces
+  the last assignee. `200` with the referral.
+- `POST /api/admin/referrals/{id}/close`: body `status` (`completed`, `declined` or
+  `unreachable`) and an optional `note` (max 255; never a diagnosis, S-75). `200` with the
+  referral.
+- Both return `409` once the referral is closed: a closed referral is final.
+- `customer.name` and `customer.phone` are `null` after the customer's personal data is
+  deleted (#29). Assigning and closing are in the audit log.
+
 ### GET /api/admin/price-settings
 
 The money values sales, commission and stock credit use (A-15, A-16, A-17, A-59).
