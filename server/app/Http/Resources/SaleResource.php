@@ -28,6 +28,8 @@ class SaleResource extends JsonResource
             /** S-89: the power that left your stock. */
             'sold_power' => $this->sold_power,
             'payment_method' => $this->payment_method,
+            /** D-29: the customer had already bought a pair. Set by the server. */
+            'second_pair' => $this->second_pair,
             /** When the phone recorded the sale. */
             'sold_at' => $this->sold_at,
             /** When the server stored it. */

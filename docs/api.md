@@ -1213,8 +1213,12 @@ Responses:
   ```json
   { "data": { "id": "c41d…", "idempotency_key": "5e1a…", "screening_id": "0b6f…",
     "customer_id": 42, "recommended_power": "2.00", "sold_power": "2.00",
-    "payment_method": "mobile_money", "sold_at": "…", "created_at": "…" } }
+    "payment_method": "mobile_money", "second_pair": false, "sold_at": "…",
+    "created_at": "…" } }
   ```
+
+  `second_pair` is `true` when the customer had already bought a pair, from any distributor
+  (D-29, A-33, D-40). The server sets it; the phone never sends it.
 
 - `200` with the same body when this `idempotency_key` was already stored (X-06). Nothing
   more leaves your stock.

@@ -50,12 +50,34 @@ class SaleTest extends TestCase
             ->assertJsonPath('data.customer_id', $this->screening->customer_id)
             ->assertJsonPath('data.recommended_power', '2.00')
             ->assertJsonPath('data.sold_power', '2.00')
-            ->assertJsonPath('data.payment_method', 'mobile_money');
+            ->assertJsonPath('data.payment_method', 'mobile_money')
+            ->assertJsonPath('data.second_pair', false);
         $this->assertSame(2, $this->stockOf('2.00'));
 
         $movement = StockMovement::sole();
         $this->assertSame([StockMovementType::Sold, -1, $this->distributor->id, $movement->id], [$movement->type, $movement->quantity, $movement->distributor_id, $sale->stock_movement_id]);
         $this->assertSame(0, QualityFlag::count());
+    }
+
+    public function test_a_customer_who_already_bought_gets_a_second_pair(): void
+    {
+        // D-29, A-33: their first pair came from another distributor (D-40).
+        $customerId = $this->screening->customer_id;
+        $earlier = Screening::factory()->create(['customer_id' => $customerId, 'distributor_id' => Profile::factory()->distributor(), 'started_at' => now()->subWeek()]);
+        Sale::factory()->create(['screening_id' => $earlier->id]);
+
+        $this->postJson('/api/distributor/sales', $this->sale())
+            ->assertCreated()
+            ->assertJsonPath('data.second_pair', true);
+    }
+
+    public function test_another_customers_purchase_does_not_make_a_second_pair(): void
+    {
+        Sale::factory()->create();
+
+        $this->postJson('/api/distributor/sales', $this->sale())
+            ->assertCreated()
+            ->assertJsonPath('data.second_pair', false);
     }
 
     public function test_a_retry_returns_the_sale_and_sells_nothing_more(): void

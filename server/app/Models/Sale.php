@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property PaymentMethod $payment_method
  * @property Carbon $sold_at
  * @property int $stock_movement_id
+ * @property bool $second_pair the customer had already bought a pair (D-29)
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -40,7 +41,7 @@ class Sale extends Model
      */
     protected $fillable = [
         'idempotency_key', 'screening_id', 'customer_id', 'distributor_id', 'recommended_power',
-        'sold_power', 'payment_method', 'sold_at', 'stock_movement_id',
+        'sold_power', 'payment_method', 'sold_at', 'stock_movement_id', 'second_pair',
     ];
 
     /**
@@ -53,6 +54,7 @@ class Sale extends Model
             'sold_power' => 'decimal:2',
             'payment_method' => PaymentMethod::class,
             'sold_at' => 'datetime',
+            'second_pair' => 'boolean',
         ];
     }
 
