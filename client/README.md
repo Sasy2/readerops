@@ -38,6 +38,9 @@ src/
     (distributor)/          Route group: not part of the URL
       layout.tsx            Distributor layout (phone first; app shell in #90)
       app/page.tsx          /app    Distributor home
+    (auth)/                 Sign-in pages, outside both guards so they never redirect to themselves
+      admin/sign-in/        /admin/sign-in  Admin email + password (#82)
+      app/sign-in/          /app/sign-in    Distributor phone + PIN (#83)
     (admin)/                Route group: not part of the URL
       layout.tsx            Admin layout (360 to 1920px; dashboard shell in #87)
       admin/page.tsx        /admin  Admin dashboard
@@ -263,7 +266,23 @@ signed-in, active admin. It uses `checkRoleAccess("admin")` from `src/lib/roleAc
   link cannot forward them elsewhere. Field mistakes show next to the field; sign-in failures
   (wrong details, account turned off, too many tries, no connection) show in `TopModal`. No
   second-factor step yet: MFA is off and out of scope (docs/auth.md, A-54).
-- The distributor guard (#89) can reuse `checkRoleAccess("distributor")`.
+- The distributor guard (#89) can reuse `checkRoleAccess("distributor")`, and should send
+  signed-out people to `/app/sign-in?next=<page>`.
+
+**Distributor sign-in (`/app/sign-in`, #83):** phone + PIN, built like the admin sign-in.
+
+- Both fields open the number keypad (`type="tel"`, and `inputMode="numeric"` on the PIN,
+  which keeps only 6 digits whatever is typed or pasted). Any common Ghana form works:
+  `024 123 4567`, `+233 24 123 4567`, `0241234567`.
+- Field mistakes show next to the field; sign-in failures show in `TopModal`: wrong phone or
+  PIN (with "ask Eyecon to reset it", since there is no self-service reset), account turned off
+  (A-05), too many tries (X-11), no connection.
+- After Supabase accepts the PIN, the profile is checked with `checkRoleAccess("distributor")`:
+  a distributor goes to `next` if `safeDistributorNext` (`src/lib/distributorSignIn.ts`) says it
+  is a distributor page, otherwise `/app`; an admin goes to `/admin`; a turned-off profile is
+  signed out again with the "turned off" message. If the API is unreachable they still go in:
+  the distributor app works offline.
+- Both sign-ins check `next` with `safeNextWithin` (`src/lib/safeNext.ts`).
 
 ## Admin frame (`src/components/admin`, #87)
 
