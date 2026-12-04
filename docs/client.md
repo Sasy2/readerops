@@ -321,6 +321,26 @@ A delivery or a new alert level reloads the totals and the low-stock list.
   over in person) and **Deactivate** (A-05, a danger confirmation; there is no way back in the
   app). Each shows its result in a toast and reloads the distributor.
 
+### Protocol (`/protocol`, #99)
+
+`apps/admin/src/app/(dashboard)/protocol`, rules in `apps/admin/src/lib/protocol.ts`.
+
+- **In use now** (A-13): the active version, who reviewed it and when; a warning when nothing
+  is published (distributors cannot screen yet).
+- **All versions** (A-14): newest first, badged Active, Replaced or Draft
+  (`GET /api/admin/protocol-versions`). **New draft from …** copies the active version (or the
+  newest) with the next minor number (`POST`) and opens it; hidden while a draft is open.
+- **Draft editor** (`/protocol/<id>`, A-12): every value in sections (who is screened and the
+  red-flag questions, starting power by age, reading levels, trial fit, distances and screen,
+  quality flags). Each field shows its unit; level fields pick from the ladder. **Save draft**
+  sends the whole version (`PUT`); the panel says when there are unsaved changes. Client
+  checks only "filled in and a number"; every other rule is the server's, and its errors
+  (`ladder.3.logmar`) show on the field.
+- **Publish** (A-68): reviewer and review date are required (blocked here too), then a
+  confirmation: every screening uses it at once and it never changes. Unsaved changes are
+  saved first. A published version opens read only, with **New draft from this**.
+- Field-by-field change history is in the audit log (Settings, #103).
+
 ## Auth (`packages/core/src/auth.ts`)
 
 The one auth module the whole app uses. Sign-in goes straight to Supabase Auth (Laravel never
