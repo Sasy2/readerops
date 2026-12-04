@@ -10,6 +10,10 @@ Swagger shows what is built.
 | GET | `/api/me` | any signed-in user | Who is signed in: see below |
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
+| GET | `/api/admin/regions` | admin | List regions: see below |
+| POST | `/api/admin/regions` | admin | Create a region: see below |
+| GET | `/api/admin/regions/{id}` | admin | One region: see below |
+| PATCH | `/api/admin/regions/{id}` | admin | Edit a region: see below |
 | GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
 
 ### GET /api/me
@@ -56,6 +60,25 @@ access ends at once, even with a token that hasn't expired.
 - `404` when `{id}` isn't an admin account (distributors are removed elsewhere).
 - `409` (`code: conflict`) when an admin tries to remove themselves.
 
+### Regions: /api/admin/regions
+
+The operating areas distributors work in (A-01). A region looks like:
+
+```json
+{ "id": 1, "name": "Ashanti", "description": "Kumasi and around" }
+```
+
+- `GET /api/admin/regions`: `200` with `{ "data": [region, …] }`, every region sorted by
+  name. Not paginated.
+- `POST /api/admin/regions`: body `{ "name": "Ashanti", "description": "Kumasi and around" }`.
+  `name` is required, at most 120 characters and unique; `description` is optional (at most
+  1000 characters). `201` with `{ "data": region }`.
+- `GET /api/admin/regions/{id}`: `200` with `{ "data": region }`.
+- `PATCH /api/admin/regions/{id}`: send only the fields to change; `"description": null`
+  clears it. `200` with `{ "data": region }`.
+- `422` with `details.name` when the name is missing, too long or already taken by another
+  region. `404` when `{id}` isn't a region.
+- Regions can't be deleted through the API.
 ### GET /api/admin/audit-logs
 
 Every create, update and delete of an audited record, newest first, 50 per page
