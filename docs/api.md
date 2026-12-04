@@ -118,6 +118,25 @@ access ends at once, even with a token that hasn't expired.
 
 The six SMS templates (A-57), in this order: `receipt`, `referral`, `reminder`,
 `second_pair_offer`, `aftercare`, `repayment_receipt`.
+
+```json
+{
+  "data": [
+    {
+      "key": "receipt",
+      "recipient": "customer",
+      "body": "Thank you for buying reading glasses from {distributor_name}. You paid GHS {amount} on {date}. Keep this SMS as your receipt.",
+      "placeholders": ["distributor_name", "amount", "date"],
+      "edited": false,
+      "updated_at": null
+    }
+  ]
+}
+```
+
+- `recipient` is `customer`, or `distributor` for `repayment_receipt` (D-44).
+- `edited` is `false` (and `updated_at` `null`) while the default text is in use.
+
 ### Regions: /api/admin/regions
 
 The operating areas distributors work in (A-01). A region looks like:
@@ -205,34 +224,6 @@ Every create, update and delete of an audited record, newest first, 50 per page
 {
   "data": [
     {
-      "key": "receipt",
-      "recipient": "customer",
-      "body": "Thank you for buying reading glasses from {distributor_name}. You paid GHS {amount} on {date}. Keep this SMS as your receipt.",
-      "placeholders": ["distributor_name", "amount", "date"],
-      "edited": false,
-      "updated_at": null
-    }
-  ]
-}
-```
-
-- `recipient` is `customer`, or `distributor` for `repayment_receipt` (D-44).
-- `edited` is `false` (and `updated_at` `null`) while the default text is in use.
-
-### PUT /api/admin/sms-templates/{key}
-
-Edit a template's text. Body: `{ "body": "Thanks! {distributor_name} got GHS {amount} on {date}." }`.
-The new text is used for every SMS sent from then on.
-
-- `200` with `{ "data": { …the template, as above } }`, the first edit included.
-- `404` when `{key}` isn't one of the six templates.
-- `422` with `details.body` when the text is empty, longer than 306 characters (two SMS
-  parts), or uses a placeholder this template doesn't have, e.g. `{amount}` in `referral`.
-
-### GET /api/admin/sms-messages
-
-Every SMS sent, newest first, 50 per page (`?page=2`), with its delivery status (A-58). Filter
-with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
       "id": 42,
       "user_id": "e6253f9f-0cab-46f7-bf66-616d8f21809e",
       "action": "updated",
@@ -253,6 +244,44 @@ with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
   changed fields.
 - `422` with `details` for a filter that isn't valid (`to` before `from`, unknown action).
 - The log is read only: there is no endpoint to edit or delete an entry (A-56).
+
+### PUT /api/admin/sms-templates/{key}
+
+Edit a template's text. Body: `{ "body": "Thanks! {distributor_name} got GHS {amount} on {date}." }`.
+The new text is used for every SMS sent from then on.
+
+- `200` with `{ "data": { …the template, as above } }`, the first edit included.
+- `404` when `{key}` isn't one of the six templates.
+- `422` with `details.body` when the text is empty, longer than 306 characters (two SMS
+  parts), or uses a placeholder this template doesn't have, e.g. `{amount}` in `referral`.
+
+### GET /api/admin/sms-messages
+
+Every SMS sent, newest first, 50 per page (`?page=2`), with its delivery status (A-58). Filter
+with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
+
+```json
+{
+  "data": [
+    {
+      "id": "9b2c4f7e-…",
+      "template": "receipt",
+      "recipient_type": "customer",
+      "recipient_id": "42",
+      "status": "sent",
+      "driver": "log",
+      "sent_at": "2026-12-04T10:00:00.000000Z",
+      "created_at": "2026-12-04T10:00:00.000000Z"
+    }
+  ],
+  "links": { "…": "…" },
+  "meta": { "current_page": 1, "per_page": 50, "total": 1, "…": "…" }
+}
+```
+
+- The phone number and the text are never returned or stored (X-14). `recipient_id` is the
+  customer id, or the distributor's profile id.
+- `422` with `details.status` or `details.template` for an unknown filter value.
 
 ### Stock by lens power
 
@@ -321,24 +350,6 @@ not low. `data` is `[]` when nobody is low.
 {
   "data": [
     {
-      "id": "9b2c4f7e-…",
-      "template": "receipt",
-      "recipient_type": "customer",
-      "recipient_id": "42",
-      "status": "sent",
-      "driver": "log",
-      "sent_at": "2026-12-04T10:00:00.000000Z",
-      "created_at": "2026-12-04T10:00:00.000000Z"
-    }
-  ],
-  "links": { "…": "…" },
-  "meta": { "current_page": 1, "per_page": 50, "total": 1, "…": "…" }
-}
-```
-
-- The phone number and the text are never returned or stored (X-14). `recipient_id` is the
-  customer id, or the distributor's profile id.
-- `422` with `details.status` or `details.template` for an unknown filter value.
       "distributor": { "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e", "full_name": "Kofi Asante" },
       "lens_power": 2.0,
       "quantity": 4,
