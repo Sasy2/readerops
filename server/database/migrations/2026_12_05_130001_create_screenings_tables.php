@@ -51,8 +51,8 @@ return new class extends Migration
             $table->json('provisional_ladder')->nullable();
             $table->enum('provisional_outcome', array_column(ScreeningOutcome::cases(), 'value'))->nullable();
             $table->string('provisional_reason', 32)->nullable();
-            // S-69: the server's outcome. Not null: the server scores a screening before it
-            // stores it, and an append-only row could never be filled in later.
+            // S-69: the server's outcome. Made nullable by 2026_12_06_100000 for screenings
+            // stored before server scoring (#34); see that migration.
             $table->enum('outcome', array_column(ScreeningOutcome::cases(), 'value'));
             $table->string('outcome_reason', 32);
             $table->timestamp('created_at')->useCurrent();

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Distributor\ScreeningController;
 use App\Http\Controllers\Distributor\StockRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,3 +16,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
 Route::post('/stock-requests', [StockRequestController::class, 'store'])->name('stock-requests.store');
 Route::get('/stock-requests/{stockRequest}', [StockRequestController::class, 'show'])->whereNumber('stockRequest')->name('stock-requests.show');
+
+// S-93, S-106: the only way a screening enters the system. Idempotent on idempotency_key.
+Route::post('/screenings', [ScreeningController::class, 'store'])->name('screenings.store');
