@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAccountController;
+use App\Http\Controllers\Admin\AllocationController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DistributorController;
 use App\Http\Controllers\Admin\PriceSettingController;
@@ -40,6 +41,7 @@ Route::patch('/distributors/{distributor}', [DistributorController::class, 'upda
 Route::put('/distributors/{distributor}/training', [DistributorController::class, 'recordTraining'])->whereUuid('distributor')->name('distributors.training.update');
 Route::post('/distributors/{distributor}/deactivate', [DistributorController::class, 'deactivate'])->whereUuid('distributor')->name('distributors.deactivate');
 Route::put('/distributors/{distributor}/pin', [DistributorController::class, 'resetPin'])->whereUuid('distributor')->name('distributors.pin.update');
+Route::get('/distributors/{distributor}/stock', [DistributorController::class, 'stock'])->whereUuid('distributor')->name('distributors.stock');
 // A-55: search the audit log. Read only: no route edits or deletes an entry (A-56).
 Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 
@@ -48,6 +50,11 @@ Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
 Route::post('/stock/receipts', [StockController::class, 'receive'])->name('stock.receipts.store');
 Route::put('/stock/thresholds', [StockController::class, 'setThreshold'])->name('stock.thresholds.update');
 Route::get('/stock/low', [StockController::class, 'low'])->name('stock.low');
+
+// A-19 to A-21, A-61: stock sent to distributors, pending until they confirm it (#39).
+Route::get('/allocations', [AllocationController::class, 'index'])->name('allocations.index');
+Route::post('/allocations', [AllocationController::class, 'store'])->name('allocations.store');
+Route::get('/allocations/{allocation}', [AllocationController::class, 'show'])->whereNumber('allocation')->name('allocations.show');
 
 // D-24: what distributors have asked for.
 Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
