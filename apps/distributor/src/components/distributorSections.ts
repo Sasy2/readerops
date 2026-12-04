@@ -5,7 +5,6 @@
  */
 export const DISTRIBUTOR_SECTIONS = {
   customers: { title: "Customers", ticket: 105 },
-  stock: { title: "Stock", ticket: 108 },
   earnings: { title: "Earnings", ticket: 119 },
 } satisfies Record<string, { title: string; ticket: number }>;
 

@@ -568,6 +568,7 @@ it belongs to another distributor, `404` when it does not exist.
 
 Every distributor's requests, newest first, 50 per page, with `links` and `meta` as above.
 
+
 ### Customers
 
 The person a distributor is serving (C-02). A distributor finds them by phone (D-06), or
@@ -656,6 +657,63 @@ Purchases and referrals are added here once those records exist.
 
 `screenings` is `[]` when there are none. `403` for another distributor's customer, `404`
 when the customer does not exist.
+
+### Referrals: /api/admin/referrals
+
+A screening the server scores REFER raises one referral (S-26, raised by the scorer, #34).
+Admins follow each up: assign it to a distributor (A-46) and close it with how it ended
+(A-47). There is no endpoint to create or delete a referral.
+
+```json
+{
+  "id": 7,
+  "status": "open",
+  "days_open": 9,
+  "customer": { "id": 42, "name": "Ama Owusu", "phone": "+233241234567" },
+  "reason": "red_flag",
+  "screening_id": "4f77f608-2b62-3d7c-9fce-0eecc7487bbf",
+  "screened_by": { "id": "e6253f9f-…", "full_name": "Kofi Asante" },
+  "assignee": null,
+  "assigned_at": null,
+  "closed_at": null,
+  "close_note": null,
+  "created_at": "2026-11-25T10:05:02.000000Z"
+}
+```
+
+- `GET /api/admin/referrals`: **open referrals, longest waiting first** (A-45), 50 per page.
+  `days_open` counts whole days since it was raised (until it was closed, for closed ones).
+  Filter with `?status=` (`open`, `completed`, `declined`, `unreachable`) and
+  `?assigned_to=<distributor id>`. `GET /api/admin/referrals/{id}`: one referral.
+- `PUT /api/admin/referrals/{id}/assignee`: body `{ "distributor_id": "…" }`, an active
+  distributor (`422` "Choose an active distributor." otherwise). Assigning again replaces
+  the last assignee. `200` with the referral.
+- `POST /api/admin/referrals/{id}/close`: body `status` (`completed`, `declined` or
+  `unreachable`) and an optional `note` (max 255; never a diagnosis, S-75). `200` with the
+  referral.
+- Both return `409` once the referral is closed: a closed referral is final.
+- `customer.name` and `customer.phone` are `null` after the customer's personal data is
+  deleted (#29). Assigning and closing are in the audit log.
+
+### DELETE /api/admin/customers/{id}/personal-data
+
+Deletes a customer's personal data on their request (C-09): their **name and phone number**
+are removed for good, and the phone can no longer find them. The customer row stays, with
+its screenings, sales and referrals, so statistics still count them. Date of birth, sex and
+language are kept for those statistics.
+
+- `204` with no body. Deleting again does nothing and still returns `204`.
+- `404` when there is no customer with this id.
+- The audit log records who did it and when (`action: updated`, `entity_type: customers`,
+  `new_values: { "personal_data_deleted_at": "…" }`), never the deleted values.
+- Afterwards `customer.name` and `customer.phone` are `null` wherever a customer appears,
+  e.g. in referrals. The same phone can register as a new customer.
+
+**Automatic deletion (X-16).** `php artisan customers:anonymise-expired` runs daily and does
+the same for every customer not screened for `CUSTOMER_RETENTION_DAYS` days (counted from
+registration for a customer never screened). The period is an open question (Q-29), so the
+job does nothing until the variable is set.
+
 
 ### GET /api/admin/price-settings
 
@@ -809,7 +867,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/screenings` | distributor | Submit raw trials, server scores and returns outcome |
+| POST | `/api/distributor/screenings` | distributor | Submit raw symbol records; the server scores and stores them once |
 | POST | `/api/sales` | distributor | Only against a screening scored BUY |
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |
 | POST | `/api/allocations/{id}/confirm` | distributor | Confirm receipt, enter quantities |
@@ -818,42 +876,93 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | GET | `/api/metrics` | admin | Programme metrics, filterable |
 | GET | `/api/flags` | admin | Quality flags |
 
-## POST /api/screenings
+## POST /api/distributor/screenings
 
-The phone sends observations only. Note there is no `outcome` field in the request.
+The only way a screening enters the system (S-93). The phone sends **what it observed**,
+field names in snake_case. It never sends a correctness value or an outcome (S-69): an
+`outcome`, `outcome_reason`, or a symbol's `correct` / `is_correct` is refused with `422`.
 
 ```json
 {
-  "id": "uuid",
-  "idempotency_key": "uuid",
+  "id": "0b6f…",
+  "idempotency_key": "9d2c…",
   "customer_id": 42,
-  "age": 52,
-  "red_flags": [],
-  "distance_va_fails": false,
-  "started_at": "2026-11-23T10:04:11Z",
-  "completed_at": "2026-11-23T10:05:02Z",
-  "calibration": { "pxPerMm": 11.4, "dpr": 3, "calibratedAt": "..." },
-  "lux": 320,
-  "distance_aid_used": true,
-  "trials": [
-    { "seq": 1, "level": 8, "logmar": 0.60, "shown": 90,
-      "answer": 90, "ms": 1840, "strokePx": 9.2 }
-  ]
-}
-```
-
-Response:
-
-```json
-{
-  "outcome": "BUY",
-  "reason": "nvi_detected",
-  "last_passed": 9,
-  "recommended_power": 2.00,
   "protocol_version": "1.0.0",
-  "flags": []
+  "calibration": {
+    "px_per_mm": 11.4, "dpr": 3, "screen_width": 412, "screen_height": 915,
+    "user_agent": "…", "calibrated_at": "2026-12-06T09:00:00Z", "smallest_drawable_index": 13
+  },
+  "started_at": "2026-12-06T10:00:00Z",
+  "ended_at": "2026-12-06T10:03:00Z",
+  "step_times": { "consent": "2026-12-06T10:00:00Z", "near": "2026-12-06T10:01:30Z" },
+  "brightness_confirmed": true,
+  "ambient_lux": 320,
+  "distance_string_confirmed": true,
+  "near_string_confirmed": true,
+  "red_flag_answers": [{ "question": "sudden_vision_loss", "answer": false }],
+  "symbols": [
+    { "sequence": 1, "phase": "near", "level_index": 10, "n": "N8", "logmar": 0.4,
+      "eye": "both", "pinhole": false, "lens_power": null, "shown": "up", "answered": "up",
+      "response_ms": 1840, "stroke_device_px": 9.2, "shown_at": "2026-12-06T10:01:40Z" }
+  ],
+  "fit_attempts": [{ "power": 2.0, "clarity": "at" }],
+  "recommended_power": 2.0,
+  "chosen_power": 2.0,
+  "ladder": { "smallest_passed_index": 9, "stop_reason": "failed_level" },
+  "provisional": { "outcome": "BUY", "reason": "fit_confirmed" }
 }
 ```
+
+- It maps one to one to the phone's `ScreeningRecord` (`apps/distributor/src/screening/types.ts`)
+  in snake_case, with two changes: the customer is sent as `customer_id` (register them
+  first), and `ambient_lux: "unknown"` is sent as `null`.
+- `calibration`, `ended_at`, `ambient_lux`, `ladder`, `provisional`, `recommended_power`
+  and `chosen_power` may be `null`; `symbols`, `step_times`, `red_flag_answers` and
+  `fit_attempts` may be empty (e.g. a screening that stopped at the red-flag questions).
+  Every key must be sent.
+- `customer_id` must be one of your own customers; `protocol_version` must be a
+  **published** version (A-13), not necessarily the active one, as an offline phone may
+  have run the previous one.
+- `ladder` and `provisional` are what the phone showed (S-73). They are stored to compare
+  with the server's result and never trusted.
+
+Responses:
+
+- `201` with the stored screening:
+
+  ```json
+  { "data": { "id": "0b6f…", "idempotency_key": "9d2c…", "customer_id": 42,
+    "protocol_version": "1.0.0", "started_at": "…", "ended_at": "…", "symbol_count": 1,
+    "outcome": "BUY", "outcome_reason": "fit_confirmed", "created_at": "…" } }
+  ```
+
+- `200` with the same body when this `idempotency_key` was already stored (S-106, X-06).
+  Nothing new is stored, even if the retry's body differs.
+- `409` when the key is already used by a different screening (another `id`, or another
+  distributor's), or the `id` is already used under another key.
+- `403` when your training has not been recorded yet (A-04).
+- **`outcome` is the server's, and it replaces the phone's (S-105).** Show it instead of
+  the phone's "pending check" result (S-73). It is `null` only for screenings stored
+  before server scoring existed. A `REFER` also raises a referral for admins (S-26).
+
+**How the outcome is decided (S-101 to S-104).** The first rule that stops the screening
+decides, in this order:
+
+| Rule | Outcome | `outcome_reason` |
+| --- | --- | --- |
+| Age under 18 on the screening day, from the date of birth | BLOCKED | `under_18` |
+| Age under the protocol's minimum age | REFER | `below_min_age` |
+| Any red-flag question answered yes | REFER | `red_flag` |
+| Fewer answers than the protocol's red-flag questions | INCOMPLETE | `red_flags_unanswered` |
+| An eye failed every distance run it finished (eyes open, then pinhole) | REFER | `distance_va` |
+| An eye has no finished distance run | INCOMPLETE | `distance_incomplete` |
+| Near ladder (`docs/architecture.md`): not impaired | NO_CORRECTION_NEEDED | `not_impaired` |
+| Near ladder: largest level failed | REFER | `no_level_passed` |
+| Near ladder: stopped early, or the next level couldn't be drawn | INCOMPLETE | `incomplete_level`, `incomplete_render` |
+| Impaired, and the age is in no row of the age table | REFER | `outside_age_table` |
+| Impaired, a trial power in range read to the pass mark at the fit-check level and clear "at" the string | BUY | `fit_confirmed` |
+| Impaired, finished fit tries but none confirmed | REFER | `no_fit` |
+| Impaired, no finished fit try (e.g. the power wasn't in stock) | INCOMPLETE | `walk_away` |
 
 ## Errors
 

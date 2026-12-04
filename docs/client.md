@@ -161,6 +161,9 @@ Shared building blocks for every screen. See them all, with every state, at
 | `ToastProvider`, `useToast`                                | Short confirmations that need no decision ("Customer saved") | Announced to screen readers; disappears after 6 seconds or on tap. Wrap the app (or a layout) in `ToastProvider`                                                                                                                                                                                |
 | `LoadingState`, `EmptyState`, `ErrorState`, `OfflineState` | The four states every screen needs                           | Icon, short title, one sentence, at most one action                                                                                                                                                                                                                                             |
 | `useApiData`, `ApiDataError` (`@readerops/ui/ApiData`)       | Pages that read from the API                                 | `useApiData<T>(path)` GETs on open and returns `{ data, loading, error, reload }`; `data` keeps the last answer while `reload()` runs, so a refresh after a save does not blank the page. `ApiDataError` shows the offline or error state with "Try again" |
+| `Badge`                                                    | A status word ("Active", "Overdue")                          | Tinted pill; `tone`: `success`, `warning`, `danger`, `info`, `neutral`. The word carries the meaning, never the colour alone |
+| `Pager`                                                    | The server's 50-per-page lists                               | "Page 2 of 5" with Previous and Next (labels can change); renders nothing when there is one page |
+| `TopModal`                                                 | Messages that need attention, and confirmations              | Drops in at the top. Pass `onAction` to make it a confirmation: action plus **Cancel**, focus starts on Cancel, `actionVariant="danger"` for hard-to-undo actions, `loading` while it runs. `children` go above the buttons (e.g. a field the action needs) |
 
 Rules these components follow, from research on older users and users with low literacy:
 
@@ -214,7 +217,8 @@ try {
 | --- | --- |
 | `lensPower.ts` | `stockedLensPowers()` (+1.00 to +3.00 in 0.25 steps, A-78, same as `server/config/protocol.php`) and `formatLensPower(2.25)` → `"+2.25"` |
 | `quantity.ts` | `quantityError(text, max, min = 1)`: the message for a typed number of pairs, or undefined |
-| `formatDate.ts` | `formatDate` ("4 Dec 2026") and `formatDateTime` ("4 Dec 2026, 14:05") |
+| `formatDate.ts` | `formatDate` ("4 Dec 2026"), `formatDateTime` ("4 Dec 2026, 14:05") and `todayIso()` ("2026-12-04", for date fields) |
+| `money.ts` | `formatPesewas(5000)` → `"GH₵ 50.00"`, `parseCedis("50.5")` → `{ pesewas: 5050 }` (exact, no floats), `pesewasToCedisText`. The API counts money in whole pesewas; screens show and take cedis |
 | `stockRequest.ts` | The `StockRequest` type both apps receive (D-24) |
 
 ## Offline (PWA)
@@ -260,6 +264,20 @@ The numbers come from `packages/core/src/sampleData.ts` until their endpoints ex
 Shared pieces: `AttentionList` (only items with a count above 0; "Nothing needs attention right
 now" otherwise) and `StatTiles` in `packages/ui/src`.
 
+## Distributor pages
+
+### Stock (`/stock`, #108, part)
+
+`apps/distributor/src/app/(app)/stock`, rules in `apps/distributor/src/lib/stockRequest.ts`.
+
+- **Ask for more stock** (D-24): a lens power, 1 to 1000 pairs and an optional note
+  (`POST /api/distributor/stock-requests`). With no connection nothing is sent: a `TopModal`
+  says so and the form keeps what was typed. Queueing it to send later waits for the offline
+  queue (#107).
+- **Your requests**: your own, newest first, 50 per page (`GET /api/distributor/stock-requests`).
+- Your stock by lens power, confirming deliveries and the low-stock warning wait for the
+  server's #39; the page says they are coming.
+
 ## Admin pages
 
 ### Stock (`/stock`, #95)
@@ -275,6 +293,27 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 - **Stock requests** (D-24): what distributors asked for, newest first, paged
   (`GET /api/admin/stock-requests`). Read only; stock is sent with an allocation (#96).
 
+- **Sent to distributors** (#96, A-20): allocations, newest first, paged, opening on **Not
+  confirmed** (`GET /api/admin/allocations?status=`). The same list, for one distributor, is on
+  their page.
+- **Send stock** (`/stock/allocate`, #96, A-19, A-61): an active distributor, one line per power
+  (each option shows the pairs in the store), and the day they must pay by
+  (`POST /api/admin/allocations`). Nothing leaves the store until they confirm; a line asking
+  for more than is free shows the server's message on that line. From a distributor's page,
+  `?distributor=<id>` chooses them and the form returns there.
+
+- **Record a return** (`/stock/return`, #97, A-26): a distributor (deactivated ones too), the
+  powers they hold with their counts, an optional note (`POST /api/admin/stock/returns`). The
+  store goes up; what they owe goes down.
+- **Write off** (`/stock/write-off`, #97, A-27): from Eyecon's store or a distributor, with a
+  **required reason** (`POST /api/admin/stock/write-offs`). A red button, because it removes
+  stock for good. Rules in `apps/admin/src/lib/stockAdjustments.ts`.
+- Both open from `/stock` or the distributor's **Stock they hold** (`?distributor=<id>`, and the
+  form returns there). Asking for more than is held shows the server's message on that line.
+
+Every stock form (receive, send, return, write off) uses `StockLines` for its power lines.
+`useDistributorOptions()` (`apps/admin/src/lib`) reads every page of distributors for pickers.
+
 A delivery or a new alert level reloads the totals and the low-stock list.
 
 ### Regions (`/regions`, #94)
@@ -285,7 +324,95 @@ A delivery or a new alert level reloads the totals and the low-stock list.
 - **Add a region**: name (unique) and an optional description (`POST /api/admin/regions`).
 - **Edit** opens the same form inside the region's row (`PATCH /api/admin/regions/{id}`); a
   blank description clears it.
-- **Assign distributors** shows "Coming soon" until the distributors endpoint exists (#20).
+- A distributor's region is changed on their own page (#92).
+
+### Distributors (`/distributors`, #92)
+
+`apps/admin/src/app/(dashboard)/distributors`, rules in `apps/admin/src/lib/distributors.ts`.
+
+- **List** (A-01): everyone, active and deactivated, sorted by name, 50 per page, with status
+  (Active, Not trained, Deactivated), region, stock held and last activity
+  (`GET /api/admin/distributors`). The name opens their page.
+- **Register** (`/distributors/new`, A-02): name, Ghana phone, region, community and a 6-digit
+  PIN (`POST /api/admin/distributors`). Needs at least one region. A modal repeats the PIN,
+  because the admin hands it over in person, then opens the new distributor's page.
+- **Detail** (`/distributors/<id>`): region and community, with **Change** to move them
+  (`PATCH`, A-07); training date, registration and last activity; the stock they hold by lens
+  power (`GET /api/admin/distributors/{id}/stock`, A-22). An unknown id says "Distributor not
+  found".
+- **Access** (#93), beside the details: **Record training** / **Correct date** (A-03; until it is
+  set they cannot screen, A-04), **Reset PIN** (A-06, the new PIN typed in a confirmation, handed
+  over in person) and **Deactivate** (A-05, a danger confirmation; there is no way back in the
+  app). Each shows its result in a toast and reloads the distributor.
+
+### Protocol (`/protocol`, #99)
+
+`apps/admin/src/app/(dashboard)/protocol`, rules in `apps/admin/src/lib/protocol.ts`.
+
+- **In use now** (A-13): the active version, who reviewed it and when; a warning when nothing
+  is published (distributors cannot screen yet).
+- **All versions** (A-14): newest first, badged Active, Replaced or Draft
+  (`GET /api/admin/protocol-versions`). **New draft from …** copies the active version (or the
+  newest) with the next minor number (`POST`) and opens it; hidden while a draft is open.
+- **Draft editor** (`/protocol/<id>`, A-12): every value in sections (who is screened and the
+  red-flag questions, starting power by age, reading levels, trial fit, distances and screen,
+  quality flags). Each field shows its unit; level fields pick from the ladder. **Save draft**
+  sends the whole version (`PUT`); the panel says when there are unsaved changes. Client
+  checks only "filled in and a number"; every other rule is the server's, and its errors
+  (`ladder.3.logmar`) show on the field.
+- **Publish** (A-68): reviewer and review date are required (blocked here too), then a
+  confirmation: every screening uses it at once and it never changes. Unsaved changes are
+  saved first. A published version opens read only, with **New draft from this**.
+- Field-by-field change history is in the audit log (Settings, #103).
+
+### Credit (`/credit`, #98)
+
+`apps/admin/src/app/(dashboard)/credit`, rules in `apps/admin/src/lib/credit.ts`. Money comes in
+whole pesewas and shows as cedis (`@readerops/core/money`).
+
+- **Totals**: owed in all, how many are overdue and what they owe.
+- **Balances** (A-59, A-64, A-65): every distributor with what they owe, the next due date and
+  a badge (Overdue, Owing, Paid up); **Everyone / Overdue only** (`GET /api/admin/credit`,
+  `?overdue=true`). Overdue rows are tinted. The name opens their page at **Credit**.
+- **On the distributor's page**: the balance, **Record a repayment** while they owe anything
+  (amount in cedis, at most what they owe; paid on today or earlier; optional note, A-62, A-63,
+  `POST …/repayments`) and the full history, newest first (A-67): stock received, returned and
+  repayments, with amounts signed.
+
+### Referrals (`/referrals`, #101)
+
+`apps/admin/src/app/(dashboard)/referrals`, rules in `apps/admin/src/lib/referrals.ts`.
+
+- **Open / Completed / Declined / Unreachable** (`GET /api/admin/referrals?status=`, 50 per
+  page). Open referrals come longest waiting first (A-45), each badged "Waiting 9 days".
+- Each card: the customer (phone is a `tel:` link; "Name deleted on request" after C-09), why
+  the screening referred them in plain words (never a diagnosis, S-75), who screened them and
+  who follows up ("Nobody yet" in amber).
+- **Assign / Reassign** (A-46): an active distributor (`PUT …/assignee`).
+- **Close referral** (A-47): a confirmation with how it ended (completed, declined,
+  unreachable) and an optional note (`POST …/close`). A closed referral is final; if someone
+  closed it meanwhile (`409`), the list reloads.
+
+### Settings (`/settings`)
+
+`apps/admin/src/app/(dashboard)/settings`.
+
+- **Prices and commission** (#100, A-15 to A-17, A-59): selling price, commission per sale,
+  commission on a second pair and unit cost, typed in cedis and sent as whole pesewas
+  (`GET`/`PUT /api/admin/price-settings`, rules in `apps/admin/src/lib/priceSettings.ts`). All
+  four are required. Empty until first set: there are no defaults (Q-05, Q-06). Shows when they
+  last changed; the history of changes is in the audit log.
+- **Admins** (#103, A-52, A-53): everyone with admin access, badged Invited or Active, with
+  **Remove** for everyone but you (a danger confirmation; `DELETE /api/admin/admins/{id}`), and
+  **Invite an admin** below, which reloads the list.
+- **SMS messages** (#103, A-57): the six texts, each with when it is sent and whether it is the
+  default. **Edit** opens it in place, with the placeholders it may use and a live count
+  ("120 of 306 characters, 1 SMS"). Checks match the server: not empty, at most 306
+  characters, only that template's placeholders (`PUT /api/admin/sms-templates/{key}`).
+- **Audit log** (`/settings/audit-log`, #103, A-55, A-56): search by who (admins and
+  distributors), what they did (added, changed, removed) and a date range; filters apply on
+  **Search**. Newest first, 50 per page, each change listed field by field
+  ("Name: Kumasi → Kumasi North"). Read only. Rules in `apps/admin/src/lib/auditLog.ts`.
 
 ## Auth (`packages/core/src/auth.ts`)
 

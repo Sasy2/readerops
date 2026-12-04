@@ -20,6 +20,19 @@ The phone records what symbol was shown and what the customer answered. It sends
 those raw trials. The server recomputes correctness, applies the pass rule, finds
 the threshold, checks it against the protocol, and returns the outcome.
 
+The near acuity ladder is scored by `App\Screening\AcuityLadder` from the near-phase
+symbols and the protocol version the phone ran (S-94 to S-100):
+
+- A level counts only when all its symbols were shown. It passes at the pass mark
+  (3 of 5); a symbol not seen is wrong.
+- The result is the smallest level passed. At or better than the impairment line
+  (logMAR 0.27) it is **not impaired**, whatever came after.
+- Worse than the line it is **impaired** once the next smaller level was shown and
+  failed. If that level was never shown, it is **incomplete_render** when the screen
+  could not draw it above the render floor, and **incomplete_level** otherwise.
+- With nothing passed it is **no_level_passed** only if the largest level (N64) was
+  failed, otherwise **incomplete_level**.
+
 If the phone could send a result, a distributor could send any result, and the
 link between a verified screening and a commission would be decoration. That link
 is the product.
@@ -53,6 +66,9 @@ is the product.
   Lookups go through `phone_hash`, an HMAC-SHA256 of the normalised number keyed with
   `APP_KEY`, so `024 123 4567` and `+233241234567` find the same customer. Rotating
   `APP_KEY` needs a re-encryption job for both columns
+- On request an admin deletes a customer's name and phone (C-09); a daily job does the same
+  after `CUSTOMER_RETENTION_DAYS` without a screening (X-16, off until Q-29 is decided). The
+  row and its screenings stay, so statistics still count
 
 ## Logging
 

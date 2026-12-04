@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Distributor\CustomerController;
+use App\Http\Controllers\Distributor\ScreeningController;
 use App\Http\Controllers\Distributor\StockRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,3 +23,6 @@ Route::get('/stock-requests/{stockRequest}', [StockRequestController::class, 'sh
 Route::post('/customers/lookup', [CustomerController::class, 'lookup'])->name('customers.lookup');
 Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
 Route::get('/customers/{customer}/history', [CustomerController::class, 'history'])->whereNumber('customer')->name('customers.history');
+
+// S-93, S-106: the only way a screening enters the system. Idempotent on idempotency_key.
+Route::post('/screenings', [ScreeningController::class, 'store'])->name('screenings.store');

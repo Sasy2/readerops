@@ -13,6 +13,7 @@ import {
 } from "@/lib/stock";
 import { LowStockList } from "./LowStockList";
 import { ReceiveStockForm } from "./ReceiveStockForm";
+import { AllocationsList } from "./AllocationsList";
 import { StockRequestsList } from "./StockRequestsList";
 import { StockTable } from "./StockTable";
 
@@ -112,6 +113,21 @@ export function StockStore() {
           </Card>
         </section>
       </div>
+
+      <section
+        aria-labelledby="allocations-heading"
+        className="flex flex-col gap-3"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="allocations-heading" className="text-heading font-semibold">
+            Sent to distributors
+          </h2>
+          <p className="text-ink-muted">
+            Stock stays in the store until the distributor confirms it arrived.
+          </p>
+        </div>
+        <AllocationsList />
+      </section>
 
       <StockRequestsList />
     </>

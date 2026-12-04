@@ -1,61 +1,61 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronRightIcon } from "@readerops/ui/icons";
 import { Card } from "@readerops/ui/Card";
-import { EmptyState } from "@readerops/ui/StateMessage";
-import { InviteAdminForm } from "./InviteAdminForm";
+import { AdminsSection } from "./AdminsSection";
+import { PriceSettingsForm } from "./PriceSettingsForm";
+import { SmsTemplates } from "./SmsTemplates";
 
 export const metadata: Metadata = { title: "Settings · ReaderOps" };
 
 /**
- * /settings (#103): administration. Inviting admins works end to end (A-52). The rest waits for
- * its endpoint: listing and removing admins (#167), the audit log (#18) and SMS templates (#49).
+ * /settings (#103): administration. Prices and commission (#100, A-15 to A-17), admins with
+ * invite and remove (A-52, A-53), the SMS texts (A-57), and a link to the audit log (A-55).
  */
 export default function SettingsPage() {
   return (
     <>
       <h1 className="text-title font-semibold">Settings</h1>
 
-      <section aria-labelledby="invite-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="prices-heading" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="invite-heading" className="text-heading font-semibold">
-            Invite an admin
+          <h2 id="prices-heading" className="text-heading font-semibold">
+            Prices and commission
           </h2>
           <p className="text-ink-muted">
-            Admins can manage distributors, stock, the screening protocol and
-            payouts.
+            The amounts every sale, payout and stock debt is worked out with.
           </p>
         </div>
         <Card>
-          <InviteAdminForm />
+          <PriceSettingsForm />
         </Card>
       </section>
 
-      <ComingSoon
-        heading="Admins"
-        message="The list of admins, with Remove, comes when the server can list them (#167)."
-      />
-      <ComingSoon
-        heading="Audit log"
-        message="Search every change by person, action and date (#18)."
-      />
-      <ComingSoon
-        heading="SMS templates"
-        message="Edit the receipt, referral and reminder messages (#49)."
-      />
-    </>
-  );
-}
+      <AdminsSection />
+      <SmsTemplates />
 
-function ComingSoon({
-  heading,
-  message,
-}: {
-  heading: string;
-  message: string;
-}) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-heading font-semibold">{heading}</h2>
-      <EmptyState title="Coming soon" message={message} />
-    </section>
+      <section aria-labelledby="audit-heading" className="flex flex-col gap-3">
+        <h2 id="audit-heading" className="text-heading font-semibold">
+          Audit log
+        </h2>
+        <Link
+          href="/settings/audit-log"
+          className="flex min-h-touch items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-4 hover:bg-surface-subtle"
+        >
+          <span className="flex flex-col">
+            <span className="font-semibold text-accent">
+              Open the audit log
+            </span>
+            <span className="text-label text-ink-muted">
+              Search every change by person, action and date.
+            </span>
+          </span>
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="size-5 shrink-0 text-ink-subtle"
+          />
+        </Link>
+      </section>
+    </>
   );
 }

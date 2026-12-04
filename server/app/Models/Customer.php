@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A person screened (C-02). The phone is encrypted at rest (X-14) and found through
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $sex `female` or `male`
  * @property string $language
  * @property Carbon $consented_at
+ * @property Carbon|null $personal_data_deleted_at
  * @property string $distributor_id
  * @property-read Profile $distributor
  */
@@ -65,6 +67,32 @@ class Customer extends Model
     }
 
     /**
+     * C-09: deletes the name and phone, keeping the row so their screenings, sales and
+     * referrals still count in statistics. Records who did it in the audit log, without the
+     * deleted values. Deleting again changes nothing.
+     *
+     * @param  string|null  $deletedBy  the admin's Supabase user id; null for the retention job
+     */
+    public function deletePersonalData(?string $deletedBy): void
+    {
+        if ($this->personal_data_deleted_at !== null) {
+            return;
+        }
+
+        DB::transaction(function () use ($deletedBy): void {
+            $this->forceFill(['name' => null, 'phone' => null, 'personal_data_deleted_at' => now()])->save();
+
+            AuditLog::create([
+                'user_id' => $deletedBy,
+                'action' => 'updated',
+                'entity_type' => $this->getTable(),
+                'entity_id' => (string) $this->id,
+                'new_values' => ['personal_data_deleted_at' => $this->personal_data_deleted_at->toIso8601String()],
+            ]);
+        });
+    }
+
+    /**
      * @param  Builder<Customer>  $query
      * @return Builder<Customer>
      */
@@ -82,6 +110,7 @@ class Customer extends Model
             'phone' => 'encrypted',
             'date_of_birth' => 'date',
             'consented_at' => 'datetime',
+            'personal_data_deleted_at' => 'datetime',
         ];
     }
 
