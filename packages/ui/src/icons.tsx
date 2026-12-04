@@ -149,3 +149,37 @@ export function WalletIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** House: the home page (distributor bottom navigation, #90). */
+export function HomeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="m3 10 9-7 9 7" />
+      <path d="M5 9v11h14V9" />
+      <path d="M10 20v-6h4v6" />
+    </Icon>
+  );
+}
+
+/** Tumbling E, arms right: the near vision screening (distributor bottom navigation, #90). */
+export function ScreeningIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M6 4v16" />
+      <path d="M6 4h12" />
+      <path d="M6 12h12" />
+      <path d="M6 20h12" />
+    </Icon>
+  );
+}
+
+/** Door with an arrow out: sign out. */
+export function SignOutIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
+    </Icon>
+  );
+}

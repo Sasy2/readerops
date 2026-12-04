@@ -280,12 +280,92 @@ try {
 
 - **Tokens:** importing `@/lib/auth` connects it to the API client, so every `apiRequest`
   sends `Authorization: Bearer <access token>`. Supabase refreshes the token by itself.
-- **Session:** kept on the device (`localStorage`, key `readerops-auth`), so a distributor stays
-  signed in through days without a network (D-03, #84).
+- **Session lifecycle (#84):**
+  - **Kept on the device** (`localStorage`, key `readerops-auth`) and refreshed by Supabase
+    before the 1-hour access token expires, while online.
+  - **Offline (D-03):** Supabase cannot refresh, so it reports "no session" once the hour is
+    up. `getSession()` then uses the saved session for up to `OFFLINE_SESSION_DAYS` (7) days
+    since its last refresh (`packages/core/src/offlineSession.ts`), so a distributor stays signed
+    in in the field. Only a **network** failure counts: a token Supabase rejects signs them out.
+    Back online, the token refreshes normally; the server never accepts an expired token.
+  - **After sign-in:** each sign-in screen sends the person to their side, from `/api/me`
+    (#82, #83). **Sign out:** the admin menu (#87) and the distributor header (#90). Both use
+    `signOut()`, which works offline and only ends this device's session.
 - **Phone logins:** a phone becomes the internal login `233241234567@phone.readerops.invalid`
   (`packages/core/src/phone.ts`); see `docs/auth.md` > Distributor sign-in.
 - Route guards (#86, #89) should check `getSession()` first (offline-safe), then `getUser()`
   for the role.
+
+## Near vision screening (`apps/distributor/src/screening`, #67)
+
+The whole screening runs on the phone at `/test`, with no login and no server yet: it records
+raw answers only and works out a **provisional** outcome ("Pending check"). The server rescores
+everything later (#30), and its result wins (S-105).
+
+### The step contract (#68)
+
+`ScreeningFlow.tsx` runs the steps in order. Each step is a client component that receives
+`StepProps` (`flow.ts`) and nothing else:
+
+| Prop | What it is for |
+| --- | --- |
+| `protocol` | Every number the screening uses (`protocol.ts`, `DEFAULT_PROTOCOL`): ladder, thresholds, distances, age table, red flags. Never hard-code one in a step |
+| `record` | The screening so far (`types.ts` > `ScreeningRecord`) |
+| `update(patch)` | Merge fields into the record |
+| `addSymbols(records)` | Append raw symbol answers; sequence numbers are assigned here |
+| `calibration`, `setCalibration` | The phone's bank-card calibration (S-01 to S-09) |
+| `next()` | Go to the next step |
+| `end(outcome, reason)` | Stop with a provisional outcome (BUY, REFER, BLOCKED, NO_CORRECTION_NEEDED, INCOMPLETE) |
+| `step`, `totalSteps` | For the "Step 3 of 9" indicator (S-17) |
+
+**Add or reorder a step:** write it in `steps/` against `StepProps`, then add it to the `STEPS`
+list in `ScreeningFlow.tsx`. A step owns its own sub-screens (e.g. handover → string check →
+practice → ladder in `NearStep`) with local state.
+
+**Order** (Test protocol §2): customer → calibration → setup → health history → distance check
+→ near test → result → trial fit → aftercare.
+
+### Building blocks
+
+- `SymbolRun`: shows N symbols of one size, one at a time, with a 250 ms blank between them
+  (S-51); answers by **swipe only** (keyboard arrows also work); "I can't see it"; restarts the
+  level if the app loses focus (S-16); never shows whether an answer was right (S-49).
+- `Optotype` + `optotype.ts`: the tumbling E at an exact physical size (S-53 to S-58), with the
+  ISO 8596 white field around it.
+- `ladder.ts`: the near acuity ladder as a pure, tested state machine (S-59 to S-67).
+- `records.ts`: saves each finished screening in IndexedDB (S-70); the end screen exports them
+  as JSON.
+
+### Decisions that differ from the requirements
+
+| Requirement | What the screening does | Why |
+| --- | --- | --- |
+| S-21, S-22 age gate | Off (`protocol.ageGate: false`) | So testers of any age can run it; must be on before real screening |
+| S-78 age outside the table | Uses the nearest row | Same reason |
+| S-45 arrow buttons | **Swipe only**, plus keyboard arrows | Team decision; update S-45/S-46 in the requirements |
+| S-52 / A-81 unseen timeout | None: a symbol stays until answered | Team decision; answers Q-47 |
+| S-29 one eye at a time | Distance check with **both eyes** together | Team decision (Test protocol §2) |
+| S-79 stock check | Every power counts as in stock | No stock endpoint yet (#106) |
+| S-15 ambient light | Recorded as "unknown" | Browsers do not expose the light sensor |
+| Render floor (Q-41) | 3 device px | Open question; the protocol doc says 6 CSS px |
+## CAPTCHA (`@readerops/ui/Turnstile`, #151)
+
+Both sign-in screens can carry a Cloudflare Turnstile token, which Supabase checks when its
+CAPTCHA protection is on, so automated password guessing is refused.
+
+- **Optional per app:** the widget appears only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set in
+  that app's `.env.local`. Leave it empty and sign-in works without CAPTCHA.
+- **It must be set wherever Supabase has CAPTCHA on** (Authentication > Attack Protection, or
+  `[auth.captcha]` in `server/supabase/config.toml` locally, #16). Once Supabase requires it,
+  every sign-in without a token is refused. Turn both on together.
+- **Test keys** (local work, no Cloudflare account): site key `1x00000000000000000000AA` always
+  passes, `2x00000000000000000000AB` always fails. Supabase's matching test secret is
+  `1x0000000000000000000000000000000AA`. The secret goes only into Supabase, never into an app.
+- "Interaction only": most people never see a puzzle. Each token works once, so the form asks
+  for a new one after every failed attempt. If the check cannot load (often offline: sign-in
+  needs a connection anyway), it says so and offers **Try again**.
+- Failures, in `TopModal`: "Security check failed" (Supabase refused the token) and "Security
+  check not finished" (Sign in tapped before the check finished).
 
 ## Route guards
 

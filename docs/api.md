@@ -13,6 +13,19 @@ Swagger shows what is built.
 | GET | `/api/admin/sms-templates` | admin | Every SMS template and its text: see below |
 | PUT | `/api/admin/sms-templates/{key}` | admin | Edit an SMS template's text: see below |
 | GET | `/api/admin/sms-messages` | admin | Sent SMS and their delivery status: see below |
+| GET | `/api/admin/regions` | admin | List regions: see below |
+| POST | `/api/admin/regions` | admin | Create a region: see below |
+| GET | `/api/admin/regions/{id}` | admin | One region: see below |
+| PATCH | `/api/admin/regions/{id}` | admin | Edit a region: see below |
+| GET | `/api/admin/audit-logs` | admin | Search the audit log: see below |
+| GET | `/api/admin/stock` | admin | Stock totals by lens power: see below |
+| POST | `/api/admin/stock/receipts` | admin | Record stock received: see below |
+| PUT | `/api/admin/stock/thresholds` | admin | Set a low-stock threshold: see below |
+| GET | `/api/admin/stock/low` | admin | Distributors low on stock: see below |
+| GET | `/api/admin/stock-requests` | admin | Every distributor's stock requests: see below |
+| POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
+| GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
+| GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
 
 ### GET /api/me
 
@@ -62,6 +75,36 @@ access ends at once, even with a token that hasn't expired.
 
 The six SMS templates (A-57), in this order: `receipt`, `referral`, `reminder`,
 `second_pair_offer`, `aftercare`, `repayment_receipt`.
+### Regions: /api/admin/regions
+
+The operating areas distributors work in (A-01). A region looks like:
+
+```json
+{ "id": 1, "name": "Ashanti", "description": "Kumasi and around" }
+```
+
+- `GET /api/admin/regions`: `200` with `{ "data": [region, …] }`, every region sorted by
+  name. Not paginated.
+- `POST /api/admin/regions`: body `{ "name": "Ashanti", "description": "Kumasi and around" }`.
+  `name` is required, at most 120 characters and unique; `description` is optional (at most
+  1000 characters). `201` with `{ "data": region }`.
+- `GET /api/admin/regions/{id}`: `200` with `{ "data": region }`.
+- `PATCH /api/admin/regions/{id}`: send only the fields to change; `"description": null`
+  clears it. `200` with `{ "data": region }`.
+- `422` with `details.name` when the name is missing, too long or already taken by another
+  region. `404` when `{id}` isn't a region.
+- Regions can't be deleted through the API.
+### GET /api/admin/audit-logs
+
+Every create, update and delete of an audited record, newest first, 50 per page
+(`?page=2`). Optional filters (A-55):
+
+| Query | Example | Meaning |
+| --- | --- | --- |
+| `user_id` | `e6253f9f-…` | Changes made by this user |
+| `action` | `updated` | `created`, `updated` or `deleted` |
+| `from` | `2026-12-01` | On or after this day |
+| `to` | `2026-12-02` | On or before this day (whole day included) |
 
 ```json
 {
@@ -95,6 +138,89 @@ The new text is used for every SMS sent from then on.
 
 Every SMS sent, newest first, 50 per page (`?page=2`), with its delivery status (A-58). Filter
 with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
+      "id": 42,
+      "user_id": "e6253f9f-0cab-46f7-bf66-616d8f21809e",
+      "action": "updated",
+      "entity_type": "regions",
+      "entity_id": "7",
+      "old_values": { "name": "Kumasi" },
+      "new_values": { "name": "Kumasi North" },
+      "created_at": "2026-12-02T09:15:00.000000Z"
+    }
+  ],
+  "links": { "…": "…" },
+  "meta": { "current_page": 1, "per_page": 50, "total": 1, "…": "…" }
+}
+```
+
+- `user_id` is `null` for changes made by the system. `old_values` is `null` for
+  `created`, `new_values` is `null` for `deleted`; on `updated` both hold only the
+  changed fields.
+- `422` with `details` for a filter that isn't valid (`to` before `from`, unknown action).
+- The log is read only: there is no endpoint to edit or delete an entry (A-56).
+
+### Stock by lens power
+
+Stock is counted per lens power, in dioptres (`2.25`). A lens power must be inside the
+protocol's power range, on its step: 1.00 to 3.00 in steps of 0.25 for now
+(`server/config/protocol.php`, A-78, until protocol versions exist, #22). Anything else is
+`422`. Powers come back as JSON numbers (`2.25`, `2.0`).
+
+Every change to a quantity writes a `stock_movements` row in the same transaction, and every
+change to `store_stock` is in the audit log.
+
+### GET /api/admin/stock
+
+A-23: for each lens power that is stocked or has a threshold, lowest first: the pairs in
+Eyecon's store, held by all distributors together, and in all. `totals` adds up every power.
+
+```json
+{
+  "data": [
+    { "lens_power": 2.0, "store": 30, "distributors": 10, "total": 40, "low_stock_threshold": 5 },
+    { "lens_power": 2.5, "store": 0, "distributors": 3, "total": 3, "low_stock_threshold": null }
+  ],
+  "totals": { "store": 30, "distributors": 13, "total": 43 }
+}
+```
+
+`data` is `[]` and every total `0` before any stock exists.
+
+### POST /api/admin/stock/receipts
+
+A-18: add a delivery to Eyecon's store, one line per lens power. All lines are saved or none.
+
+```json
+{
+  "items": [
+    { "lens_power": 1.5, "quantity": 40 },
+    { "lens_power": 2.25, "quantity": 12 }
+  ],
+  "note": "Delivery 0042"
+}
+```
+
+- `201` with the movements written, one per line:
+  `{ "data": [{ "id", "type": "received", "lens_power", "quantity", "distributor_id": null, "user_id", "note", "created_at" }] }`.
+  `distributor_id` is `null` because the stock went to the store.
+- `422` with `details` when `items` is empty, a power is repeated or not a stocked power, or a
+  quantity is not a whole number from 1 to 100000.
+
+### PUT /api/admin/stock/thresholds
+
+A-24: set the low-stock threshold for a lens power. Body:
+`{ "lens_power": 2.0, "low_stock_threshold": 5 }`. `null` turns the alert off for that power.
+The store quantity does not change. A power not yet in stock is added with quantity `0`.
+
+- `200` with `{ "data": { "lens_power": 2.0, "quantity": 30, "low_stock_threshold": 5 } }`.
+- `422` when the power is not stocked, `low_stock_threshold` is missing, or it is not a
+  whole number of 0 or more.
+
+### GET /api/admin/stock/low
+
+A-25: every active distributor holding fewer pairs of a lens power than its threshold, fewest
+pairs first. Only powers a distributor has held are listed. Holding exactly the threshold is
+not low. `data` is `[]` when nobody is low.
 
 ```json
 {
@@ -118,6 +244,59 @@ with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
 - The phone number and the text are never returned or stored (X-14). `recipient_id` is the
   customer id, or the distributor's profile id.
 - `422` with `details.status` or `details.template` for an unknown filter value.
+      "distributor": { "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e", "full_name": "Kofi Asante" },
+      "lens_power": 2.0,
+      "quantity": 4,
+      "low_stock_threshold": 5
+    }
+  ]
+}
+```
+
+### Stock requests
+
+D-24: a distributor asks Eyecon for more pairs of one lens power. A request only records the
+ask: no stock moves, and no `stock_movements` row is written. Admins allocate stock separately
+(#25). A distributor only ever sees their own requests (X-01).
+
+A request looks like this everywhere:
+
+```json
+{
+  "id": 7,
+  "distributor": { "id": "e6253f9f-0cab-46f7-bf66-616d8f21809e", "full_name": "Kofi Asante" },
+  "lens_power": 2.25,
+  "quantity": 10,
+  "note": "Market day on Friday",
+  "created_at": "2026-12-04T09:30:00.000000Z"
+}
+```
+
+### POST /api/distributor/stock-requests
+
+Body: `{ "lens_power": 2.25, "quantity": 10, "note": "Market day on Friday" }`. `note` is
+optional (up to 255 characters). The request is always made for the signed-in distributor; a
+`distributor_id` in the body is ignored.
+
+- `201` with `{ "data": <request> }`.
+- `422` with `details` when the power is not a stocked power (same rule as receipts), or
+  `quantity` is not a whole number from 1 to 1000.
+- `403` for an admin: only distributors make requests.
+
+### GET /api/distributor/stock-requests
+
+The signed-in distributor's own requests, newest first, 50 per page (`?page=2`). Laravel's
+`links` and `meta` (`meta.total`, `meta.last_page`) come with `data`. `data` is `[]` when
+there are none.
+
+### GET /api/distributor/stock-requests/{id}
+
+One of the signed-in distributor's requests: `200` with `{ "data": <request> }`. `403` when
+it belongs to another distributor, `404` when it does not exist.
+
+### GET /api/admin/stock-requests
+
+Every distributor's requests, newest first, 50 per page, with `links` and `meta` as above.
 
 All endpoints return JSON. Every endpoint except `/api/health` requires a Supabase access
 token (`Authorization: Bearer <token>`). Roles are checked on the server for every request.

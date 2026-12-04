@@ -3,6 +3,10 @@
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\SmsMessageController;
 use App\Http\Controllers\Admin\SmsTemplateController;
+use App\Http\Controllers\Admin\RegionController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\StockController;
+use App\Http\Controllers\Admin\StockRequestController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,3 +23,19 @@ Route::delete('/admins/{admin}', [AdminAccountController::class, 'destroy'])->wh
 Route::get('/sms-templates', [SmsTemplateController::class, 'index'])->name('sms-templates.index');
 Route::put('/sms-templates/{template}', [SmsTemplateController::class, 'update'])->name('sms-templates.update');
 Route::get('/sms-messages', [SmsMessageController::class, 'index'])->name('sms-messages.index');
+// A-01: admins manage the regions distributors work in.
+Route::get('/regions', [RegionController::class, 'index'])->name('regions.index');
+Route::post('/regions', [RegionController::class, 'store'])->name('regions.store');
+Route::get('/regions/{region}', [RegionController::class, 'show'])->whereNumber('region')->name('regions.show');
+Route::patch('/regions/{region}', [RegionController::class, 'update'])->whereNumber('region')->name('regions.update');
+// A-55: search the audit log. Read only: no route edits or deletes an entry (A-56).
+Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+// Stock by lens power: totals (A-23), receive (A-18), thresholds (A-24) and who is low (A-25).
+Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+Route::post('/stock/receipts', [StockController::class, 'receive'])->name('stock.receipts.store');
+Route::put('/stock/thresholds', [StockController::class, 'setThreshold'])->name('stock.thresholds.update');
+Route::get('/stock/low', [StockController::class, 'low'])->name('stock.low');
+
+// D-24: what distributors have asked for.
+Route::get('/stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
