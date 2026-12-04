@@ -10,7 +10,7 @@ import {
 type Props = { params: Promise<{ section: string }> };
 
 /** Sections that have their own page now, instead of this placeholder. */
-const BUILT: string[] = ["settings", "stock"]; // #103, #95
+const BUILT: string[] = ["settings", "stock", "regions"]; // #103, #95, #94
 
 /** Prerender one placeholder per unbuilt admin section; any other URL is a 404. */
 export function generateStaticParams() {
