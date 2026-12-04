@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@readerops/ui/Button";
 import { Input } from "@readerops/ui/Input";
 import { TopModal } from "@readerops/ui/TopModal";
+import { Turnstile } from "@readerops/ui/Turnstile";
+import { turnstileSiteKey } from "@readerops/core/env";
 import {
   signInDistributor,
   SignInError,
@@ -22,7 +24,7 @@ import { checkRoleAccess } from "@readerops/core/roleAccess";
 
 /** What each failure tells the distributor, in plain words. Shown in TopModal (AGENTS.md). */
 const FAILURES: Record<
-  SignInFailure | "unknown",
+  SignInFailure | "unknown" | "captcha_waiting",
   { title: string; message: string }
 > = {
   wrong_credentials: {
@@ -49,6 +51,15 @@ const FAILURES: Record<
     title: "Check your phone number",
     message: "Enter a Ghana phone number like 024 123 4567.",
   },
+  // #151: Supabase refused the CAPTCHA token, or none was ready yet.
+  captcha_failed: {
+    title: "Security check failed",
+    message: "Wait for the check to finish, then try again.",
+  },
+  captcha_waiting: {
+    title: "Security check not finished",
+    message: "Wait a moment for the check above the button, then tap Sign in.",
+  },
   unknown: { title: "Something went wrong", message: "Try again." },
 };
 
@@ -67,9 +78,13 @@ export function DistributorSignInForm() {
   const [showPin, setShowPin] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<DistributorSignInErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [failure, setFailure] = useState<SignInFailure | "unknown" | null>(
-    null,
-  );
+  // #151: CAPTCHA only when a site key is set (it must be wherever Supabase has it on).
+  const siteKey = turnstileSiteKey();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [failure, setFailure] = useState<
+    SignInFailure | "unknown" | "captcha_waiting" | null
+  >(null);
   const phoneField = useRef<HTMLInputElement>(null);
   const pinField = useRef<HTMLInputElement>(null);
 
@@ -94,6 +109,7 @@ export function DistributorSignInForm() {
         // A-05: the profile is turned off, so do not leave them signed in.
         await signOut();
         setFailure("deactivated");
+        setCaptchaReset((n) => n + 1); // the token was used (#151)
         return setSubmitting(false);
       case "signed_out":
         setFailure("unknown");
@@ -114,11 +130,15 @@ export function DistributorSignInForm() {
     if (errors.phone) return phoneField.current?.focus();
     if (errors.pin) return pinField.current?.focus();
 
+    if (siteKey && !captchaToken) return setFailure("captcha_waiting");
+
     setSubmitting(true);
     try {
-      await signInDistributor(phone, pin);
+      await signInDistributor(phone, pin, captchaToken ?? undefined);
     } catch (error) {
       setFailure(error instanceof SignInError ? error.reason : "unknown");
+      // Each CAPTCHA token works once (#151): get a new one for the next try.
+      setCaptchaReset((n) => n + 1);
       return setSubmitting(false);
     }
     await goToTheirSide();
@@ -170,6 +190,13 @@ export function DistributorSignInForm() {
             Show PIN
           </label>
         </div>
+        {siteKey && (
+          <Turnstile
+            siteKey={siteKey}
+            onToken={setCaptchaToken}
+            resetKey={captchaReset}
+          />
+        )}
         <Button type="submit" loading={submitting}>
           {submitting ? "Signing in…" : "Sign in"}
         </Button>

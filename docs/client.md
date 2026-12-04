@@ -287,6 +287,25 @@ try {
 - Route guards (#86, #89) should check `getSession()` first (offline-safe), then `getUser()`
   for the role.
 
+## CAPTCHA (`@readerops/ui/Turnstile`, #151)
+
+Both sign-in screens can carry a Cloudflare Turnstile token, which Supabase checks when its
+CAPTCHA protection is on, so automated password guessing is refused.
+
+- **Optional per app:** the widget appears only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set in
+  that app's `.env.local`. Leave it empty and sign-in works without CAPTCHA.
+- **It must be set wherever Supabase has CAPTCHA on** (Authentication > Attack Protection, or
+  `[auth.captcha]` in `server/supabase/config.toml` locally, #16). Once Supabase requires it,
+  every sign-in without a token is refused. Turn both on together.
+- **Test keys** (local work, no Cloudflare account): site key `1x00000000000000000000AA` always
+  passes, `2x00000000000000000000AB` always fails. Supabase's matching test secret is
+  `1x0000000000000000000000000000000AA`. The secret goes only into Supabase, never into an app.
+- "Interaction only": most people never see a puzzle. Each token works once, so the form asks
+  for a new one after every failed attempt. If the check cannot load (often offline: sign-in
+  needs a connection anyway), it says so and offers **Try again**.
+- Failures, in `TopModal`: "Security check failed" (Supabase refused the token) and "Security
+  check not finished" (Sign in tapped before the check finished).
+
 ## Route guards
 
 **Admin pages (every admin-app page, #86):** `AdminGuard` in `app/(admin)/layout.tsx` shows a page only to a

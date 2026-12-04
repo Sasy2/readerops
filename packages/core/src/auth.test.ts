@@ -130,3 +130,34 @@ describe("getUser", () => {
     expect(headers.Authorization).toBe("Bearer token-1");
   });
 });
+
+describe("CAPTCHA (#151)", () => {
+  it("sends the Turnstile token to Supabase with the sign-in", async () => {
+    fake.signInWithPassword.mockResolvedValue({
+      data: { session: { access_token: "t", user: { id: "u1" } } },
+      error: null,
+    });
+    await signInAdmin("abena@example.org", "secret", "turnstile-token");
+
+    expect(fake.signInWithPassword).toHaveBeenCalledWith({
+      email: "abena@example.org",
+      password: "secret",
+      options: { captchaToken: "turnstile-token" },
+    });
+  });
+
+  it("reports a refused CAPTCHA as captcha_failed", async () => {
+    fake.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: new AuthApiError(
+        "captcha protection: request disallowed",
+        400,
+        "captcha_failed",
+      ),
+    });
+
+    expect(
+      await failure(signInDistributor("024 123 4567", "123456", "t")),
+    ).toBe("captcha_failed");
+  });
+});

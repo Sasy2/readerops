@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@readerops/ui/Button";
 import { Input } from "@readerops/ui/Input";
 import { TopModal } from "@readerops/ui/TopModal";
+import { Turnstile } from "@readerops/ui/Turnstile";
+import { turnstileSiteKey } from "@readerops/core/env";
 import {
   safeAdminNext,
   validateAdminSignIn,
@@ -19,7 +21,7 @@ import { checkRoleAccess } from "@readerops/core/roleAccess";
 
 /** What each failure tells the admin, in plain words. Shown in TopModal (AGENTS.md). */
 const FAILURES: Record<
-  SignInFailure | "unknown",
+  SignInFailure | "unknown" | "captcha_waiting",
   { title: string; message: string }
 > = {
   wrong_credentials: {
@@ -40,6 +42,15 @@ const FAILURES: Record<
     message: "Check your internet, then try again.",
   },
   invalid_phone: { title: "Something went wrong", message: "Try again." },
+  // #151: Supabase refused the CAPTCHA token, or none was ready yet.
+  captcha_failed: {
+    title: "Security check failed",
+    message: "Wait for the check to finish, then try again.",
+  },
+  captcha_waiting: {
+    title: "Security check not finished",
+    message: "Wait a moment for the check above the button, then tap Sign in.",
+  },
   unknown: { title: "Something went wrong", message: "Try again." },
 };
 
@@ -58,9 +69,13 @@ export function AdminSignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<SignInFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [failure, setFailure] = useState<SignInFailure | "unknown" | null>(
-    null,
-  );
+  // #151: CAPTCHA only when a site key is set (it must be wherever Supabase has it on).
+  const siteKey = turnstileSiteKey();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [failure, setFailure] = useState<
+    SignInFailure | "unknown" | "captcha_waiting" | null
+  >(null);
   const emailField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
 
@@ -80,12 +95,16 @@ export function AdminSignInForm() {
     if (errors.email) return emailField.current?.focus();
     if (errors.password) return passwordField.current?.focus();
 
+    if (siteKey && !captchaToken) return setFailure("captcha_waiting");
+
     setSubmitting(true);
     try {
-      await signInAdmin(email, password);
+      await signInAdmin(email, password, captchaToken ?? undefined);
       router.replace(next);
     } catch (error) {
       setFailure(error instanceof SignInError ? error.reason : "unknown");
+      // Each CAPTCHA token works once (#151): get a new one for the next try.
+      setCaptchaReset((n) => n + 1);
       setSubmitting(false);
     }
   }
@@ -131,6 +150,13 @@ export function AdminSignInForm() {
             Show password
           </label>
         </div>
+        {siteKey && (
+          <Turnstile
+            siteKey={siteKey}
+            onToken={setCaptchaToken}
+            resetKey={captchaReset}
+          />
+        )}
         <Button type="submit" loading={submitting}>
           {submitting ? "Signing in…" : "Sign in"}
         </Button>
