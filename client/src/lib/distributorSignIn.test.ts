@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanPin,
+  distributorGuardDecision,
   safeDistributorNext,
   validateDistributorSignIn,
 } from "./distributorSignIn";
@@ -60,4 +61,31 @@ describe("cleanPin (#83)", () => {
   it("keeps only the first 6 digits", () => {
     expect(cleanPin("12 34-5678")).toBe("123456");
   });
+});
+
+describe("distributorGuardDecision (#89)", () => {
+  const distributor = {
+    id: "d1",
+    full_name: "Ama",
+    role: "distributor" as const,
+    status: "active" as const,
+  };
+  const admin = { ...distributor, role: "admin" as const };
+
+  it.each([
+    [null, "checking"],
+    [{ status: "allowed" as const, user: distributor }, "show"],
+    [{ status: "signed_out" as const }, "sign_in"],
+    [{ status: "wrong_role" as const, user: admin }, "wrong_role"],
+    [{ status: "deactivated" as const }, "deactivated"],
+  ])("maps %o to %s", (access, decision) => {
+    expect(distributorGuardDecision(access)).toBe(decision);
+  });
+
+  it.each(["offline", "error"] as const)(
+    "lets a signed-in distributor in when the server answers %s (D-36: works offline)",
+    (status) => {
+      expect(distributorGuardDecision({ status })).toBe("show");
+    },
+  );
 });
