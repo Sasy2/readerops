@@ -32,7 +32,7 @@ export function PageHeader({
         {Icon && (
           <span
             aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-card bg-linear-to-br from-accent to-accent-deep text-surface"
+            className="flex size-14 shrink-0 items-center justify-center rounded-card bg-accent text-surface"
           >
             <Icon className="size-7" />
           </span>
