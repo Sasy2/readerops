@@ -16,6 +16,7 @@ const BUILT: string[] = [
   "regions", // #94
   "distributors", // #92
   "protocol", // #99
+  "credit", // #98
 ];
 
 /** Prerender one placeholder per unbuilt admin section; any other URL is a 404. */
