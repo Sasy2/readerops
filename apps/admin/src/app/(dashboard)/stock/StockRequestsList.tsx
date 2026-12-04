@@ -51,7 +51,7 @@ export function StockRequestsList() {
         <div className="overflow-x-auto rounded-card border border-border bg-surface">
           <table
             aria-busy={requests.loading || undefined}
-            className="w-full min-w-[36rem] text-left tabular-nums"
+            className="w-full min-w-xl text-left tabular-nums"
           >
             <thead className="border-b border-border text-label text-ink-muted">
               <tr>
