@@ -277,6 +277,16 @@ now" otherwise) and `StatTiles` in `packages/ui/src`.
 
 A delivery or a new alert level reloads the totals and the low-stock list.
 
+### Regions (`/regions`, #94)
+
+`apps/admin/src/app/(dashboard)/regions`, rules in `apps/admin/src/lib/regions.ts`.
+
+- **List** (A-01): every region, sorted by name (`GET /api/admin/regions`).
+- **Add a region**: name (unique) and an optional description (`POST /api/admin/regions`).
+- **Edit** opens the same form inside the region's row (`PATCH /api/admin/regions/{id}`); a
+  blank description clears it.
+- **Assign distributors** shows "Coming soon" until the distributors endpoint exists (#20).
+
 ## Auth (`packages/core/src/auth.ts`)
 
 The one auth module the whole app uses. Sign-in goes straight to Supabase Auth (Laravel never
