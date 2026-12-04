@@ -95,9 +95,9 @@ export function AllocationDetail({ id }: { id: string }) {
         <h2 id="lines-heading" className="text-heading font-semibold">
           Lens powers
         </h2>
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="overflow-x-auto rounded-sheet glass">
           <table className="w-full min-w-md text-left tabular-nums">
-            <thead className="border-b border-border text-label text-ink-muted">
+            <thead className="text-label text-accent-deep">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Power
@@ -110,7 +110,7 @@ export function AllocationDetail({ id }: { id: string }) {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {sent.lines.map((line) => {
                 const differs =
                   line.received_quantity !== null &&
@@ -149,7 +149,7 @@ export function AllocationDetail({ id }: { id: string }) {
                 );
               })}
             </tbody>
-            <tfoot className="border-t border-border font-semibold">
+            <tfoot className="bg-accent-tint/50 font-semibold">
               <tr>
                 <th scope="row" className="px-4 py-3">
                   Total

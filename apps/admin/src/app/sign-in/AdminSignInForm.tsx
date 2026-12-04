@@ -114,7 +114,7 @@ export function AdminSignInForm() {
       <form
         noValidate
         onSubmit={submit}
-        className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 shadow-card"
+        className="flex flex-col gap-5 rounded-sheet glass p-6"
       >
         <Input
           ref={emailField}

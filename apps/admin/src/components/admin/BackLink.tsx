@@ -13,7 +13,7 @@ export function BackLink({
   return (
     <Link
       href={href}
-      className="-ml-2 flex min-h-touch w-fit items-center gap-1 rounded-pill pr-4 pl-2 text-label font-semibold text-accent hover:bg-accent-tint"
+      className="-ml-2 flex min-h-touch w-fit items-center gap-1 rounded-control pr-4 pl-2 text-label font-semibold text-accent hover:bg-accent-tint"
     >
       <ChevronLeft aria-hidden="true" className="size-5" />
       {children}

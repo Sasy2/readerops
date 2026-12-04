@@ -6,11 +6,11 @@ import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
 import { Badge } from "@readerops/ui/Badge";
 import { SegmentedControl } from "@readerops/ui/SegmentedControl";
 import { EmptyState, LoadingState } from "@readerops/ui/StateMessage";
-import { StatTiles } from "@readerops/ui/StatTiles";
 import type { ApiList } from "@readerops/core/api";
 import { formatDate } from "@readerops/core/formatDate";
 import { formatPesewas } from "@readerops/core/money";
 import { creditStatus, type CreditBalance } from "@/lib/credit";
+import { Figures, Panel } from "@/components/admin/Page";
 
 type Filter = "all" | "overdue";
 
@@ -34,24 +34,29 @@ export function CreditBalances() {
   return (
     <>
       {rows && filter === "all" && (
-        <StatTiles
-          className="grid-cols-1 sm:grid-cols-3"
-          stats={[
-            { value: formatPesewas(owed), label: "Owed in all" },
-            { value: String(late.length), label: "Distributors overdue" },
-            { value: formatPesewas(lateTotal), label: "Owed by them" },
+        <Figures
+          items={[
+            {
+              label: "Owed in all",
+              value: formatPesewas(owed),
+              note: "For stock already delivered",
+            },
+            {
+              label: "Distributors overdue",
+              value: String(late.length),
+              note: late.length ? "Past their pay-by day" : "Everyone on time",
+            },
+            { label: "Owed by them", value: formatPesewas(lateTotal) },
           ]}
         />
       )}
 
-      <section
-        aria-labelledby="balances-heading"
-        className="flex flex-col gap-3"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <h2 id="balances-heading" className="text-heading font-semibold">
-            Balances
-          </h2>
+      <Panel
+        id="balances-heading"
+        title="Balances"
+        description="Open a distributor to see their history or record cash they paid."
+        count={rows?.length}
+        action={
           <div className="sm:w-72">
             <SegmentedControl
               label="Show"
@@ -63,8 +68,8 @@ export function CreditBalances() {
               onChange={setFilter}
             />
           </div>
-        </div>
-
+        }
+      >
         {list.error ? (
           <ApiDataError
             title="Could not load balances"
@@ -85,12 +90,12 @@ export function CreditBalances() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <div className="overflow-x-auto rounded-sheet glass">
             <table
               aria-busy={list.loading || undefined}
               className="w-full min-w-xl text-left tabular-nums"
             >
-              <thead className="border-b border-border text-label text-ink-muted">
+              <thead className="text-label text-accent-deep">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     Distributor
@@ -109,7 +114,7 @@ export function CreditBalances() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {rows.map((row) => {
                   const status = creditStatus(row);
                   return (
@@ -143,7 +148,7 @@ export function CreditBalances() {
             </table>
           </div>
         )}
-      </section>
+      </Panel>
     </>
   );
 }

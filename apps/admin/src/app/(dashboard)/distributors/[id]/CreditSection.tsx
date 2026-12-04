@@ -163,7 +163,7 @@ function RepaymentForm({
       noValidate
       onSubmit={save}
       aria-labelledby="repayment-heading"
-      className="flex flex-col gap-4 border-t border-border pt-5"
+      className="flex flex-col gap-4 rounded-card bg-surface/70 p-4"
     >
       <h3 id="repayment-heading" className="font-semibold">
         Record a repayment
@@ -207,7 +207,7 @@ function RepaymentForm({
 function History({ credit }: { credit: DistributorCredit }) {
   if (credit.entries.length === 0) {
     return (
-      <p className="rounded-card border border-border bg-surface px-4 py-3 text-ink-muted">
+      <p className="rounded-card bg-surface/70 px-4 py-3 text-ink-muted">
         No credit history yet. A charge is added when they confirm a delivery.
       </p>
     );
@@ -215,7 +215,7 @@ function History({ credit }: { credit: DistributorCredit }) {
   return (
     <ul
       aria-label="Credit history"
-      className="divide-y divide-border rounded-card border border-border bg-surface"
+      className="divide-y divide-ink/5 rounded-card bg-surface/70"
     >
       {credit.entries.map((entry) => {
         const { title, detail } = describeEntry(entry);

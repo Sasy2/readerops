@@ -44,7 +44,7 @@ export function ReferralCard(props: Props) {
   const Heading = props.headingLevel ?? "h3";
 
   return (
-    <article className="flex flex-col gap-4 rounded-card border border-border bg-surface p-gutter shadow-card">
+    <article className="flex h-full flex-col gap-4 rounded-sheet glass p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <Heading className="text-heading font-semibold">
@@ -151,7 +151,7 @@ function OpenActions({
   }
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border pt-4 md:flex-row md:items-end">
+    <div className="flex flex-col gap-4 rounded-card bg-surface/70 p-4 md:flex-row md:items-end">
       <form
         noValidate
         onSubmit={assign}

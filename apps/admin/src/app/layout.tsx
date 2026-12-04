@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-canvas font-sans text-ink">
+      <body className="flex min-h-full flex-col color-wash font-sans text-ink">
         {/* Every page can show toasts, including the one API error toast (#65). */}
         <ToastProvider>{children}</ToastProvider>
       </body>

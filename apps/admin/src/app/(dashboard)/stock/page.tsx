@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@readerops/ui/ButtonLink";
+import { PageHeader } from "@/components/admin/Page";
 import { StockStore } from "./StockStore";
 
 export const metadata: Metadata = { title: "Stock · ReaderOps" };
@@ -12,20 +13,32 @@ export const metadata: Metadata = { title: "Stock · ReaderOps" };
 export default function StockPage() {
   return (
     <>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="text-title font-semibold">Stock</h1>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:w-[36rem]">
-          <ButtonLink href="/stock/allocate" variant="tinted">
-            Send stock
-          </ButtonLink>
-          <ButtonLink href="/stock/return" variant="tinted">
-            Record a return
-          </ButtonLink>
-          <ButtonLink href="/stock/write-off" variant="tinted">
-            Write off
-          </ButtonLink>
-        </div>
-      </div>
+      <PageHeader
+        section="stock"
+        title="Stock"
+        description="Reading glasses in Eyecon's store and with distributors, by lens power."
+        actions={
+          <>
+            <ButtonLink
+              href="/stock/return"
+              variant="inverse"
+              className="sm:w-auto"
+            >
+              Record a return
+            </ButtonLink>
+            <ButtonLink
+              href="/stock/write-off"
+              variant="inverse"
+              className="sm:w-auto"
+            >
+              Write off
+            </ButtonLink>
+            <ButtonLink href="/stock/allocate" className="sm:w-auto">
+              Send stock
+            </ButtonLink>
+          </>
+        }
+      />
       <StockStore />
     </>
   );

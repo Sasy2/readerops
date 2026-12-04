@@ -117,12 +117,12 @@ export function SmsLog() {
             {meta?.total} {meta?.total === 1 ? "message" : "messages"}, newest
             first
           </h2>
-          <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <div className="overflow-x-auto rounded-sheet glass">
             <table
               aria-busy={log.loading || undefined}
               className="w-full min-w-2xl text-left"
             >
-              <thead className="border-b border-border text-label text-ink-muted">
+              <thead className="text-label text-accent-deep">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     When
@@ -138,7 +138,7 @@ export function SmsLog() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {log.data.data.map((message) => {
                   const status = smsStatus(message.status);
                   return (

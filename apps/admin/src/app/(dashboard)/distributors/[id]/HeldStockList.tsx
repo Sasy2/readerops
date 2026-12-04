@@ -59,7 +59,7 @@ export function HeldStockList({ distributorId }: { distributorId: string }) {
       ) : !rows ? (
         <LoadingState />
       ) : rows.length === 0 ? (
-        <p className="rounded-card border border-border bg-surface px-4 py-3 text-ink-muted">
+        <p className="rounded-sheet glass px-4 py-3 text-ink-muted">
           They hold no stock yet.
         </p>
       ) : (
@@ -67,7 +67,7 @@ export function HeldStockList({ distributorId }: { distributorId: string }) {
           {rows.map((row) => (
             <li
               key={row.lens_power}
-              className="flex flex-col rounded-card border border-border bg-surface px-4 py-3 tabular-nums"
+              className="flex flex-col rounded-sheet glass px-4 py-3 tabular-nums"
             >
               <span className="text-label text-ink-muted">
                 {formatLensPower(row.lens_power)}

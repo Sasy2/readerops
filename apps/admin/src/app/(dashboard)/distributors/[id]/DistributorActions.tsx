@@ -33,7 +33,7 @@ export function DistributorActions({
       <h2 id="actions-heading" className="text-heading font-semibold">
         Access
       </h2>
-      <Card className="flex flex-col divide-y divide-border p-0">
+      <Card className="flex flex-col divide-y divide-ink/5 p-0">
         <TrainingAction distributor={distributor} onSaved={onChanged} />
         {active ? (
           <>

@@ -152,12 +152,12 @@ export function AuditLog() {
             {meta?.total} {meta?.total === 1 ? "change" : "changes"}, newest
             first
           </h2>
-          <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <div className="overflow-x-auto rounded-sheet glass">
             <table
               aria-busy={log.loading || undefined}
               className="w-full min-w-3xl text-left align-top"
             >
-              <thead className="border-b border-border text-label text-ink-muted">
+              <thead className="text-label text-accent-deep">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     When
@@ -173,7 +173,7 @@ export function AuditLog() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {log.data.data.map((entry) => (
                   <tr key={entry.id} className="align-top">
                     <td className="px-4 py-3 whitespace-nowrap tabular-nums">

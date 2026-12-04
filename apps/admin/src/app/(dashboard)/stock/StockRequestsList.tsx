@@ -8,6 +8,7 @@ import type { ApiPage } from "@readerops/core/api";
 import { formatDate } from "@readerops/core/formatDate";
 import { formatLensPower } from "@readerops/core/lensPower";
 import type { StockRequest } from "@readerops/core/stockRequest";
+import { Panel } from "@/components/admin/Page";
 import { formatPairs } from "@/lib/stock";
 
 /**
@@ -22,18 +23,12 @@ export function StockRequestsList() {
   const meta = requests.data?.meta;
 
   return (
-    <section aria-labelledby="requests-heading" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="requests-heading" className="text-heading font-semibold">
-          Stock requests
-        </h2>
-        <p className="text-ink-muted">
-          {meta && meta.total > 0
-            ? `${meta.total} ${meta.total === 1 ? "request" : "requests"} from distributors, newest first.`
-            : "What distributors have asked for, newest first."}
-        </p>
-      </div>
-
+    <Panel
+      id="requests-heading"
+      title="Stock requests"
+      description="What distributors have asked for, newest first."
+      count={meta?.total}
+    >
       {requests.error ? (
         <ApiDataError
           title="Could not load stock requests"
@@ -48,12 +43,12 @@ export function StockRequestsList() {
           message="When a distributor asks for more stock, it shows here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="overflow-x-auto rounded-sheet glass">
           <table
             aria-busy={requests.loading || undefined}
             className="w-full min-w-xl text-left tabular-nums"
           >
-            <thead className="border-b border-border text-label text-ink-muted">
+            <thead className="text-label text-accent-deep">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Date
@@ -72,7 +67,7 @@ export function StockRequestsList() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {requests.data.data.map((request) => (
                 <tr key={request.id}>
                   <td className="px-4 py-3 whitespace-nowrap">
@@ -119,6 +114,6 @@ export function StockRequestsList() {
           </div>
         </nav>
       )}
-    </section>
+    </Panel>
   );
 }

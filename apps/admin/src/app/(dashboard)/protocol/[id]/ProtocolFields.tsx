@@ -343,7 +343,7 @@ function AgeRows({ form, errors, onChange }: Props) {
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody>
           {rows.map((row) => (
             <tr key={row.from}>
               <td className="py-2">
@@ -432,7 +432,7 @@ function LadderRows({ form, errors, onChange }: Props) {
         {ladder.map((level) => (
           <li
             key={level.n}
-            className="flex flex-col rounded-control bg-surface-subtle px-3 py-2 tabular-nums"
+            className="flex flex-col rounded-control bg-surface/70 px-3 py-2 tabular-nums"
           >
             <span className="font-semibold">{level.n}</span>
             <span className="text-label text-ink-muted">

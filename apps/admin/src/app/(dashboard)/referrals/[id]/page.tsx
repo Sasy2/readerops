@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/admin/BackLink";
 import { ReferralDetail } from "./ReferralDetail";
+import { PageHeader } from "@/components/admin/Page";
 
 export const metadata: Metadata = { title: "Referral · ReaderOps" };
 
@@ -19,7 +20,7 @@ export default async function ReferralPage({ params }: Props) {
   return (
     <>
       <BackLink href="/referrals">All referrals</BackLink>
-      <h1 className="text-title font-semibold">Referral</h1>
+      <PageHeader section="referrals" title="Referral" />
       <ReferralDetail id={id} />
     </>
   );

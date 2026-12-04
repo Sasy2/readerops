@@ -76,12 +76,12 @@ export function AllocationsList({ distributorId }: { distributorId?: string }) {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+        <div className="overflow-x-auto rounded-sheet glass">
           <table
             aria-busy={list.loading || undefined}
             className="w-full min-w-2xl text-left tabular-nums"
           >
-            <thead className="border-b border-border text-label text-ink-muted">
+            <thead className="text-label text-accent-deep">
               <tr>
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Sent
@@ -105,7 +105,7 @@ export function AllocationsList({ distributorId }: { distributorId?: string }) {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {list.data.data.map((allocation) => {
                 const status = allocationStatus(allocation);
                 return (

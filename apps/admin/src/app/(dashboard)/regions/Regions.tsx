@@ -3,12 +3,12 @@
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
-import { Card } from "@readerops/ui/Card";
 import { EmptyState, LoadingState } from "@readerops/ui/StateMessage";
 import type { ApiList } from "@readerops/core/api";
 import type { Region } from "@/lib/regions";
 import { EditRegion } from "./EditRegion";
 import { RegionForm } from "./RegionForm";
+import { Panel } from "@/components/admin/Page";
 
 /**
  * The region list (GET /api/admin/regions, sorted by name) with "Add a region" beside it. Edit
@@ -25,12 +25,12 @@ export function Regions() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-section lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <section aria-labelledby="list-heading" className="flex flex-col gap-3">
-        <h2 id="list-heading" className="text-heading font-semibold">
-          {regions.data
-            ? `${regions.data.data.length} ${regions.data.data.length === 1 ? "region" : "regions"}`
-            : "All regions"}
-        </h2>
+      <Panel
+        id="list-heading"
+        title="All regions"
+        description="To move a distributor to another region, open them in Distributors and choose Change."
+        count={regions.data?.data.length}
+      >
         {regions.data ? (
           regions.data.data.length === 0 ? (
             <EmptyState
@@ -40,10 +40,13 @@ export function Regions() {
           ) : (
             <ul
               aria-busy={regions.loading || undefined}
-              className="divide-y divide-border rounded-card border border-border bg-surface"
+              className="flex flex-col gap-2"
             >
               {regions.data.data.map((region) => (
-                <li key={region.id} className="px-4 py-3">
+                <li
+                  key={region.id}
+                  className="rounded-card bg-surface/70 px-4 py-2"
+                >
                   {editing === region.id ? (
                     <EditRegion
                       id={region.id}
@@ -61,7 +64,7 @@ export function Regions() {
                       <button
                         type="button"
                         onClick={() => setEditing(region.id)}
-                        className="flex min-h-touch shrink-0 items-center gap-2 rounded-pill px-4 text-label font-semibold text-accent hover:bg-accent-tint"
+                        className="flex min-h-touch shrink-0 items-center gap-2 rounded-control px-4 text-label font-semibold text-accent hover:bg-accent-tint"
                       >
                         <Pencil aria-hidden="true" className="size-4" />
                         Edit<span className="sr-only"> {region.name}</span>
@@ -81,16 +84,11 @@ export function Regions() {
         ) : (
           <LoadingState title="Loading regions…" />
         )}
-      </section>
+      </Panel>
 
-      <section aria-labelledby="add-heading" className="flex flex-col gap-3">
-        <h2 id="add-heading" className="text-heading font-semibold">
-          Add a region
-        </h2>
-        <Card>
-          <RegionForm onSaved={saved} />
-        </Card>
-      </section>
+      <Panel id="add-heading" title="Add a region">
+        <RegionForm onSaved={saved} />
+      </Panel>
     </div>
   );
 }

@@ -1,10 +1,9 @@
 "use client";
 
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
-import { Card } from "@readerops/ui/Card";
 import { LoadingState } from "@readerops/ui/StateMessage";
-import { StatTiles } from "@readerops/ui/StatTiles";
 import type { ApiList } from "@readerops/core/api";
+import { Figures, Panel } from "@/components/admin/Page";
 import {
   formatPairs,
   withEveryPower,
@@ -32,45 +31,41 @@ export function StockStore() {
 
   return (
     <>
-      <section aria-labelledby="totals-heading" className="flex flex-col gap-3">
-        <h2 id="totals-heading" className="sr-only">
-          Totals
-        </h2>
-        {stock.data ? (
-          <StatTiles
-            className="grid-cols-1 sm:grid-cols-3"
-            stats={[
-              {
-                value: formatPairs(stock.data.totals.store),
-                label: "In the store",
-              },
-              {
-                value: formatPairs(stock.data.totals.distributors),
-                label: "With distributors",
-              },
-              { value: formatPairs(stock.data.totals.total), label: "In all" },
-            ]}
-          />
-        ) : stock.error ? (
-          <ApiDataError
-            title="Could not load stock"
-            error={stock.error}
-            onRetry={stock.reload}
-          />
-        ) : (
-          <LoadingState title="Loading stock…" />
-        )}
-      </section>
+      {stock.data ? (
+        <Figures
+          items={[
+            {
+              label: "In the store",
+              value: formatPairs(stock.data.totals.store),
+              note: "Ready to send to distributors",
+            },
+            {
+              label: "With distributors",
+              value: formatPairs(stock.data.totals.distributors),
+              note: "Out in the communities",
+            },
+            {
+              label: "In all",
+              value: formatPairs(stock.data.totals.total),
+            },
+          ]}
+        />
+      ) : stock.error ? (
+        <ApiDataError
+          title="Could not load stock"
+          error={stock.error}
+          onRetry={stock.reload}
+        />
+      ) : (
+        <LoadingState title="Loading stock…" />
+      )}
 
-      <section aria-labelledby="low-heading" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="low-heading" className="text-heading font-semibold">
-            Distributors low on stock
-          </h2>
-          <p className="text-ink-muted">
-            Anyone holding fewer pairs of a power than its alert level.
-          </p>
-        </div>
+      <Panel
+        id="low-heading"
+        title="Distributors low on stock"
+        description="Anyone holding fewer pairs of a power than its alert level."
+        count={low.data?.data.length}
+      >
         {low.data ? (
           <LowStockList rows={low.data.data} />
         ) : low.error ? (
@@ -78,56 +73,38 @@ export function StockStore() {
         ) : (
           <LoadingState />
         )}
-      </section>
+      </Panel>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-section xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section
-          aria-labelledby="powers-heading"
-          className="flex flex-col gap-3"
+        <Panel
+          id="powers-heading"
+          title="Stock by lens power"
+          description="Set the alert level for each power here."
         >
-          <h2 id="powers-heading" className="text-heading font-semibold">
-            Stock by lens power
-          </h2>
           {stock.data && (
             <StockTable
               rows={withEveryPower(stock.data.data)}
               onSaved={refresh}
             />
           )}
-        </section>
+        </Panel>
 
-        <section
-          aria-labelledby="receive-heading"
-          className="flex flex-col gap-3"
+        <Panel
+          id="receive-heading"
+          title="Receive stock"
+          description="Add a delivery to the store, one line per lens power."
         >
-          <div className="flex flex-col gap-1">
-            <h2 id="receive-heading" className="text-heading font-semibold">
-              Receive stock
-            </h2>
-            <p className="text-ink-muted">
-              Add a delivery to the store, one line per lens power.
-            </p>
-          </div>
-          <Card>
-            <ReceiveStockForm onReceived={refresh} />
-          </Card>
-        </section>
+          <ReceiveStockForm onReceived={refresh} />
+        </Panel>
       </div>
 
-      <section
-        aria-labelledby="allocations-heading"
-        className="flex flex-col gap-3"
+      <Panel
+        id="allocations-heading"
+        title="Sent to distributors"
+        description="Stock stays in the store until the distributor confirms it arrived."
       >
-        <div className="flex flex-col gap-1">
-          <h2 id="allocations-heading" className="text-heading font-semibold">
-            Sent to distributors
-          </h2>
-          <p className="text-ink-muted">
-            Stock stays in the store until the distributor confirms it arrived.
-          </p>
-        </div>
         <AllocationsList />
-      </section>
+      </Panel>
 
       <StockRequestsList />
     </>
