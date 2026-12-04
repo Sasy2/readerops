@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: "Settings · ReaderOps" };
 
 /**
  * /settings (#103): administration. Prices and commission (#100, A-15 to A-17), admins with
- * invite and remove (A-52, A-53), the SMS texts (A-57), and a link to the audit log (A-55).
+ * invite and remove (A-52, A-53), the SMS texts (A-57), and links to the audit log (A-55) and
+ * the SMS log (A-58).
  */
 export default function SettingsPage() {
   return (
@@ -34,28 +35,57 @@ export default function SettingsPage() {
       <AdminsSection />
       <SmsTemplates />
 
-      <section aria-labelledby="audit-heading" className="flex flex-col gap-3">
-        <h2 id="audit-heading" className="text-heading font-semibold">
-          Audit log
+      <section
+        aria-labelledby="records-heading"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="records-heading" className="text-heading font-semibold">
+          Records
         </h2>
-        <Link
-          href="/settings/audit-log"
-          className="flex min-h-touch items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-4 hover:bg-surface-subtle"
-        >
-          <span className="flex flex-col">
-            <span className="font-semibold text-accent">
-              Open the audit log
-            </span>
-            <span className="text-label text-ink-muted">
-              Search every change by person, action and date.
-            </span>
-          </span>
-          <ChevronRightIcon
-            aria-hidden="true"
-            className="size-5 shrink-0 text-ink-subtle"
-          />
-        </Link>
+        <ul className="flex flex-col gap-3">
+          <li>
+            <RecordLink
+              href="/settings/audit-log"
+              title="Open the audit log"
+              detail="Search every change by person, action and date."
+            />
+          </li>
+          <li>
+            <RecordLink
+              href="/settings/sms-messages"
+              title="Open the SMS log"
+              detail="Every text message sent, and whether it went."
+            />
+          </li>
+        </ul>
       </section>
     </>
+  );
+}
+
+/** A read-only record kept elsewhere, opened from Settings. */
+function RecordLink({
+  href,
+  title,
+  detail,
+}: {
+  href: string;
+  title: string;
+  detail: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-touch items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-4 hover:bg-surface-subtle"
+    >
+      <span className="flex flex-col">
+        <span className="font-semibold text-accent">{title}</span>
+        <span className="text-label text-ink-muted">{detail}</span>
+      </span>
+      <ChevronRightIcon
+        aria-hidden="true"
+        className="size-5 shrink-0 text-ink-subtle"
+      />
+    </Link>
   );
 }

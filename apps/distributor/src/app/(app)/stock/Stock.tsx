@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
 import { Badge } from "@readerops/ui/Badge";
 import { Button } from "@readerops/ui/Button";
@@ -10,45 +10,56 @@ import type { Allocation } from "@readerops/core/allocation";
 import type { ApiList, ApiPage } from "@readerops/core/api";
 import { formatDate } from "@readerops/core/formatDate";
 import { formatLensPower } from "@readerops/core/lensPower";
+import { idFromParam } from "@/lib/idParam";
 import { totalPairs, type HeldStock } from "@/lib/myStock";
-import { ConfirmDelivery } from "./ConfirmDelivery";
+import { Delivery } from "./Delivery";
+import { StockRequestView } from "./StockRequestView";
 import { StockRequests } from "./StockRequests";
 
 /**
  * The stock page: deliveries to confirm first (they block selling), then the glasses held by
- * lens power, then asking for more. Checking a delivery takes over the page, one task per screen.
+ * lens power, then asking for more. A delivery (`?delivery=3`) or a request (`?request=7`) takes
+ * over the page, one task per screen. It is read from the URL only, so a reload or the phone's
+ * Back button keeps the right screen.
  */
 export function Stock() {
-  const [checking, setChecking] = useState<Allocation | null>(null);
+  const router = useRouter();
+  const params = useSearchParams();
+  const deliveryId = idFromParam(params.get("delivery"));
+  const requestId = idFromParam(params.get("request"));
   const deliveries = useApiData<ApiPage<Allocation>>(
     "/api/distributor/allocations?status=pending",
   );
   const stock = useApiData<ApiList<HeldStock>>("/api/distributor/stock");
 
-  function open(allocation: Allocation | null) {
-    setChecking(allocation);
-    window.scrollTo(0, 0);
-  }
+  const back = () => router.push("/stock");
 
-  function refresh() {
-    open(null);
-    deliveries.reload();
-    stock.reload();
-  }
-
-  if (checking) {
+  if (deliveryId !== null) {
     return (
-      <ConfirmDelivery
-        allocation={checking}
-        onCancel={() => open(null)}
-        onDone={refresh}
+      <Delivery
+        key={deliveryId}
+        id={deliveryId}
+        onBack={back}
+        onConfirmed={() => {
+          deliveries.reload();
+          stock.reload();
+          router.replace("/stock");
+        }}
       />
     );
+  }
+  if (requestId !== null) {
+    return <StockRequestView key={requestId} id={requestId} onBack={back} />;
   }
 
   return (
     <>
-      <Deliveries deliveries={deliveries} onCheck={open} />
+      <Deliveries
+        deliveries={deliveries}
+        onCheck={(allocation) =>
+          router.push(`/stock?delivery=${allocation.id}`)
+        }
+      />
       <HeldStockList stock={stock} />
       <StockRequests />
     </>

@@ -13,7 +13,7 @@ import {
 import { LoadingState } from "@readerops/ui/StateMessage";
 import { useToast } from "@readerops/ui/Toast";
 import { TopModal } from "@readerops/ui/TopModal";
-import { customerIdFrom } from "@/lib/selectedCustomer";
+import { idFromParam } from "@/lib/idParam";
 import { downloadProtocol, savedProtocol } from "./activeProtocol";
 import { clearCheckpoint, readCheckpoint, saveCheckpoint } from "./checkpoint";
 import { StopScreeningContext } from "./components/ScreenFrame";
@@ -110,7 +110,7 @@ function ScreeningRun({
   onStartAfresh: () => void;
 }) {
   const [protocol] = useState(latestProtocol);
-  const customerId = customerIdFrom(useSearchParams().get("customer"));
+  const customerId = idFromParam(useSearchParams().get("customer"));
   // Read once, on the phone: /test renders in the browser only (see its Suspense boundary).
   const [resumed] = useState(() => readCheckpoint(customerId, STEPS.length));
   const [stepIndex, setStepIndex] = useState(resumed?.stepIndex ?? 0);

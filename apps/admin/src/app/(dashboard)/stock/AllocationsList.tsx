@@ -24,7 +24,8 @@ const FILTERS: { value: Filter; label: string }[] = [
 /**
  * A-20: stock sent to distributors, newest first, 50 per page (GET /api/admin/allocations).
  * Opens on the ones not yet confirmed, because those still need following up. With
- * `distributorId` it lists one distributor's allocations and drops the name column.
+ * `distributorId` it lists one distributor's allocations and drops the name column. The date
+ * opens the allocation's own page.
  */
 export function AllocationsList({ distributorId }: { distributorId?: string }) {
   const [filter, setFilter] = useState<Filter>("pending");
@@ -110,7 +111,15 @@ export function AllocationsList({ distributorId }: { distributorId?: string }) {
                 return (
                   <tr key={allocation.id}>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {formatDate(allocation.created_at)}
+                      <Link
+                        href={`/stock/allocations/${allocation.id}`}
+                        className="font-semibold text-accent hover:underline"
+                      >
+                        {formatDate(allocation.created_at)}
+                        <span className="sr-only">
+                          , allocation {allocation.id}
+                        </span>
+                      </Link>
                     </td>
                     {!distributorId && (
                       <td className="px-4 py-3">
