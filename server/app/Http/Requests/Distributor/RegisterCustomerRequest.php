@@ -26,7 +26,11 @@ class RegisterCustomerRequest extends FormRequest
             'sex' => ['required', Rule::in(['female', 'male'])],
             /** The language the customer chose, e.g. `en`. */
             'language' => ['required', 'string', 'max:16'],
-            /** D-09, X-15: must be `true`. The customer agreed to their data being stored. */
+            /**
+             * D-09, X-15: must be `true`. The customer agreed to their data being stored.
+             *
+             * @var bool
+             */
             'consent' => ['required', 'boolean', 'accepted'],
         ];
     }
