@@ -47,11 +47,15 @@ Swagger shows what is built.
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
 | GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
+
+| GET | `/api/distributor/credit` | distributor | What I owe, each unpaid allocation's due date, my repayments: see below |
+
 | GET | `/api/distributor/customers` | distributor | Your own customers, searchable: see below |
 | POST | `/api/distributor/customers/lookup` | distributor | Find a returning customer by phone: see below |
 | POST | `/api/distributor/customers` | distributor | Register a customer, only with consent: see below |
 | GET | `/api/distributor/customers/{id}` | distributor | One of your own customers: see below |
 | GET | `/api/distributor/customers/{id}/history` | distributor | A customer's screenings and referrals: see below |
+
 | GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
 | PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
 | GET | `/api/protocol/active` | admin, distributor | The protocol screenings run under now: see below |
@@ -604,6 +608,42 @@ admin is recorded as the one who received it (A-63). `paid_on` can't be in the f
 - `201` with the distributor's credit, as `GET` returns it.
 - `422` on `amount_pesewas` when it isn't a whole number of at least 1, or is more than they
   owe ("This is more than they owe (5000 pesewas).").
+
+#### GET /api/distributor/credit
+
+D-41 to D-43: what the signed-in distributor owes. Read-only: only an admin records a
+repayment. It is always the signed-in distributor's own credit (X-01); a `distributor_id` in
+the request is ignored. `403` for an admin. The numbers come from the same calculation as the
+admin view, so the two always agree.
+
+```json
+{
+  "data": {
+    "balance_pesewas": 9000,
+    "next_due_on": "2027-01-10",
+    "overdue": false,
+    "unpaid_charges": [
+      {
+        "allocation_id": 12, "quantity": 4, "amount_pesewas": 10000,
+        "remaining_pesewas": 9000, "due_on": "2027-01-10", "overdue": false
+      }
+    ],
+    "repayments": [
+      { "id": 3, "amount_pesewas": 6000, "paid_on": "2026-12-03", "created_at": "2026-12-04T15:00:00.000000Z" }
+    ]
+  }
+}
+```
+
+- `balance_pesewas`, `next_due_on`, `overdue` (D-41): as in the admin view above.
+- `unpaid_charges` (D-42): each allocation not yet fully paid, oldest due date first.
+  `remaining_pesewas` is what is still owed on it after payments cleared older charges first;
+  the remaining amounts add up to the balance. `overdue` is true once its `due_on` has passed.
+- `repayments` (D-43): cash paid, newest first. `amount_pesewas` is **positive** here (the
+  admin view shows it as a negative entry). The admin who received it (`recorded_by`) and
+  the admin's `note` are left out. Returned stock (`return_credit`) is not listed, but it
+  is already counted in the balance and `remaining_pesewas`.
+- With no debt: `balance_pesewas` `0`, `next_due_on` `null`, `overdue` `false` and both lists `[]`.
 
 ### Stock requests
 
