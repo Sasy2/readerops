@@ -44,9 +44,15 @@ is the product.
   revokes the `anon` and `authenticated` roles' rights on the `public` schema, including
   tables created later. The client only ever calls Laravel
 - Account lock after repeated failed logins
-- `screenings`, `screening_trials` and `audit_logs` are append only, enforced in the
-  database rather than by remembering not to write an UPDATE (`audit_logs`: a trigger
-  rejects every UPDATE and DELETE)
+- `screenings`, `screening_symbols` and `audit_logs` are append only, enforced in the
+  database rather than by remembering not to write an UPDATE: a trigger rejects every
+  UPDATE and DELETE, on Postgres and on the SQLite the tests use (S-107). On Postgres the
+  screenings tables also have UPDATE, DELETE and TRUNCATE revoked from the migrating role.
+  A wrong screening is never corrected in place; a later screening replaces it
+- A customer's phone number is encrypted at rest with `APP_KEY` (`customers.phone`).
+  Lookups go through `phone_hash`, an HMAC-SHA256 of the normalised number keyed with
+  `APP_KEY`, so `024 123 4567` and `+233241234567` find the same customer. Rotating
+  `APP_KEY` needs a re-encryption job for both columns
 
 ## Logging
 
