@@ -44,8 +44,9 @@ is the product.
   revokes the `anon` and `authenticated` roles' rights on the `public` schema, including
   tables created later. The client only ever calls Laravel
 - Account lock after repeated failed logins
-- `screenings`, `screening_trials` and `audit_log` are append only, enforced by
-  database grants rather than by remembering not to write an UPDATE
+- `screenings`, `screening_trials` and `audit_logs` are append only, enforced in the
+  database rather than by remembering not to write an UPDATE (`audit_logs`: a trigger
+  rejects every UPDATE and DELETE)
 
 ## Logging
 
