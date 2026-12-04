@@ -115,6 +115,28 @@ class SupabaseAuthService
     }
 
     /**
+     * Look up a login's email and invite state (A-52). A profile whose Supabase user is gone
+     * gets an empty login: it is refused on every request anyway, but must still be listed
+     * so an admin can remove it.
+     *
+     * @throws SupabaseAdminException when Supabase refuses for any other reason
+     */
+    public function findLogin(string $userId): SupabaseLogin
+    {
+        try {
+            $user = $this->send(fn (PendingRequest $supabase): Response => $supabase->get("admin/users/$userId"));
+        } catch (SupabaseAdminException $refused) {
+            if ($refused->isUserNotFound()) {
+                return new SupabaseLogin(email: null, invited: false);
+            }
+
+            throw $refused;
+        }
+
+        return SupabaseLogin::fromSupabaseUser($user->json());
+    }
+
+    /**
      * Set a new password for a login (A-06). Signed-in sessions are not ended by this.
      *
      * @throws SupabaseAdminException e.g. isUserNotFound(), isWeakPassword()

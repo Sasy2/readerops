@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * A-52, A-53: admins invite and remove other admins.
+ * A-52, A-53: admins list, invite and remove other admins.
  */
 class AdminAccountsTest extends TestCase
 {
@@ -30,6 +30,63 @@ class AdminAccountsTest extends TestCase
         config(['services.supabase.service_role_key' => 'sb_secret_test_service_role_key']);
     }
 
+    public function test_an_admin_lists_every_admin_with_access_newest_first(): void
+    {
+        $me = $this->actingAsAdmin();
+        $me->forceFill(['created_at' => now()->subDays(2)])->save();
+        $invited = Profile::factory()->admin()->create(['full_name' => 'Esi Owusu', 'created_at' => now()->subDay()]);
+        Profile::factory()->admin()->deactivated()->create();
+        Profile::factory()->distributor()->create();
+        Http::fake([
+            self::ADMIN_USERS.'/'.$me->id => Http::response(['id' => $me->id, 'email' => 'ama@example.test', 'last_sign_in_at' => '2026-12-01T09:00:00Z']),
+            self::ADMIN_USERS.'/'.$invited->id => Http::response(['id' => $invited->id, 'email' => 'esi@example.test', 'last_sign_in_at' => null]),
+        ]);
+
+        $this->getJson('/api/admin/admins')
+            ->assertOk()
+            ->assertExactJson(['data' => [
+                [
+                    'id' => $invited->id,
+                    'full_name' => 'Esi Owusu',
+                    'email' => 'esi@example.test',
+                    'role' => 'admin',
+                    'status' => 'invited',
+                    'is_me' => false,
+                ],
+                [
+                    'id' => $me->id,
+                    'full_name' => $me->full_name,
+                    'email' => 'ama@example.test',
+                    'role' => 'admin',
+                    'status' => 'active',
+                    'is_me' => true,
+                ],
+            ]]);
+    }
+
+    public function test_an_admin_whose_supabase_login_is_gone_is_still_listed(): void
+    {
+        $me = $this->actingAsAdmin();
+        $orphan = Profile::factory()->admin()->create();
+        Http::fake([
+            self::ADMIN_USERS.'/'.$me->id => Http::response(['id' => $me->id, 'email' => 'ama@example.test', 'last_sign_in_at' => '2026-12-01T09:00:00Z']),
+            self::ADMIN_USERS.'/'.$orphan->id => Http::response(['code' => 404, 'error_code' => 'user_not_found'], 404),
+        ]);
+
+        $this->getJson('/api/admin/admins')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['id' => $orphan->id, 'email' => null, 'status' => 'active', 'is_me' => false]);
+    }
+
+    public function test_a_distributor_cannot_list_admins(): void
+    {
+        $this->actingAsDistributor();
+
+        $this->getJson('/api/admin/admins')->assertForbidden();
+        Http::assertNotSent(fn (Request $request): bool => str_starts_with($request->url(), self::ADMIN_USERS));
+    }
+
     public function test_an_admin_invites_an_admin_by_email(): void
     {
         $this->actingAsAdmin();
@@ -40,8 +97,10 @@ class AdminAccountsTest extends TestCase
             ->assertExactJson(['data' => [
                 'id' => self::NEW_ADMIN_ID,
                 'full_name' => 'Esi Owusu',
+                'email' => 'esi@example.test',
                 'role' => 'admin',
-                'status' => 'active',
+                'status' => 'invited',
+                'is_me' => false,
             ]]);
 
         Http::assertSent(fn (Request $request): bool => $request->url() === self::INVITE_URL && $request->data() === ['email' => 'esi@example.test']);
