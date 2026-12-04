@@ -3,8 +3,8 @@
 namespace App\Enums;
 
 /**
- * Why a stock quantity changed (stock_movements.type). Confirming an allocation (#39) adds
- * its own case. Allocating alone moves nothing (A-21).
+ * Why a stock quantity changed (stock_movements.type). Allocating alone moves nothing (A-21):
+ * stock moves when the distributor confirms the allocation.
  */
 enum StockMovementType: string
 {
@@ -16,6 +16,12 @@ enum StockMovementType: string
      * distributor, positive on the store. Lowers what the distributor owes (A-66, #27).
      */
     case Returned = 'returned';
+
+    /**
+     * A-21, D-23: a distributor confirmed an allocation. Written twice per lens power: negative
+     * on the store, positive on the distributor, for the pairs that arrived.
+     */
+    case Allocated = 'allocated';
 
     /** A-27: pairs lost, broken or stolen; the reason is in the movement's note. */
     case WrittenOff = 'written_off';

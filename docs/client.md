@@ -59,7 +59,7 @@ apps/
       (app)/layout.tsx      Guarded frame (#89): offline banner, header
       (app)/page.tsx        /          Distributor home
       sign-in/              /sign-in   Phone + PIN (#83), outside the guard
-      test/page.tsx         /test      Standalone near vision screening (#67)
+      test/page.tsx         /test      Near vision screening (#67), signed-in distributors only
     components/             DistributorGuard, ServiceWorker
     lib/distributorSignIn   Sign-in rules and the guard decision (tested)
     screening/              The near vision screening flow and its logic
@@ -85,8 +85,11 @@ packages/
   package; if only one does, it stays in that app.
 - **Each app's `globals.css`** imports Tailwind, then `packages/ui/src/tokens.css`, then adds
   only its own styles (the distributor adds the screening's swipe hint).
-- `/test` stays outside the distributor's guarded frame: the screening area must be plain white
-  with nothing else on screen (S-14).
+- `/test` is guarded like every distributor page, but outside the app frame:
+  `<DistributorGuard bare>` checks the sign-in and loads the session (so API calls carry the
+  token) without the header and bottom navigation, because the screening area must be plain
+  white with nothing else on screen (S-14). A page outside the guard must not call
+  `/api/distributor/*`: nothing would attach the token.
 - Use `<Link>` (or `ButtonLink`) for links inside an app. Links to the **other** app are full
   URLs from env: `adminAppUrl()` and `distributorAppUrl()` in `@readerops/core/env`.
 
@@ -455,17 +458,21 @@ try {
     in in the field. Only a **network** failure counts: a token Supabase rejects signs them out.
     Back online, the token refreshes normally; the server never accepts an expired token.
   - **After sign-in:** each sign-in screen sends the person to their side, from `/api/me`
-    (#82, #83). **Sign out:** the admin menu (#87) and the distributor header (#90). Both use
+    (#82, #83). **Sign out:** the admin menu (#87) and the distributor's Profile tab (`/profile`,
+    in the bottom navigation, which also opens Earnings). Both use
     `signOut()`, which works offline and only ends this device's session.
 - **Phone logins:** a phone becomes the internal login `233241234567@phone.readerops.invalid`
-  (`packages/core/src/phone.ts`); see `docs/auth.md` > Distributor sign-in.
+  (`packages/core/src/phone.ts`); see `docs/auth.md` > Distributor sign-in. `phoneFromLoginEmail()`
+  reads it back, so the Profile page shows the distributor's number without asking the server.
 - Route guards (#86, #89) should check `getSession()` first (offline-safe), then `getUser()`
   for the role.
 
 ## Near vision screening (`apps/distributor/src/screening`, #67)
 
-The whole screening runs on the phone at `/test`, with no login and no server yet: it records
-raw answers only and works out a **provisional** outcome ("Pending check"). The server rescores
+The whole screening runs on the phone at `/test`, for a signed-in distributor. It starts by
+choosing one of their customers (#105), kept in the URL as `/test?customer=42`; a reload carries
+on at the step it was on (`screening/checkpoint.ts`). It records raw answers only and works out a
+**provisional** outcome ("Pending check"); sending it to the server is #106. The server rescores
 everything later (#30), and its result wins (S-105).
 
 ### The step contract (#68)

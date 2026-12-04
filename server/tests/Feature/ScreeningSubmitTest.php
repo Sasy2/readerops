@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\QualityFlagType;
 use App\Models\Customer;
 use App\Models\Distributor;
 use App\Models\Profile;
 use App\Models\ProtocolVersion;
+use App\Models\QualityFlag;
 use App\Models\Referral;
 use App\Models\Screening;
 use App\Models\ScreeningSymbol;
@@ -112,6 +114,30 @@ class ScreeningSubmitTest extends TestCase
             ->assertJsonPath('data.outcome_reason', 'under_18');
     }
 
+    public function test_integrity_flags_are_raised_and_never_change_the_outcome(): void
+    {
+        // S-28: the near string was not confirmed. 50 on the day, so +1.50 is the age-table power.
+        $this->customer->forceFill(['date_of_birth' => '1976-06-01'])->save();
+        $body = [...$this->scorableScreening(), 'near_string_confirmed' => false];
+
+        $this->postJson('/api/distributor/screenings', $body)
+            ->assertCreated()
+            ->assertJsonPath('data.outcome', 'BUY');
+
+        $flag = QualityFlag::sole();
+        $this->assertSame([$this->distributor->id, $body['id'], QualityFlagType::NoDistanceAid, ['checks' => ['near']]], [$flag->distributor_id, $flag->screening_id, $flag->type, $flag->detail]);
+    }
+
+    public function test_a_retry_raises_no_more_flags(): void
+    {
+        $body = [...$this->scorableScreening(), 'calibration' => null];
+
+        $this->postJson('/api/distributor/screenings', $body)->assertCreated();
+        $this->postJson('/api/distributor/screenings', $body)->assertOk();
+
+        $this->assertSame(1, QualityFlag::where('type', QualityFlagType::Uncalibrated)->count());
+    }
+
     public function test_the_same_idempotency_key_returns_the_original_and_stores_nothing(): void
     {
         $body = $this->screening();
@@ -185,17 +211,29 @@ class ScreeningSubmitTest extends TestCase
             ->assertJsonValidationErrorFor('calibration.px_per_mm', 'error.details');
     }
 
-    public function test_only_your_own_customer_and_a_published_protocol_are_accepted(): void
+    public function test_an_unknown_customer_and_a_draft_protocol_are_refused(): void
     {
-        $someoneElses = Customer::factory()->create();
         $draft = ProtocolVersion::factory()->create();
 
-        $this->postJson('/api/distributor/screenings', [...$this->screening(), 'customer_id' => $someoneElses->id, 'protocol_version' => $draft->version])
+        $this->postJson('/api/distributor/screenings', [...$this->screening(), 'customer_id' => 999999, 'protocol_version' => $draft->version])
             ->assertUnprocessable()
             ->assertJsonPath('error.details', [
-                'customer_id' => ['Choose one of your customers.'],
+                'customer_id' => ['Register the customer first.'],
                 'protocol_version' => ['Use a published protocol version.'],
             ]);
+    }
+
+    public function test_any_distributor_can_screen_a_returning_customer(): void
+    {
+        // D-40: registered by another distributor, screened by this one.
+        $returning = Customer::factory()->create();
+
+        $body = [...$this->screening(), 'customer_id' => $returning->id];
+        $this->postJson('/api/distributor/screenings', $body)->assertCreated();
+
+        $screening = Screening::findOrFail($body['id']);
+        $this->assertSame($this->distributor->id, $screening->distributor_id);
+        $this->assertNotSame($returning->distributor_id, $screening->distributor_id);
     }
 
     public function test_an_uncalibrated_screening_with_no_symbols_is_stored(): void

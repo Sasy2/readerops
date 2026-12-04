@@ -106,6 +106,26 @@ export function BoxIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** A cross: stop or close. */
+export function CloseIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </Icon>
+  );
+}
+
+/** One person: the signed-in user's profile. */
+export function PersonIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </Icon>
+  );
+}
+
 /** Two people: customers and referrals. */
 export function PeopleIcon(props: SVGProps<SVGSVGElement>) {
   return (

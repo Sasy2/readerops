@@ -1,12 +1,18 @@
 /**
  * The distributor's pages that are not built yet, by URL segment, with the ticket that builds
- * each one (#90). The bottom navigation links to them, and until their ticket lands each one
- * shows a "Coming soon" placeholder instead of a 404, like the admin sections.
+ * each one (#90) and the page they are opened from. Until their ticket lands each one shows a
+ * "Coming soon" placeholder instead of a 404, like the admin sections.
  */
 export const DISTRIBUTOR_SECTIONS = {
-  customers: { title: "Customers", ticket: 105 },
-  earnings: { title: "Earnings", ticket: 119 },
-} satisfies Record<string, { title: string; ticket: number }>;
+  earnings: {
+    title: "Earnings",
+    ticket: 119,
+    back: { href: "/profile", label: "Back to profile" },
+  },
+} satisfies Record<
+  string,
+  { title: string; ticket: number; back: { href: string; label: string } }
+>;
 
 export type DistributorSection = keyof typeof DISTRIBUTOR_SECTIONS;
 

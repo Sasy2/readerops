@@ -125,6 +125,14 @@ class Customer extends Model
     }
 
     /**
+     * @return HasMany<Referral, $this>
+     */
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(Referral::class);
+    }
+
+    /**
      * @return HasMany<Screening, $this>
      */
     public function screenings(): HasMany

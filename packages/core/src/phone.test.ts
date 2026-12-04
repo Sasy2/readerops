@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { normalizeGhanaPhone, phoneLoginEmail } from "./phone";
+import {
+  formatGhanaPhone,
+  normalizeGhanaPhone,
+  phoneFromLoginEmail,
+  phoneLoginEmail,
+} from "./phone";
 
 describe("normalizeGhanaPhone", () => {
   it.each([
@@ -37,5 +42,25 @@ describe("phoneLoginEmail", () => {
     expect(phoneLoginEmail("+233241234567")).toBe(
       "233241234567@phone.readerops.invalid",
     );
+  });
+});
+
+describe("phoneFromLoginEmail", () => {
+  it("reads the phone back from a distributor's login", () => {
+    expect(phoneFromLoginEmail(phoneLoginEmail("+233241234567"))).toBe(
+      "+233241234567",
+    );
+  });
+
+  it("is null for any other login", () => {
+    expect(phoneFromLoginEmail("esi@example.test")).toBeNull();
+    expect(phoneFromLoginEmail("233241234567@example.test")).toBeNull();
+    expect(phoneFromLoginEmail(undefined)).toBeNull();
+  });
+});
+
+describe("formatGhanaPhone", () => {
+  it("writes E.164 the way people say it", () => {
+    expect(formatGhanaPhone("+233241234567")).toBe("024 123 4567");
   });
 });

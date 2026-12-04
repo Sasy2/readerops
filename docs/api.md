@@ -36,6 +36,10 @@ Swagger shows what is built.
 | POST | `/api/admin/allocations` | admin | Allocate stock to a distributor: see below |
 | GET | `/api/admin/allocations/{id}` | admin | One allocation: see below |
 | GET | `/api/admin/distributors/{id}/stock` | admin | What a distributor holds, by lens power: see below |
+| GET | `/api/distributor/stock` | distributor | My stock by lens power, with the low-stock warning: see below |
+| GET | `/api/distributor/allocations` | distributor | Stock sent to me, pending or confirmed: see below |
+| GET | `/api/distributor/allocations/{id}` | distributor | One allocation sent to me: see below |
+| POST | `/api/distributor/allocations/{id}/confirm` | distributor | Confirm the pairs that arrived: see below |
 | GET | `/api/admin/credit` | admin | Every distributor's balance, next due date and overdue flag: see below |
 | GET | `/api/admin/distributors/{id}/credit` | admin | One distributor's balance and full credit history: see below |
 | POST | `/api/admin/distributors/{id}/repayments` | admin | Record cash a distributor paid in person: see below |
@@ -43,7 +47,15 @@ Swagger shows what is built.
 | POST | `/api/distributor/stock-requests` | distributor | Ask for more stock of a lens power: see below |
 | GET | `/api/distributor/stock-requests` | distributor | My stock requests: see below |
 | GET | `/api/distributor/stock-requests/{id}` | distributor | One of my stock requests: see below |
+
 | GET | `/api/distributor/credit` | distributor | What I owe, each unpaid allocation's due date, my repayments: see below |
+
+| GET | `/api/distributor/customers` | distributor | Your own customers, searchable: see below |
+| POST | `/api/distributor/customers/lookup` | distributor | Find a returning customer by phone: see below |
+| POST | `/api/distributor/customers` | distributor | Register a customer, only with consent: see below |
+| GET | `/api/distributor/customers/{id}` | distributor | One of your own customers: see below |
+| GET | `/api/distributor/customers/{id}/history` | distributor | A customer's screenings and referrals: see below |
+
 | GET | `/api/admin/price-settings` | admin | Prices, commission and unit cost: see below |
 | PUT | `/api/admin/price-settings` | admin | Change them (audited): see below |
 | GET | `/api/protocol/active` | admin, distributor | The protocol screenings run under now: see below |
@@ -409,7 +421,7 @@ not low. `data` is `[]` when nobody is low.
 
 Admins send stock from the store to a distributor (A-19), with the day it must be paid for
 (A-61). An allocation stays `pending` until the distributor confirms what arrived (A-20,
-#39). **Allocating moves no stock** and writes no `stock_movements` row (A-21): the store
+D-23, see "Confirming an allocation" below). **Allocating moves no stock** and writes no `stock_movements` row (A-21): the store
 keeps its pairs until the confirmation.
 
 ```json
@@ -425,6 +437,7 @@ keeps its pairs until the confirmation.
   "repayment_due_on": "2027-01-04",
   "note": "Answers request 7",
   "created_by": "5d1e…",
+  "mismatch": false,
   "confirmed_at": null,
   "created_at": "2026-12-04T14:00:00.000000Z"
 }
@@ -440,7 +453,9 @@ keeps its pairs until the confirmation.
   below zero.
 - `GET /api/admin/allocations`: newest first, 50 per page. Filter with `?distributor_id=` and
   `?status=pending` or `confirmed`. `GET /api/admin/allocations/{id}`: one allocation.
-- `received_quantity` and `confirmed_at` stay `null` until the distributor confirms (#39).
+- `received_quantity` and `confirmed_at` stay `null` until the distributor confirms.
+- `mismatch` (A-41) is `true` once the distributor confirmed a different number of pairs than
+  were sent on any line. It is always `false` while pending.
 - Every allocation and line is in the audit log.
 
 ### GET /api/admin/distributors/{id}/stock
@@ -450,6 +465,79 @@ A-22: the pairs a distributor holds now, lowest power first:
 Only confirmed allocations count; pending ones are in `GET /api/admin/allocations?status=pending`.
 A power they have run out of is listed with `0`. `404` when `{id}` isn't a distributor.
 
+### GET /api/distributor/stock
+
+D-22, D-25: the pairs the signed-in distributor holds now, lowest power first. Only
+confirmed allocations count: pending ones are in `GET /api/distributor/allocations`. A power
+they have run out of is listed with `0`. `data` is `[]` before their first confirmation.
+
+```json
+{
+  "data": [
+    { "lens_power": 1.5, "quantity": 4, "low_stock_threshold": 5, "low_stock": true },
+    { "lens_power": 2.5, "quantity": 0, "low_stock_threshold": null, "low_stock": false }
+  ]
+}
+```
+
+- `low_stock_threshold` is the level Eyecon set for that power (A-24), `null` when none is set.
+- `low_stock` is `true` when they hold fewer pairs than the threshold. Holding exactly the
+  threshold is not low, the same rule as `GET /api/admin/stock/low`.
+- Always the signed-in distributor's own stock (X-01); a `distributor_id` in the query is
+  ignored. `403` for an admin.
+
+### Confirming an allocation: /api/distributor/allocations
+
+A distributor sees the stock sent to them and confirms the pairs that actually arrived
+(D-23). Allocations look as in "Allocations" above. A distributor only ever sees and confirms
+their own (X-01): another distributor's allocation is `403`, an unknown id `404`.
+
+- `GET /api/distributor/allocations`: newest first, 50 per page, with `links` and `meta`.
+  `?status=pending` lists the ones still to confirm.
+- `GET /api/distributor/allocations/{id}`: one allocation.
+
+#### POST /api/distributor/allocations/{id}/confirm
+
+Body: one line for **every** lens power of the allocation, with the pairs that arrived:
+
+```json
+{
+  "lines": [
+    { "lens_power": 1.5, "received_quantity": 18 },
+    { "lens_power": 2.25, "received_quantity": 10 }
+  ]
+}
+```
+
+All of this happens in one transaction; if any part fails, nothing is saved:
+
+1. Each line's `received_quantity` is set, the allocation becomes `confirmed` and
+   `confirmed_at` is set.
+2. The received pairs move from the store to the distributor (A-21): two `stock_movements`
+   rows per power, `type: "allocated"`, negative on the store and positive on the
+   distributor. A line of `0` pairs moves nothing.
+3. A `charge` of received pairs × the current unit cost is added to their balance (A-60), due
+   on `repayment_due_on` (A-61). See "Stock credit" below.
+
+Responses:
+
+- `200` with `{ "data": allocation }`, now `confirmed`. `mismatch` is `true` when fewer pairs
+  arrived than were sent (A-41). The pairs that did not arrive stay counted in the store.
+- **Confirming again** with the same quantities returns `200` with the same allocation and
+  changes nothing: no stock moves and nothing is charged twice (X-06), so a retried sync is
+  safe. With **different** quantities it is `409` (`conflict`).
+- `422` with `details`:
+  - `lines` is missing or empty, a power is repeated, or `received_quantity` is not a whole
+    number of 0 or more;
+  - `lines.N.received_quantity`: more pairs than were sent ("Only 20 pairs of this power were
+    sent."), or the store now holds fewer pairs than arrived ("The store holds only 4 pairs of
+    this power.", e.g. after a write-off from the store);
+  - `lines.N.lens_power`: the power is not in the allocation;
+  - `lines`: a power of the allocation is missing ("Say how many pairs arrived of every lens
+    power: 2.25.");
+  - `unit_cost_pesewas`: no unit cost is set yet in price settings.
+- `403` for another distributor's allocation or for an admin.
+
 ### Stock credit
 
 What each distributor owes Eyecon for stock (A-60 to A-67). Every amount is **whole pesewas**
@@ -458,7 +546,7 @@ changed or deleted, so the history is complete (A-67).
 
 | Entry `type` | When | `amount_pesewas` |
 | --- | --- | --- |
-| `charge` | The distributor confirms an allocation (#39): received pairs × unit cost (A-60), due on the allocation's `repayment_due_on` (A-61) | positive |
+| `charge` | The distributor confirms an allocation (`POST /api/distributor/allocations/{id}/confirm`): received pairs × unit cost (A-60), due on the allocation's `repayment_due_on` (A-61) | positive |
 | `repayment` | An admin records cash handed over in person (A-62, A-63) | negative |
 | `return_credit` | Stock is returned to the store (`POST /api/admin/stock/returns`): pairs × the unit cost they were charged at (A-66) | negative |
 
@@ -602,6 +690,136 @@ it belongs to another distributor, `404` when it does not exist.
 
 Every distributor's requests, newest first, 50 per page, with `links` and `meta` as above.
 
+
+### Customers
+
+The person a distributor is serving (C-02). A distributor finds them by phone (D-06), or
+registers them with their consent (D-08, D-09, X-15). The phone number is **never** in a
+response or a log (X-14): it is stored encrypted and looked up through a keyed hash, so any
+written form of the same number (`024 123 4567`, `+233241234567`, `233241234567`) finds the
+same customer. One customer per phone, across all distributors.
+
+A customer looks like this to the distributor who registered them:
+
+```json
+{
+  "id": 42,
+  "registered_by_me": true,
+  "name": "Akosua Boateng",
+  "date_of_birth": "1968-03-14",
+  "sex": "female",
+  "language": "tw",
+  "consented_at": "2026-12-04T10:00:00.000000Z"
+}
+```
+
+**A customer another distributor registered** (D-40: any distributor can serve a returning
+customer) is found with what screening needs, and not their name or consent record (X-01):
+
+```json
+{ "id": 42, "registered_by_me": false, "date_of_birth": "1968-03-14", "sex": "female", "language": "tw" }
+```
+
+The date of birth drives the age gates and the starting power (S-21, S-77); the language
+runs the screening in the customer's language. Their history stays with the distributor
+who registered them.
+
+### GET /api/distributor/customers
+
+D-06: the customers **you** registered, newest first, 50 per page (`?page=2`), with `links`
+and `meta` like the other paginated lists. Each is a customer as above, plus
+`last_screened_at` (`null` when never screened):
+
+```json
+{ "id": 42, "registered_by_me": true, "name": "Akosua Boateng", "date_of_birth": "1968-03-14", "sex": "female", "language": "tw", "consented_at": "2026-12-04T10:00:00.000000Z", "last_screened_at": "2026-12-01T09:00:00.000000Z" }
+```
+
+- `?search=` matches part of the name, ignoring case.
+- **Not by phone.** A phone never goes in a URL (X-14), so find someone by phone with
+  `POST /api/distributor/customers/lookup` below. It also finds customers another distributor
+  registered (D-40), who are never listed here (X-01). The phone is encrypted, so only a whole
+  number can be found, never part of one.
+- `422` when `search` is over 120 characters; `403` for an admin.
+
+### GET /api/distributor/customers/{id}
+
+One customer **you** registered, as in the list above (with `last_screened_at`). The screening
+uses it to reopen `/test?customer={id}` after a reload. `403` for another distributor's customer:
+an id alone never reveals someone else's customer (X-01); serve them through the lookup (D-40).
+`404` when no customer has this id.
+
+### POST /api/distributor/customers/lookup
+
+Body: `{ "phone": "024 123 4567" }`. The phone is in the body, not the URL, so it never lands
+in an access log or the browser history.
+
+- `200` with `{ "data": <customer> }`.
+- `404` (`not_found`) when no customer has this phone: register them.
+- `422` when `phone` is not a Ghana mobile number.
+
+### POST /api/distributor/customers
+
+Body:
+
+```json
+{
+  "phone": "024 123 4567",
+  "name": "Akosua Boateng",
+  "date_of_birth": "1968-03-14",
+  "sex": "female",
+  "language": "tw",
+  "consent": true
+}
+```
+
+`consent` must be `true` (D-09, X-15). The server records `consented_at` (now) and the
+signed-in distributor as the one who took consent; both are ignored if sent in the body. The
+phone is stored as `+233XXXXXXXXX`.
+
+- `201` with `{ "data": <customer> }`.
+- `422` with `details` when `consent` is missing or not `true` ("Ask the customer for consent
+  before saving."), the phone is not a Ghana number, `name` is empty or over 120 characters,
+  `date_of_birth` is not a past `YYYY-MM-DD`, `sex` is not `female` or `male`, or `language`
+  is missing. Nothing is saved.
+- `409` (`conflict`) when a customer with this phone is already registered, by you or by
+  another distributor. Look them up instead. The response holds none of their details.
+- `403` for an admin: only distributors register customers.
+
+### GET /api/distributor/customers/{id}/history
+
+D-07: the screenings and referrals of a customer you registered, newest first, with the
+outcome the server decided. It includes screenings another distributor did for them
+(`served_by_me: false`). Purchases are added here once sales exist (#44).
+
+```json
+{
+  "data": {
+    "screenings": [
+      {
+        "id": "0b7c1f2e-…",
+        "started_at": "2026-12-01T09:00:00.000000Z",
+        "outcome": "BUY",
+        "chosen_power": 1.5,
+        "served_by_me": true
+      }
+    ],
+    "referrals": [
+      {
+        "id": 7,
+        "screening_id": "4f77f608-…",
+        "status": "open",
+        "created_at": "2026-12-01T09:05:00.000000Z",
+        "closed_at": null
+      }
+    ]
+  }
+}
+```
+
+A referral shows its status only (`open`, `completed`, `declined`, `unreachable`), never a
+diagnosis (S-75). `screenings` and `referrals` are `[]` when there are none. `403` for another distributor's customer, `404`
+when the customer does not exist.
+
 ### Referrals: /api/admin/referrals
 
 A screening the server scores REFER raises one referral (S-26, raised by the scorer, #34).
@@ -657,6 +875,7 @@ language are kept for those statistics.
 the same for every customer not screened for `CUSTOMER_RETENTION_DAYS` days (counted from
 registration for a customer never screened). The period is an open question (Q-29), so the
 job does nothing until the variable is set.
+
 
 ### GET /api/admin/price-settings
 
@@ -810,8 +1029,6 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/customers?phone=` | distributor | Find a returning customer |
-| POST | `/api/customers` | distributor | Register, requires recorded consent |
 | POST | `/api/distributor/screenings` | distributor | Submit raw symbol records; the server scores and stores them once |
 | POST | `/api/sales` | distributor | Only against a screening scored BUY |
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |
@@ -865,7 +1082,8 @@ field names in snake_case. It never sends a correctness value or an outcome (S-6
   and `chosen_power` may be `null`; `symbols`, `step_times`, `red_flag_answers` and
   `fit_attempts` may be empty (e.g. a screening that stopped at the red-flag questions).
   Every key must be sent.
-- `customer_id` must be one of your own customers; `protocol_version` must be a
+- `customer_id` must be a registered customer: yours, or a returning customer another
+  distributor registered (D-40). The screening is yours either way. `protocol_version` must be a
   **published** version (A-13), not necessarily the active one, as an offline phone may
   have run the previous one.
 - `ladder` and `provisional` are what the phone showed (S-73). They are stored to compare
