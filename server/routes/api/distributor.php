@@ -8,6 +8,7 @@ use App\Http\Controllers\Distributor\SaleController;
 use App\Http\Controllers\Distributor\ScreeningController;
 use App\Http\Controllers\Distributor\StockController;
 use App\Http\Controllers\Distributor\StockRequestController;
+use App\Http\Controllers\Distributor\SyncController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,6 +49,9 @@ Route::post('/screenings', [ScreeningController::class, 'store'])->name('screeni
 
 // D-26 to D-30, S-89, S-90: sell a pair against a same-day BUY screening. Idempotent (X-06).
 Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
+
+// D-37, D-39: the offline queue in one call, with a result per record. Idempotent (X-06).
+Route::post('/sync', [SyncController::class, 'store'])->name('sync.store');
 
 // D-34, D-35: follow up the referrals assigned to you and record how each ended.
 Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');

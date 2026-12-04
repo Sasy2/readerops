@@ -1081,7 +1081,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | GET | `/api/stock/mine` | distributor | Own stock by lens power |
 | POST | `/api/allocations/{id}/confirm` | distributor | Confirm receipt, enter quantities |
 | GET | `/api/referrals/mine` | distributor | Open referrals assigned to me |
-| POST | `/api/sync` | distributor | Batch replay of queued records |
+| POST | `/api/distributor/sync` | distributor | The offline queue in one call, with a result per record |
 | GET | `/api/metrics` | admin | Programme metrics, filterable |
 | GET | `/api/flags` | admin | Quality flags |
 
@@ -1225,6 +1225,69 @@ Responses:
   - `sold_at`: not the screening's day
   - `sold_power`: you hold none of that power
   - `payment_method`: anything other than `cash` or `mobile_money`
+
+## POST /api/distributor/sync
+
+The phone's offline queue in one call (D-37, X-03). It sends up to 50 queued customers,
+screenings and sales **in the order they were made**, and gets back one result per record, in
+the same order (D-39). A longer queue goes in several calls.
+
+```json
+{
+  "records": [
+    { "type": "customer", "key": "a1f0…",
+      "data": { "phone": "024 123 4567", "name": "Ama Mensah", "date_of_birth": "1976-06-01",
+                "sex": "female", "language": "en", "consent": true } },
+    { "type": "screening", "key": "b2e1…",
+      "data": { "id": "0b6f…", "idempotency_key": "9d2c…", "customer_key": "a1f0…", "…": "…" } },
+    { "type": "sale", "key": "c3d2…",
+      "data": { "idempotency_key": "5e1a…", "screening_id": "0b6f…", "sold_power": 1.5,
+                "payment_method": "cash", "sold_at": "…" } }
+  ]
+}
+```
+
+- `type`: `customer`, `screening` or `sale`.
+- `key`: a UUID the phone gives each queued record, unique in the call. It comes back with the
+  record's result, so the phone can match results to its queue.
+- `data`: exactly the body of the record's own endpoint:
+  [`POST /api/distributor/customers`](#post-apidistributorcustomers),
+  [`/screenings`](#post-apidistributorscreenings) or [`/sales`](#post-apidistributorsales).
+  The same checks apply, so a sync never stores anything those endpoints would refuse.
+- **A customer registered offline** has no server id yet. Their screening sends
+  `customer_key`, the `key` of the customer's record earlier in the same call, instead of
+  `customer_id`. Once a customer is accepted, use the `customer_id` from their result in
+  later calls.
+- A sale's `screening_id` is the screening's own `id`, so the screening can be in the same
+  call (before the sale) or an earlier one.
+
+`200`, whatever happened to the records:
+
+```json
+{
+  "data": [
+    { "key": "a1f0…", "type": "customer", "status": "accepted",
+      "record": { "id": 42, "…": "…" }, "error": null },
+    { "key": "b2e1…", "type": "screening", "status": "duplicate",
+      "record": { "id": "0b6f…", "outcome": "BUY", "fit_power": "1.50", "…": "…" }, "error": null },
+    { "key": "c3d2…", "type": "sale", "status": "rejected", "record": null,
+      "error": { "code": "validation_failed", "message": "Some fields are not valid.",
+                 "details": { "sold_power": ["Your stock holds only 0 pairs of this power."] } } }
+  ]
+}
+```
+
+| `status` | Meaning | What the phone does |
+| --- | --- | --- |
+| `accepted` | Stored now. `record` is what the record's own endpoint returns in `data`, e.g. a screening with the server's `outcome` (S-105) | Remove it from the queue |
+| `duplicate` | Already stored, e.g. by an earlier sync whose answer was lost (X-06). Nothing new was stored; `record` is the stored one. For a customer: the phone was already registered, by you or another distributor (D-40). Their screenings in this call are attached to that customer | Remove it from the queue |
+| `rejected` | Not stored. `error` is the API's error shape (below), with the status its own endpoint would have given: `validation_failed` (field errors in `details`, keyed by the record's own fields), `conflict` (e.g. the screening already has a sale) or `forbidden` (e.g. training not recorded, A-04) | Keep it and show it to the distributor. A screening whose `customer_key` names a rejected customer is rejected on `customer_key` |
+
+- One rejection never stops the others, and each record is stored on its own: there is no
+  all-or-nothing. Sending the whole queue again is always safe, since already-stored records
+  come back as `duplicate`.
+- A `422` for the whole call means the envelope itself is invalid: no records, more than 50, an
+  unknown `type`, a repeated `key`, or a record without `data`. Nothing was stored.
 
 ## Errors
 
