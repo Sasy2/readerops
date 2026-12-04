@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * /<section> (customers, stock, earnings): placeholder until each page's own ticket builds it,
+ * /<section> (customers, earnings): placeholder until each page's own ticket builds it,
  * so the bottom navigation (#90) leads somewhere real instead of a 404.
  */
 export default async function DistributorSectionPage({ params }: Props) {
