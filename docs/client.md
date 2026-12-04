@@ -578,6 +578,9 @@ replaces the phone's (S-105, see "Connected to the server" below).
   from the phone's, a `TopModal` says so.
 - **Distance symbols** go with `level_index: null` (S-36: the distance check is one size, not a
   ladder level), which the server stores as no level (#210).
+- **Leaving:** the end screen offers **Start a new screening** and **Back to home**. Both throw
+  the finished run away (Next.js keeps `/test` alive after leaving it), and neither loses the
+  screening: it is already saved on the phone, and a send still in progress carries on.
 
 ### The step contract (#68)
 

@@ -38,9 +38,12 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
 export function EndScreen({
   record,
   onRestart,
+  onHome,
 }: {
   record: ScreeningRecord;
   onRestart: () => void;
+  /** Leaves the screening for the home screen. */
+  onHome: () => void;
 }) {
   const { submission, saved, retry } = useSubmission(record);
   const [toldDifferent, setToldDifferent] = useState(false);
@@ -60,7 +63,15 @@ export function EndScreen({
     <ScreenFrame
       holder="distributor"
       title={title}
-      actions={<Button onClick={onRestart}>Start a new screening</Button>}
+      actions={
+        <>
+          <Button onClick={onRestart}>Start a new screening</Button>
+          {/* The screening is already saved on the phone, so leaving never loses it (S-70). */}
+          <Button variant="tinted" onClick={onHome}>
+            Back to home
+          </Button>
+        </>
+      }
     >
       <CheckStatus submission={submission} />
       <Group footer={REASON_TEXT[result.reason]}>

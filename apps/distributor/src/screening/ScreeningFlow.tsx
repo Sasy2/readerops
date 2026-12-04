@@ -233,6 +233,11 @@ function ScreeningRun({
           router.replace("/test");
           onStartAfresh();
         }}
+        onHome={() => {
+          router.push("/");
+          // Next.js keeps /test alive after leaving it, so the next visit must start afresh.
+          onStartAfresh();
+        }}
       />
     );
   }
