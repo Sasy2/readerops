@@ -1,0 +1,17 @@
+# Never put secrets, local dependencies or local state in the image (#242).
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*.php
+public/hot
+public/storage
+tests
+supabase
+.phpunit.cache
+*.sqlite
