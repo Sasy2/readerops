@@ -49,6 +49,15 @@ class Distributor extends Model
     }
 
     /**
+     * A-04: a distributor may screen only once an admin has recorded their training.
+     * TODO(#31): the screening sync must refuse screenings from a distributor who cannot.
+     */
+    public function canScreen(): bool
+    {
+        return $this->trained_on !== null;
+    }
+
+    /**
      * @return BelongsTo<Profile, $this>
      */
     public function profile(): BelongsTo

@@ -36,6 +36,7 @@ class MeTest extends TestCase
             'profile_id' => $distributor->id,
             'region_id' => Region::factory()->create(['name' => 'Ashanti'])->id,
             'community' => 'Ejisu',
+            'trained_on' => '2026-11-20',
         ]);
 
         $this->getJson('/api/me')
@@ -47,6 +48,7 @@ class MeTest extends TestCase
                 'status' => 'active',
                 'region' => 'Ashanti',
                 'community' => 'Ejisu',
+                'can_screen' => true,
             ]]);
     }
 
@@ -57,7 +59,8 @@ class MeTest extends TestCase
         $this->getJson('/api/me')
             ->assertOk()
             ->assertJsonPath('data.region', null)
-            ->assertJsonPath('data.community', null);
+            ->assertJsonPath('data.community', null)
+            ->assertJsonPath('data.can_screen', false);
     }
 
     public function test_the_phone_number_is_not_returned(): void
