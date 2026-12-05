@@ -114,6 +114,37 @@ class UsageMetricsTest extends TestCase
             ->assertJsonPath('data.attrition.rate', null);
     }
 
+    public function test_the_metrics_download_as_csv(): void
+    {
+        // A-35: the same numbers as the JSON, one per row.
+        $response = $this->get('/api/admin/metrics/usage?format=csv')->assertOk();
+
+        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->assertDownload('usage-metrics-2026-11-07-to-2026-12-06.csv');
+        $rows = array_map(str_getcsv(...), explode("\n", trim($response->getContent())));
+        $this->assertSame(['metric', 'value'], $rows[0]);
+        $values = array_column(array_slice($rows, 1), 1, 0);
+        $this->assertSame('2026-11-07', $values['period.from']);
+        // Every region: an empty cell for null.
+        $this->assertSame('', $values['period.region_id']);
+        $this->assertSame('2', $values['active_distributors.last_30_days']);
+        $this->assertSame('1.33', $values['screenings.per_distributor_per_day']);
+        // The daily series is named by day.
+        $this->assertSame('2', $values['screenings.by_day.2026-12-06.screenings']);
+        $this->assertSame('0', $values['screenings.by_day.2026-11-07.distributors']);
+        $this->assertSame('0.33', $values['attrition.rate']);
+        $this->assertSame('1', $values['sales.second_pair']);
+        // 3 period + 3 active + 2 screening totals + 30 days × 2 + 2 customers + 3 attrition + 2 sales.
+        $this->assertCount(75, $values);
+    }
+
+    public function test_an_unknown_format_is_refused(): void
+    {
+        $this->getJson('/api/admin/metrics/usage?format=xlsx')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['format'], 'error.details');
+    }
+
     public function test_an_invalid_period_or_region_is_refused(): void
     {
         $cases = [

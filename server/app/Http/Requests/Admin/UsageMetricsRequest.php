@@ -30,6 +30,8 @@ class UsageMetricsRequest extends FormRequest
             'to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:today'],
             /** Only distributors in this region, and their screenings, customers and sales. */
             'region_id' => ['sometimes', 'integer', Rule::exists('regions', 'id')],
+            /** A-35: `json` (the default) or `csv`, a `metric,value` download of the same numbers. */
+            'format' => ['sometimes', 'string', Rule::in(['json', 'csv'])],
         ];
     }
 
@@ -59,6 +61,14 @@ class UsageMetricsRequest extends FormRequest
         return $this->has('to')
             ? CarbonImmutable::createFromFormat('Y-m-d', $this->string('to')->toString())->startOfDay()
             : CarbonImmutable::today();
+    }
+
+    /**
+     * A-35: whether the admin asked for a CSV download.
+     */
+    public function wantsCsv(): bool
+    {
+        return $this->query('format') === 'csv';
     }
 
     public function regionId(): ?int
