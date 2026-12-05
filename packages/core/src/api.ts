@@ -102,16 +102,49 @@ export type RequestOptions = {
  */
 export async function apiRequest<T>(
   path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const { response, requestId } = await send(path, options, "application/json");
+  const data = await readJson(response);
+  if (response.ok) return data as T;
+  throw toApiError(response, data, requestId);
+}
+
+/**
+ * GETs a file the API makes, such as a CSV export (A-35), and returns it as a Blob. It needs
+ * the same bearer token as any request, so a plain link cannot download it. Failures throw
+ * `ApiError` exactly as `apiRequest` does; the server still answers errors in JSON.
+ */
+export async function apiDownload(
+  path: string,
+  options: Pick<RequestOptions, "timeoutMs" | "signal"> = {},
+): Promise<Blob> {
+  const { response, requestId } = await send(
+    path,
+    options,
+    "text/csv, application/json",
+  );
+  if (response.ok) return response.blob();
+  throw toApiError(response, await readJson(response), requestId);
+}
+
+/**
+ * The request both helpers share: request id, bearer token, timeout and connection reporting.
+ * Returns the response whatever its status; network failures and timeouts throw `ApiError`.
+ */
+async function send(
+  path: string,
   {
     method = "GET",
     body,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     signal,
-  }: RequestOptions = {},
-): Promise<T> {
+  }: RequestOptions,
+  accept: string,
+): Promise<{ response: Response; requestId: string }> {
   const requestId = crypto.randomUUID();
   const headers: Record<string, string> = {
-    Accept: "application/json",
+    Accept: accept,
     "X-Request-Id": requestId,
   };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -162,9 +195,7 @@ export async function apiRequest<T>(
   }
 
   reportNetworkSuccess(); // any response, even an error, proves the connection works
-  const data = await readJson(response);
-  if (response.ok) return data as T;
-  throw toApiError(response, data, requestId);
+  return { response, requestId };
 }
 
 /** Parses a JSON body; null when there is no body or it is not JSON (e.g. 204, an HTML error page). */

@@ -21,6 +21,7 @@ import { useToast } from "@readerops/ui/Toast";
 import { useApiErrorToast } from "@readerops/ui/useApiErrorToast";
 import { formatDate, todayIso } from "@readerops/core/formatDate";
 import { formatPesewas } from "@readerops/core/money";
+import { saveFile } from "@readerops/core/saveFile";
 import { Figures, Panel } from "@/components/admin/Page";
 import {
   REFERENCE_MAX_LENGTH,
@@ -179,15 +180,10 @@ function CsvButton({ month }: { month: string }) {
     setDownloading(true);
     try {
       const csv = await payoutCsv(month);
-      const url = URL.createObjectURL(
+      saveFile(
         new Blob([csv.text], { type: "text/csv;charset=utf-8" }),
+        csv.filename,
       );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = csv.filename;
-      link.click();
-      // Revoking straight after click() can cancel the download in Chrome, so wait a moment.
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       showApiError(error);
     } finally {

@@ -1,16 +1,23 @@
 "use client";
 
+import { Download } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ApiDataError, useApiData } from "@readerops/ui/ApiData";
+import { Button } from "@readerops/ui/Button";
 import { SegmentedControl } from "@readerops/ui/SegmentedControl";
 import { Select } from "@readerops/ui/Select";
 import { LoadingState } from "@readerops/ui/StateMessage";
-import type { ApiList } from "@readerops/core/api";
+import { useToast } from "@readerops/ui/Toast";
+import { useApiErrorToast } from "@readerops/ui/useApiErrorToast";
+import { apiDownload, type ApiList } from "@readerops/core/api";
 import { todayIso } from "@readerops/core/formatDate";
+import { saveFile } from "@readerops/core/saveFile";
+import { PageHeader } from "@/components/admin/Page";
 import type { DPrizeMetrics } from "@/lib/dprizeMetrics";
 import type { Region } from "@/lib/regions";
 import {
   PERIOD_DAYS,
+  metricsCsv,
   metricsPath,
   type MetricsView,
   type PeriodDays,
@@ -30,8 +37,8 @@ const PERIOD_OPTIONS = PERIOD_DAYS.map((days) => ({
 }));
 
 /**
- * The analytics page's body: which view (usage #113 or the D-Prize report #114), the period
- * and region they share, then that view's numbers.
+ * The analytics page: which view (usage #113 or the D-Prize report #114), the period and
+ * region they share, that view's numbers, and a CSV of exactly what is shown (#116).
  */
 export function Analytics() {
   const [today] = useState(() => todayIso());
@@ -42,6 +49,12 @@ export function Analytics() {
 
   return (
     <>
+      <PageHeader
+        section="analytics"
+        title="Analytics"
+        description="How the programme is doing, and the numbers for the D-Prize report."
+        actions={<CsvButton {...metricsCsv(view, days, today, regionId)} />}
+      />
       <div className="sm:w-80">
         <SegmentedControl
           label="View"
@@ -67,6 +80,41 @@ export function Analytics() {
         </MetricsLoader>
       )}
     </>
+  );
+}
+
+/**
+ * A-35: downloads the shown view, period and region as the server's `metric,value` CSV. It
+ * needs the bearer token, so it fetches the file (`apiDownload`) rather than linking to it.
+ */
+function CsvButton({ path, filename }: { path: string; filename: string }) {
+  const showToast = useToast();
+  const showApiError = useApiErrorToast();
+  const [downloading, setDownloading] = useState(false);
+
+  async function download() {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      saveFile(await apiDownload(path), filename);
+      showToast("CSV downloaded");
+    } catch (error) {
+      showApiError(error);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <Button
+      variant="tinted"
+      icon={<Download className="size-5" />}
+      loading={downloading}
+      onClick={download}
+      className="sm:w-auto"
+    >
+      Download CSV
+    </Button>
   );
 }
 

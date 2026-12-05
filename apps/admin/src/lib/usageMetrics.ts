@@ -58,6 +58,30 @@ export function metricsPath(
   return `/api/admin/metrics/${view}?${query}`;
 }
 
+/** The server's file name prefix for each view's CSV (MetricsController). */
+const CSV_NAMES: Record<MetricsView, string> = {
+  usage: "usage-metrics",
+  dprize: "dprize-metrics",
+};
+
+/**
+ * A-35: the CSV download of what the page shows, and the name to save it under. The server's
+ * `Content-Disposition` isn't readable across origins (only X-Request-Id and Retry-After are
+ * exposed, TODO(#259)), so the name is built here the way the server builds it.
+ */
+export function metricsCsv(
+  view: MetricsView,
+  days: PeriodDays,
+  today: string,
+  regionId: string,
+): { path: string; filename: string } {
+  const from = addDays(today, -(days - 1));
+  return {
+    path: `${metricsPath(view, days, today, regionId)}&format=csv`,
+    filename: `${CSV_NAMES[view]}-${from}-to-${today}.csv`,
+  };
+}
+
 /** `date` (YYYY-MM-DD) moved by `days`, counted in UTC so no day is skipped or repeated. */
 export function addDays(date: string, days: number): string {
   const moved = new Date(`${date}T00:00:00Z`);

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
+  apiDownload,
   apiRequest,
   checkServerHealth,
   setAccessTokenProvider,
@@ -166,6 +167,46 @@ describe("apiRequest", () => {
     controller.abort();
 
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("apiDownload (#116, A-35)", () => {
+  const CSV = "metric,value\r\nscreenings.total,240\r\n";
+
+  it("sends the bearer token and returns the file", async () => {
+    setAccessTokenProvider(async () => "admin-token");
+    fetchMock.mockResolvedValue(
+      new Response(CSV, {
+        status: 200,
+        headers: { "Content-Type": "text/csv; charset=UTF-8" },
+      }),
+    );
+
+    const file = await apiDownload("/api/admin/metrics/usage?format=csv");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    const headers = init?.headers as Record<string, string>;
+    expect(url).toBe("http://api.test/api/admin/metrics/usage?format=csv");
+    expect(headers.Authorization).toBe("Bearer admin-token");
+    expect(headers.Accept).toContain("text/csv");
+    expect(await file.text()).toBe(CSV);
+  });
+
+  it("throws the server's error like apiRequest does", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(403, {
+        error: {
+          code: "forbidden",
+          message: "This action is unauthorized.",
+          details: null,
+          request_id: "req-1",
+        },
+      }),
+    );
+
+    const error = await caught(apiDownload("/api/admin/metrics/usage"));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe("forbidden");
   });
 });
 
