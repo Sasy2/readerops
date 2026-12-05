@@ -1077,6 +1077,55 @@ sales.second_pair,7
 `null` is an empty cell. Every metric view to come exports the same way
 (`App\Metrics\MetricsCsv`).
 
+### GET /api/admin/metrics/dprize
+
+The numbers the D-Prize report needs (A-34). Admin only. Counts only: no names or phone numbers.
+Same query as `/api/admin/metrics/usage` (`from`, `to`, `region_id`, `format`), same defaults
+and the same `422`s. The screening and sales totals come from the same code as the usage view
+(`App\Metrics\UsageMetricsQuery`), so the two always agree.
+
+```json
+{
+  "data": {
+    "period": { "from": "2026-11-07", "to": "2026-12-06", "region_id": null },
+    "delivery_points": { "open": 22, "selling": 15 },
+    "distributors_trained": { "in_period": 3, "to_date": 25 },
+    "hub_attrition": { "trained": 20, "stopped": 4, "rate": 0.2, "stopped_after_days": 30 },
+    "demand_building": { "activities": 6, "activity_people_reached": 840, "sms_sent": 120, "sms_people_reached": 95 },
+    "screenings": {
+      "total": 240,
+      "people": 221,
+      "people_by_outcome": { "buy": 110, "refer": 31, "blocked": 4, "no_correction_needed": 60, "incomplete": 14, "not_scored": 2 }
+    },
+    "sales": { "people": 98, "first_pair": 96, "second_pair": 7 },
+    "referrals": { "made": 31, "completed": 12 }
+  }
+}
+```
+
+| Field | Means |
+| --- | --- |
+| `delivery_points` | `open`: distributors who can sell, one point each: an active account, trained on or before `to`. `selling`: distributors who sold at least one pair in the period |
+| `distributors_trained` | A-03. Training dates in the period, and on or before `to`, whatever the account's status now |
+| `hub_attrition` | Of the distributors trained at least `stopped_after_days` days before `to` (`trained`), how many have stopped (`stopped`): their account is deactivated, or they screened no one in the `stopped_after_days` days ending on `to`. Someone trained more recently isn't judged yet. `rate` is `stopped / trained`, `null` when no one is judged |
+| `demand_building` | A-37 outreach held in the period and the sum of its estimated `people_reached`. With `region_id`, only outreach logged in that region (outreach with no region counts only in the all-regions view). `sms_sent`: demand-building SMS to customers with status `sent` in the period; `sms_people_reached`: the different customers they went to |
+| `screenings` | `total`: screenings started in the period. `people`: different people screened. `people_by_outcome`: each person once, by the **server's** outcome (S-69) of their latest screening in the period, never the phone's provisional one; sums to `people`. `not_scored` is a screening stored before server scoring |
+| `sales` | A-33, D-29. `people`: different customers who bought; `first_pair` and `second_pair`: pairs sold |
+| `referrals` | A-45. `made`: referrals raised in the period. `completed`: of those, how many an admin has closed as completed so far |
+
+**Open definitions (Q-24).** The requirements don't pin these down yet; the numbers live in
+`server/config/metrics.php` (`dprize`) so the team can change them without code:
+
+- `stopped_after_days` (default 30): how long without a screening before a trained distributor
+  counts as stopped.
+- `demand_sms_templates` (default `second_pair_offer`): which SMS templates count as
+  demand-building. Receipts, referral notes, reminders and aftercare don't.
+- "Delivered" SMS means `sent` (the provider accepted it): we receive no delivery reports.
+- A deactivation counts by the account's status now; there is no history of when it changed.
+
+**CSV (A-35).** `?format=csv` downloads `dprize-metrics-{from}-to-{to}.csv`, in the same
+`metric,value` shape as the usage view, e.g. `hub_attrition.rate,0.2`.
+
 ### Demand-building activities: /api/admin/demand-activities
 
 Outreach that builds demand for screenings, e.g. a talk at a market or after a church service
@@ -1264,6 +1313,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | GET | `/api/admin/screenings/{id}` | admin | Any screening in full |
 | GET | `/api/admin/quality-flags` | admin | Quality flags, filtered by distributor, type and date |
 | GET | `/api/admin/metrics/usage` | admin | Usage metrics for a period, optionally one region |
+| GET | `/api/admin/metrics/dprize` | admin | The D-Prize metric set for a period, optionally one region |
 
 ## POST /api/distributor/screenings
 

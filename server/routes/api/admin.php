@@ -108,6 +108,8 @@ Route::get('/quality-flags', [QualityFlagController::class, 'index'])->name('qua
 
 // A-29 to A-33: how the programme is doing, for the analytics screens.
 Route::get('/metrics/usage', [MetricsController::class, 'usage'])->name('metrics.usage');
+// A-34: the numbers the D-Prize report needs.
+Route::get('/metrics/dprize', [MetricsController::class, 'dprize'])->name('metrics.dprize');
 
 // A-37: outreach that builds demand for screenings: when, where and how many it reached.
 Route::get('/demand-activities', [DemandActivityController::class, 'index'])->name('demand-activities.index');
