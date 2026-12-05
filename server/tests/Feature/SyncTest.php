@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Distributor;
 use App\Models\DistributorStock;
+use App\Models\PriceSetting;
 use App\Models\Profile;
 use App\Models\ProtocolVersion;
 use App\Models\Sale;
@@ -43,6 +44,7 @@ class SyncTest extends TestCase
         $this->customer = Customer::factory()->create(['distributor_id' => $this->distributor->id]);
         $this->protocol = ProtocolVersion::factory()->published()->create();
         DistributorStock::factory()->create(['distributor_id' => $this->distributor->id, 'lens_power' => '1.50', 'quantity' => 4]);
+        PriceSetting::current()->fill(['sale_commission_pesewas' => 1000, 'second_pair_commission_pesewas' => 500])->save();
         $this->actingAsDistributor($this->distributor);
     }
 

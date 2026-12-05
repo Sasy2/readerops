@@ -2,8 +2,11 @@
 
 namespace App\Sales;
 
+use App\Enums\CommissionKind;
+use App\Enums\CommissionStatus;
 use App\Enums\QualityFlagType;
 use App\Models\Customer;
+use App\Models\PriceSetting;
 use App\Models\QualityFlag;
 use App\Models\Sale;
 use App\Models\Screening;
@@ -30,7 +33,7 @@ class SaleRecorder
      * @param  string  $distributorId  the signed-in distributor, never taken from the body
      * @return array{sale: Sale, created: bool}
      *
-     * @throws ConflictHttpException when the key belongs to another sale, or the screening already has one
+     * @throws ConflictHttpException when the key belongs to another sale, the screening already has one, or no commission rate is set
      * @throws ValidationException on `sold_power` when the distributor holds none of that power
      */
     public function record(array $payload, string $distributorId): array
@@ -96,6 +99,12 @@ class SaleRecorder
             // D-29, A-33: any earlier sale to this customer, by any distributor (D-40).
             'second_pair' => Sale::where('customer_id', $screening->customer_id)->exists(),
         ]);
+        // X-05: commission uses the rates in force now; with none set, nothing can be earned.
+        $rates = PriceSetting::current();
+        $commission = $sale->second_pair ? $rates->second_pair_commission_pesewas : $rates->sale_commission_pesewas;
+        if ($commission === null) {
+            throw new ConflictHttpException('Commission rates are not set yet. Ask an admin to set them.');
+        }
         $sale->id = $sale->newUniqueId();
         $sale->stock_movement_id = $this->ledger->sell($distributorId, $payload['sold_power'], "sale {$sale->id}")->id;
         $sale->save();
@@ -110,6 +119,26 @@ class SaleRecorder
             ]);
         }
 
+        $this->createCommissionLine($sale, $commission);
+
         return $sale;
+    }
+
+    /**
+     * X-05, A-49: the commission for the sale just stored, for the distributor who made it. It
+     * is verified at once, unless the sale or its screening raised a quality flag: then it
+     * stays pending until a person has looked (S-108 to S-116).
+     */
+    private function createCommissionLine(Sale $sale, int $amountPesewas): void
+    {
+        $flagged = QualityFlag::where('screening_id', $sale->screening_id)->exists();
+
+        $sale->commissionLine()->create([
+            'distributor_id' => $sale->distributor_id,
+            'kind' => $sale->second_pair ? CommissionKind::SecondPair : CommissionKind::Sale,
+            'amount_pesewas' => $amountPesewas,
+            'status' => $flagged ? CommissionStatus::Pending : CommissionStatus::Verified,
+            'verified_at' => $flagged ? null : now(),
+        ]);
     }
 }
