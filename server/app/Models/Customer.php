@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
  * @property string $language
  * @property Carbon $consented_at
  * @property Carbon|null $personal_data_deleted_at
+ * @property Carbon|null $sms_opted_out_at when they replied STOP (C-07)
  * @property string $distributor_id
  * @property-read Profile $distributor
  */
@@ -93,6 +94,41 @@ class Customer extends Model
     }
 
     /**
+     * C-07, C-08: the customer replied STOP, so App\Sms\SmsService never texts them again.
+     * Opting out again keeps the first time. There is no way back in: that is not decided.
+     */
+    public function optOutOfSms(): void
+    {
+        if ($this->sms_opted_out_at !== null) {
+            return;
+        }
+
+        $this->forceFill(['sms_opted_out_at' => now()])->save();
+    }
+
+    /**
+     * C-08, #29: whether an SMS may go to this number for this customer: it is their own
+     * stored number, it hasn't been deleted, and they haven't replied STOP.
+     */
+    public function canReceiveSmsAt(string $phone): bool
+    {
+        return $this->sms_opted_out_at === null
+            && $this->phone_hash !== null
+            && hash_equals($this->phone_hash, self::phoneHash($phone));
+    }
+
+    /**
+     * Customers who may still be texted (C-08, #29): not opted out, phone not deleted.
+     *
+     * @param  Builder<Customer>  $query
+     * @return Builder<Customer>
+     */
+    public function scopeTextable(Builder $query): Builder
+    {
+        return $query->whereNull('sms_opted_out_at')->whereNotNull('phone_hash');
+    }
+
+    /**
      * @param  Builder<Customer>  $query
      * @return Builder<Customer>
      */
@@ -111,6 +147,7 @@ class Customer extends Model
             'date_of_birth' => 'date',
             'consented_at' => 'datetime',
             'personal_data_deleted_at' => 'datetime',
+            'sms_opted_out_at' => 'datetime',
         ];
     }
 

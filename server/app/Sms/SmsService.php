@@ -2,8 +2,10 @@
 
 namespace App\Sms;
 
+use App\Enums\SmsRecipientType;
 use App\Enums\SmsStatus;
 use App\Enums\SmsTemplateKey;
+use App\Models\Customer;
 use App\Models\Profile;
 use App\Models\SmsMessage;
 use App\Models\SmsTemplate;
@@ -17,6 +19,9 @@ use Throwable;
  *
  * Call it after the sale, referral or repayment is committed: a failed SMS is recorded as
  * `failed` and never throws, so it cannot undo the record that triggered it.
+ *
+ * C-08: a customer who replied STOP, or whose personal data was deleted (#29), is never
+ * texted. send() checks it itself, so no caller can skip the check: it returns null instead.
  */
 class SmsService
 {
@@ -31,7 +36,8 @@ class SmsService
      * C-03, S-91: after a sale the customer gets a receipt, then the aftercare tips.
      *
      * @param  string  $amount  price paid in cedis, formatted for display (e.g. "25.00")
-     * @return array{0: SmsMessage, 1: SmsMessage} the receipt and the aftercare message
+     * @return array{0: SmsMessage|null, 1: SmsMessage|null} the receipt and the aftercare message;
+     *                                                       null when the customer can't be texted (C-08)
      */
     public function sendSaleMessages(string $customerId, string $phone, string $distributorName, string $amount, CarbonInterface $soldAt): array
     {
@@ -47,10 +53,32 @@ class SmsService
 
     /**
      * C-04: a referred customer is told to visit an eye care worker.
+     *
+     * @return SmsMessage|null null when the customer can't be texted (C-08)
      */
-    public function sendReferral(string $customerId, string $phone, string $distributorName): SmsMessage
+    public function sendReferral(string $customerId, string $phone, string $distributorName): ?SmsMessage
     {
         return $this->send(SmsTemplateKey::Referral, $customerId, $phone, ['distributor_name' => $distributorName]);
+    }
+
+    /**
+     * C-05: a referral still open after a week reminds the customer to go for the full check.
+     *
+     * @return SmsMessage|null null when the customer can't be texted (C-08)
+     */
+    public function sendReferralReminder(string $customerId, string $phone, string $distributorName): ?SmsMessage
+    {
+        return $this->send(SmsTemplateKey::Reminder, $customerId, $phone, ['distributor_name' => $distributorName]);
+    }
+
+    /**
+     * C-06: some weeks after a sale the customer is offered a second pair.
+     *
+     * @return SmsMessage|null null when the customer can't be texted (C-08)
+     */
+    public function sendSecondPairOffer(string $customerId, string $phone, string $distributorName): ?SmsMessage
+    {
+        return $this->send(SmsTemplateKey::SecondPairOffer, $customerId, $phone, ['distributor_name' => $distributorName]);
     }
 
     /**
@@ -78,9 +106,17 @@ class SmsService
      *
      * @param  string  $recipientId  customer id or distributor profile id, matching the template's recipient type
      * @param  array<string, string>  $values  a value for each of the template's placeholders
+     * @return SmsMessage|null null, with nothing recorded or sent, when a customer can't be texted (C-08)
      */
-    public function send(SmsTemplateKey $template, string $recipientId, string $phone, array $values): SmsMessage
+    public function send(SmsTemplateKey $template, string $recipientId, string $phone, array $values): ?SmsMessage
     {
+        if ($template->recipientType() === SmsRecipientType::Customer && ! $this->mayTextCustomer($recipientId, $phone)) {
+            // X-07, X-14: ids only. The reason is left out too: it would say the customer opted out.
+            Log::info('SMS not sent: customer cannot be texted', ['template' => $template->value, 'customer_id' => $recipientId]);
+
+            return null;
+        }
+
         $text = TemplateText::render(SmsTemplate::forKey($template)->body, $values);
 
         $message = SmsMessage::create([
@@ -108,5 +144,14 @@ class SmsService
         ]);
 
         return $message;
+    }
+
+    /**
+     * C-08, #29: the customer exists, has not replied STOP, still has a phone, and the number
+     * is their own, so a caller can't reach an opted-out number by pairing it with another id.
+     */
+    private function mayTextCustomer(string $customerId, string $phone): bool
+    {
+        return Customer::find($customerId)?->canReceiveSmsAt($phone) ?? false;
     }
 }

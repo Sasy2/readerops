@@ -14,9 +14,11 @@ use Tests\TestCase;
 class ApiRouteProtectionTest extends TestCase
 {
     /**
-     * The only /api routes anyone may call without signing in.
+     * The only /api routes anyone may call without signing in. api/sms/inbound is called by
+     * the SMS provider, which has no Supabase login: it needs the shared secret instead (C-07,
+     * tested in SmsOptOutTest).
      */
-    private const PUBLIC_ROUTES = ['api/health'];
+    private const PUBLIC_ROUTES = ['api/health', 'api/sms/inbound'];
 
     public function test_every_api_route_requires_sign_in_unless_listed_as_public(): void
     {
