@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/admin/Page";
-import { UsageMetricsView } from "./UsageMetricsView";
+import { Analytics } from "./Analytics";
 
 export const metadata: Metadata = { title: "Analytics · ReaderOps" };
 
 /**
- * /analytics (#113, A-29 to A-33): how the programme is doing, from
- * GET /api/admin/metrics/usage. Counts only, never names.
+ * /analytics: how the programme is doing (#113, A-29 to A-33) and the D-Prize report numbers
+ * (#114, A-34), from GET /api/admin/metrics/usage and /dprize. Counts only, never names.
  */
 export default function AnalyticsPage() {
   return (
@@ -14,9 +14,9 @@ export default function AnalyticsPage() {
       <PageHeader
         section="analytics"
         title="Analytics"
-        description="How many distributors are working, how much they screen, and what sells."
+        description="How the programme is doing, and the numbers for the D-Prize report."
       />
-      <UsageMetricsView />
+      <Analytics />
     </>
   );
 }

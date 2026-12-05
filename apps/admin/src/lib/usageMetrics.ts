@@ -37,8 +37,15 @@ export type UsageMetrics = {
 export const PERIOD_DAYS = [7, 30, 90] as const;
 export type PeriodDays = (typeof PERIOD_DAYS)[number];
 
-/** The request path for `days` days ending on `today` (YYYY-MM-DD), for one region or all. */
-export function usageMetricsPath(
+/** The two metric views of the analytics page; both take the same query (docs/api.md). */
+export type MetricsView = "usage" | "dprize";
+
+/**
+ * The request path of a metric view for `days` days ending on `today` (YYYY-MM-DD), for one
+ * region or all.
+ */
+export function metricsPath(
+  view: MetricsView,
   days: PeriodDays,
   today: string,
   regionId: string,
@@ -48,7 +55,7 @@ export function usageMetricsPath(
     to: today,
   });
   if (regionId) query.set("region_id", regionId);
-  return `/api/admin/metrics/usage?${query}`;
+  return `/api/admin/metrics/${view}?${query}`;
 }
 
 /** `date` (YYYY-MM-DD) moved by `days`, counted in UTC so no day is skipped or repeated. */
