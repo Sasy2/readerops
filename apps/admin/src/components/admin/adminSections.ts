@@ -12,20 +12,21 @@ import {
 } from "lucide-react";
 
 /**
- * The admin sections, by URL segment, with the ticket that builds each page. The dashboard
- * links into them and the admin menu (#87) lists them, grouped so ten items stay easy to scan.
+ * The admin sections, by URL segment. Each has its own page under `app/(dashboard)/<section>`;
+ * the dashboard links into them and the admin menu (#87) lists them, grouped so ten items stay
+ * easy to scan.
  */
 export const ADMIN_SECTIONS = {
-  distributors: { title: "Distributors", ticket: 92, icon: Users },
-  regions: { title: "Regions", ticket: 94, icon: MapIcon },
-  stock: { title: "Stock", ticket: 95, icon: Package },
-  credit: { title: "Credit", ticket: 98, icon: CreditCard },
-  payouts: { title: "Payouts", ticket: 102, icon: Banknote },
-  protocol: { title: "Protocol", ticket: 99, icon: ClipboardCheck },
-  referrals: { title: "Referrals", ticket: 101, icon: Send },
-  analytics: { title: "Analytics", ticket: 113, icon: ChartColumn },
-  settings: { title: "Settings", ticket: 103, icon: Settings },
-} satisfies Record<string, { title: string; ticket: number; icon: LucideIcon }>;
+  distributors: { title: "Distributors", icon: Users },
+  regions: { title: "Regions", icon: MapIcon },
+  stock: { title: "Stock", icon: Package },
+  credit: { title: "Credit", icon: CreditCard },
+  payouts: { title: "Payouts", icon: Banknote },
+  protocol: { title: "Protocol", icon: ClipboardCheck },
+  referrals: { title: "Referrals", icon: Send },
+  analytics: { title: "Analytics", icon: ChartColumn },
+  settings: { title: "Settings", icon: Settings },
+} satisfies Record<string, { title: string; icon: LucideIcon }>;
 
 export type AdminSection = keyof typeof ADMIN_SECTIONS;
 
