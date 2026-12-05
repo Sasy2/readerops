@@ -6,6 +6,7 @@ use App\Http\Controllers\Distributor\CustomerController;
 use App\Http\Controllers\Distributor\ReferralController;
 use App\Http\Controllers\Distributor\SaleController;
 use App\Http\Controllers\Distributor\ScreeningController;
+use App\Http\Controllers\Distributor\StatsController;
 use App\Http\Controllers\Distributor\StockController;
 use App\Http\Controllers\Distributor\StockRequestController;
 use App\Http\Controllers\Distributor\SyncController;
@@ -61,3 +62,6 @@ Route::post('/sync', [SyncController::class, 'store'])->name('sync.store');
 Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');
 Route::get('/referrals/{referral}', [ReferralController::class, 'show'])->whereNumber('referral')->name('referrals.show');
 Route::post('/referrals/{referral}/outcome', [ReferralController::class, 'recordOutcome'])->whereNumber('referral')->name('referrals.outcome');
+
+// D-32: my screenings, sales, walk-aways and earnings, this month and last.
+Route::get('/stats', [StatsController::class, 'show'])->name('stats.show');

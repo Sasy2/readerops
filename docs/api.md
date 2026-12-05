@@ -904,6 +904,36 @@ There is no customer phone and no other distributor's name (see the open questio
   ticket does not say, so it is left out for now. Adding it is one line in
   `AssignedReferralResource`.
 
+### GET /api/distributor/stats
+
+The signed-in distributor's own numbers for this calendar month and last month (D-32), for the
+home's **This month** (#119, #121). Months are in Ghana time (UTC). Only your own records count.
+
+```json
+{
+  "data": {
+    "this_month": {
+      "from": "2026-12-01", "to": "2026-12-31",
+      "screenings": 18, "sales": 7, "walk_aways": 2,
+      "earnings": { "verified_pesewas": 6000, "pending_pesewas": 1000, "total_pesewas": 7000 }
+    },
+    "last_month": {
+      "from": "2026-11-01", "to": "2026-11-30",
+      "screenings": 14, "sales": 6, "walk_aways": 3,
+      "earnings": { "verified_pesewas": 6000, "pending_pesewas": 0, "total_pesewas": 6000 }
+    }
+  }
+}
+```
+
+- Each record counts in the month it happened on the phone: a screening when it started, a
+  sale and its commission when it was sold, a walk-away when it was recorded. A record synced
+  late still counts in the right month.
+- `earnings` is the commission on the month's sales (#47), in whole pesewas (GHS 1 = 100).
+  `verified` is earned; `pending` waits for a person to review a quality flag on the sale.
+- Records still queued on the phone aren't here until they sync. The phone adds its own
+  queue if it wants to show them as "waiting".
+
 ### DELETE /api/admin/customers/{id}/personal-data
 
 Deletes a customer's personal data on their request (C-09): their **name and phone number**
@@ -1183,6 +1213,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | GET | `/api/referrals/mine` | distributor | Open referrals assigned to me |
 | POST | `/api/distributor/walk-aways` | distributor | A customer left because their power was out of stock |
 | POST | `/api/distributor/sync` | distributor | The offline queue in one call, with a result per record |
+| GET | `/api/distributor/stats` | distributor | My screenings, sales, walk-aways and earnings, this month and last |
 | GET | `/api/admin/screenings/{id}` | admin | Any screening in full |
 | GET | `/api/admin/quality-flags` | admin | Quality flags, filtered by distributor, type and date |
 | GET | `/api/admin/metrics/usage` | admin | Usage metrics for a period, optionally one region |
