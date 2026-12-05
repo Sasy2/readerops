@@ -69,7 +69,7 @@ apps/
       layout.tsx            Root layout: fonts, tokens (no PWA)
       (dashboard)/layout.tsx  Guarded admin frame (#86, #87)
       (dashboard)/page.tsx  /          Admin dashboard
-      (dashboard)/[section] /<section> Admin sections
+      (dashboard)/<section>/ /<section> One folder per admin section (adminSections.ts)
       sign-in/              /sign-in   Email + password (#82), outside the guard
       dev/components/       /dev/components  Component demo page (#63)
     components/admin/       AdminGuard, AdminShell, adminSections
@@ -269,9 +269,8 @@ not exist yet is left out until it does.
   distributors with overdue credit and how much (`GET /api/admin/credit?overdue=true`) and open
   referrals (`GET /api/admin/referrals?status=open`), each opening its section. Under them, the
   five referrals waiting longest and the five lowest stock lines, each with **View all**. Quality flags
-  (#56), payouts due (#52) and the week's usage (#54) join once their endpoints exist. Sections
-  under `/<section>` (admin app) show a "Coming soon" placeholder, with no figures, until their
-  ticket builds them (`adminSections.ts`). Admins never run screenings.
+  (#56), payouts due (#52) and the week's usage (#54) join once their endpoints exist. Admins never
+  run screenings.
 
 Both homes wait for every request before showing figures, so nothing reads "all clear" before the
 server has answered; a failed request shows the error or offline state with **Try again**.
@@ -476,6 +475,21 @@ Proposed API for #51 and #52 (amounts in pesewas):
 | `GET /api/admin/statements?month=2026-11` | `{ data: [{ id, month, distributor: { id, full_name, phone }, verified_pesewas, pending_pesewas, sales_count, status: "unpaid" \| "paid", paid_on, payment_reference }] }` |
 | `GET /api/admin/statements/csv?month=2026-11` | The CSV file: Distributor, Phone, Amount (GHS) |
 | `POST /api/admin/statements/{id}/paid` with `{ paid_on, payment_reference }` | The updated statement |
+
+### Analytics (`/analytics`, #113)
+
+`apps/admin/src/app/(dashboard)/analytics`, helpers in `apps/admin/src/lib/usageMetrics.ts`.
+Reads `GET /api/admin/metrics/usage` (A-29 to A-33, see `docs/api.md`). Counts only, no names.
+
+- **Filters**: Last 7, 30 (the default, as on the server) or 90 days, ending today, and a
+  region (`All regions` by default). While new numbers load, the old ones stay, dimmed.
+- **Tiles**: active distributors in the last 30 days (with the last 7 and how many are
+  registered), screenings per distributor per day they screened, people screened (with new
+  customers), the share of distributors who stopped screening, and pairs sold (first and
+  second). The activity and attrition windows end on the last day, whatever the period.
+- **Screenings per day**: bars drawn with plain elements, no chart library (one series, and it
+  keeps the page small). Hover or tap a day for its screenings and distributors; "Show the
+  numbers as a table" lists every day for screen readers and exact values.
 
 ### Referrals (`/referrals`, #101)
 
@@ -751,10 +765,11 @@ Every admin page sits inside `AdminShell`, which `AdminGuard` renders only for a
     inside. Rows inside a panel are a lighter glass (`rounded-card bg-surface/70`).
 - `useAdminUser()` gives pages inside the shell the signed-in admin (the dashboard greets them).
 
-- **Sections** come from `adminSections.ts`: title, Lucide icon, and the ticket that builds the
-  page. `ADMIN_MENU_GROUPS` groups them (People; Stock and money; Programme), with Dashboard at
-  the top and Settings at the bottom. Add a section there and it appears in the menu, the
-  dashboard links and the `/<section>` (admin app) placeholder.
+- **Sections** come from `adminSections.ts`: title and Lucide icon. `ADMIN_MENU_GROUPS` groups
+  them (People; Stock and money; Programme), with Dashboard at the top and Settings at the
+  bottom. Add a section there and it appears in the menu and the dashboard links; give it its
+  own page at `app/(dashboard)/<section>/page.tsx` (every section has one since #113, so the
+  "Coming soon" placeholder route is gone).
 - **Drawer:** a native `<dialog>` opened with `showModal()`, so the browser keeps focus inside,
   makes the page behind it inert, closes on Escape or the Android back gesture, and returns focus
   to the Menu button. It also closes when a page is chosen or the dimmed area is tapped.
