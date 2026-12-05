@@ -5,6 +5,7 @@ import {
   formatPerDay,
   formatRate,
   plural,
+  metricsCsv,
   metricsPath,
 } from "./usageMetrics";
 
@@ -24,6 +25,18 @@ describe("metricsPath (#113, #114)", () => {
   it("adds the region only when one is chosen", () => {
     expect(metricsPath("dprize", 30, "2026-12-05", "3")).toBe(
       "/api/admin/metrics/dprize?from=2026-11-06&to=2026-12-05&region_id=3",
+    );
+  });
+});
+
+describe("metricsCsv (#116, A-35)", () => {
+  it("asks for the shown view as CSV and names it as the server does", () => {
+    expect(metricsCsv("dprize", 7, "2026-12-05", "3")).toEqual({
+      path: "/api/admin/metrics/dprize?from=2026-11-29&to=2026-12-05&region_id=3&format=csv",
+      filename: "dprize-metrics-2026-11-29-to-2026-12-05.csv",
+    });
+    expect(metricsCsv("usage", 30, "2026-12-05", "").filename).toBe(
+      "usage-metrics-2026-11-06-to-2026-12-05.csv",
     );
   });
 });

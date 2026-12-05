@@ -213,6 +213,11 @@ try {
 - **Server status:** `checkServerHealth()` reads `/api/health`; `<ServerStatus />` shows it.
 - **Lists:** `ApiList<T>` is a whole list (`{ data }`); `ApiPage<T>` is one page of a
   paginated one (`{ data, meta: { current_page, last_page, total } }`, 50 per page).
+- **Files** (#116): `apiDownload(path)` GETs a file the API makes, such as a CSV export, and
+  returns a `Blob`. It sends the same token, request id and timeout as `apiRequest` and throws
+  the same `ApiError`s. A plain link can't download these, because it can't send the token.
+  Save it with `saveFile(blob, filename)` (`@readerops/core/saveFile`). The browser can't read
+  the server's `Content-Disposition` across origins yet (#259), so name the file yourself.
 
 ### Shared stock helpers (`packages/core/src`)
 
@@ -476,7 +481,7 @@ Proposed API for #51 and #52 (amounts in pesewas):
 | `GET /api/admin/statements/csv?month=2026-11` | The CSV file: Distributor, Phone, Amount (GHS) |
 | `POST /api/admin/statements/{id}/paid` with `{ paid_on, payment_reference }` | The updated statement |
 
-### Analytics (`/analytics`, #113, #114)
+### Analytics (`/analytics`, #113, #114, #116)
 
 `apps/admin/src/app/(dashboard)/analytics`, helpers in `apps/admin/src/lib/usageMetrics.ts`
 and `dprizeMetrics.ts`. Two views of the same period and region, switched at the top: **Usage**
@@ -499,6 +504,10 @@ only, no names.
   labelled numbers. Near vision screenings show people by the server's outcome as one bar each,
   with count and share, in a fixed order. "Not scored" only shows when someone has it. The
   "stopped" line repeats the server's rule (`stopped_after_days`), so the number reads right.
+- **Download CSV** (A-35), top right: the view, period and region on screen, as the server's
+  `metric,value` file (`?format=csv`, see `docs/api.md`), fetched with `apiDownload` and saved
+  as `usage-metrics-…` or `dprize-metrics-{from}-to-{to}.csv`. A toast says it downloaded, or
+  why it failed.
 
 ### Referrals (`/referrals`, #101)
 
