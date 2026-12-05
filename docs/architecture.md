@@ -157,6 +157,22 @@ so it cannot undo a sale or repayment:
 | Sale (C-03, S-91) | `sendSaleMessages()` | `receipt`, then `aftercare` |
 | Referral (C-04) | `sendReferral()` | `referral` |
 | Stock credit repayment (D-44) | `sendRepaymentReceipt()` | `repayment_receipt`, to the distributor |
+| Referral still open after `SMS_REFERRAL_REMINDER_DAYS` (7) (C-05) | `sendReferralReminder()`, daily `sms:send-referral-reminders` | `reminder` |
+| `SMS_SECOND_PAIR_OFFER_DAYS` (30) after a sale (C-06) | `sendSecondPairOffer()`, daily `sms:send-second-pair-offers` | `second_pair_offer` |
+
+**Opt-out (C-07, C-08).** A customer who replies `STOP` (`POST /api/sms/inbound`, see
+`docs/api.md`) gets `customers.sms_opted_out_at` and is never texted again. `SmsService::send()`
+checks it itself, so every method above, and any added later, obeys it: a customer SMS goes
+out only when the customer exists, hasn't opted out, still has a phone (not deleted, #29), and
+the number passed in is their own. Otherwise nothing is sent or recorded, the method returns
+`null`, and the log gets the template and customer id only. Distributor SMS are not affected.
+There is no way to opt back in yet.
+
+**Scheduled SMS, exactly once.** Each daily job stamps the row before sending
+(`referrals.reminder_sent_at`, `sales.second_pair_offer_sent_at`) with a conditional update,
+so a second run, or two runs at once, finds it taken and sends nothing. A send that fails is
+recorded as `failed` and not retried. Opted-out customers and deleted phones are left out of
+the query and refused by `SmsService` too. A job that missed days catches up on its next run.
 
 `reminder` and `second_pair_offer` are editable now and are sent on a schedule from #50.
 

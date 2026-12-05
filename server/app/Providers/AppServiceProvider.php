@@ -68,6 +68,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(config('api.rate_limit_per_minute'))
                 ->by($userId !== null ? 'user:'.$userId : 'ip:'.$request->ip());
         });
+
+        // C-07: the inbound SMS webhook has no sign-in, so it gets its own, tighter limit
+        // per IP on top of the `api` one, to slow down guessing the shared secret.
+        RateLimiter::for('sms-inbound', fn (Request $request): Limit => Limit::perMinute(config('services.sms.inbound_rate_limit_per_minute'))
+            ->by('sms-inbound:'.$request->ip()));
     }
 
     /**
