@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AllocationController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CreditController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\DemandActivityController;
 use App\Http\Controllers\Admin\DistributorController;
 use App\Http\Controllers\Admin\MetricsController;
 use App\Http\Controllers\Admin\PriceSettingController;
@@ -107,3 +108,7 @@ Route::get('/quality-flags', [QualityFlagController::class, 'index'])->name('qua
 
 // A-29 to A-33: how the programme is doing, for the analytics screens.
 Route::get('/metrics/usage', [MetricsController::class, 'usage'])->name('metrics.usage');
+
+// A-37: outreach that builds demand for screenings: when, where and how many it reached.
+Route::get('/demand-activities', [DemandActivityController::class, 'index'])->name('demand-activities.index');
+Route::post('/demand-activities', [DemandActivityController::class, 'store'])->name('demand-activities.store');
