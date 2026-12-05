@@ -924,6 +924,46 @@ registration for a customer never screened). The period is an open question (Q-2
 job does nothing until the variable is set.
 
 
+### GET /api/admin/metrics/usage
+
+How the programme is doing (A-29 to A-33), for the analytics screens (#55). Counts only: no
+names or phone numbers. Days are whole days in Ghana time (UTC).
+
+Query, all optional:
+
+- `from`, `to`: `YYYY-MM-DD`, not in the future, at most 366 days. Default: the last 30
+  days, today included. The 7- and 30-day activity counts and attrition end on `to`.
+- `region_id`: only distributors in this region, and their screenings, customers and sales.
+
+```json
+{
+  "data": {
+    "period": { "from": "2026-11-07", "to": "2026-12-06", "region_id": null },
+    "active_distributors": { "last_7_days": 12, "last_30_days": 18, "registered": 25 },
+    "screenings": {
+      "total": 240,
+      "per_distributor_per_day": 3.2,
+      "by_day": [{ "date": "2026-11-07", "screenings": 8, "distributors": 3 }, "…"]
+    },
+    "customers": { "unique_screened": 221, "registered": 205 },
+    "attrition": { "active_before": 16, "lost": 2, "rate": 0.13 },
+    "sales": { "first_pair": 96, "second_pair": 7 }
+  }
+}
+```
+
+| Field | Means |
+| --- | --- |
+| `active_distributors` | A-29. Distributors who **screened at least one person** in the 7 or 30 days ending on `to`. `registered` is distributor accounts active now, whether or not they have screened |
+| `screenings.per_distributor_per_day` | A-30. Screenings in the period ÷ the days distributors screened (one per distributor per day they screened). `null` with no screenings |
+| `screenings.by_day` | Every day of the period, oldest first, zeros included: screenings started that day and how many distributors screened |
+| `customers` | A-31. `unique_screened`: different people screened in the period. `registered`: customers registered in it |
+| `attrition` | A-32. Of the distributors who screened in days 31 to 60 before `to` (`active_before`), how many screened no one in the last 30 days (`lost`), and `lost / active_before` as `rate` (0 to 1, `null` when no one was active before) |
+| `sales` | A-33. Sales in the period: a customer's first pair, and second pairs (D-29) |
+
+`422` for an invalid date, `to` before `from`, a date in the future, a period over 366 days
+or an unknown region.
+
 ### GET /api/admin/price-settings
 
 The money values sales, commission and stock credit use (A-15, A-16, A-17, A-59).
@@ -1083,7 +1123,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | GET | `/api/referrals/mine` | distributor | Open referrals assigned to me |
 | POST | `/api/distributor/walk-aways` | distributor | A customer left because their power was out of stock |
 | POST | `/api/distributor/sync` | distributor | The offline queue in one call, with a result per record |
-| GET | `/api/metrics` | admin | Programme metrics, filterable |
+| GET | `/api/admin/metrics/usage` | admin | Usage metrics for a period, optionally one region |
 | GET | `/api/flags` | admin | Quality flags |
 
 ## POST /api/distributor/screenings
