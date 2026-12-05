@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\SmsTemplateKey;
+use App\Models\Customer;
 use App\Models\Profile;
 use App\Models\SmsMessage;
 use App\Models\SmsTemplate;
@@ -28,7 +29,10 @@ class SmsServiceTest extends TestCase
 
     private const PHONE = '0244123456';
 
-    private const CUSTOMER_ID = '42';
+    /**
+     * A customer whose own number is PHONE: SmsService only texts a customer at their stored number.
+     */
+    private string $customerId;
 
     /**
      * Every log call, exactly as the code passed it: before the Redactor runs, so the tests
@@ -43,6 +47,7 @@ class SmsServiceTest extends TestCase
         parent::setUp();
 
         Carbon::setTestNow('2026-12-04 10:00:00');
+        $this->customerId = (string) Customer::factory()->create(['phone' => self::PHONE])->id;
         Event::listen(MessageLogged::class, function (MessageLogged $entry): void {
             $this->logged[] = $entry;
         });
@@ -64,7 +69,7 @@ class SmsServiceTest extends TestCase
 
     public function test_the_log_driver_logs_the_message_id_and_template(): void
     {
-        $message = $this->sms()->sendReferral(self::CUSTOMER_ID, self::PHONE, 'Kofi Asante');
+        $message = $this->sms()->sendReferral($this->customerId, self::PHONE, 'Kofi Asante');
 
         $entry = $this->onlyLogEntry();
         $this->assertSame('info', $entry->level);
@@ -73,14 +78,14 @@ class SmsServiceTest extends TestCase
             'sms_message_id' => $message->id,
             'template' => 'referral',
             'recipient_type' => 'customer',
-            'recipient_id' => self::CUSTOMER_ID,
+            'recipient_id' => $this->customerId,
             'characters' => mb_strlen(TemplateText::render(SmsTemplateKey::Referral->defaultBody(), ['distributor_name' => 'Kofi Asante'])),
         ], $entry->context);
     }
 
     public function test_the_log_never_holds_the_phone_number_or_the_text(): void
     {
-        $this->sms()->sendSaleMessages(self::CUSTOMER_ID, self::PHONE, 'Kofi Asante', '25.00', now());
+        $this->sms()->sendSaleMessages($this->customerId, self::PHONE, 'Kofi Asante', '25.00', now());
         $this->sms()->sendRepaymentReceipt(Profile::factory()->distributor()->create(['phone' => '0209876543']), '50.00', '150.00', now());
 
         $this->assertCount(3, $this->logged);
@@ -95,7 +100,7 @@ class SmsServiceTest extends TestCase
 
     public function test_a_sale_sends_a_receipt_then_the_aftercare_message(): void
     {
-        [$receipt, $aftercare] = $this->sms()->sendSaleMessages(self::CUSTOMER_ID, self::PHONE, 'Kofi Asante', '25.00', now());
+        [$receipt, $aftercare] = $this->sms()->sendSaleMessages($this->customerId, self::PHONE, 'Kofi Asante', '25.00', now());
 
         $this->assertSame(SmsTemplateKey::Receipt, $receipt->template);
         $this->assertSame(SmsTemplateKey::Aftercare, $aftercare->template);
@@ -103,7 +108,7 @@ class SmsServiceTest extends TestCase
         $this->assertDatabaseHas('sms_messages', [
             'id' => $receipt->id,
             'recipient_type' => 'customer',
-            'recipient_id' => self::CUSTOMER_ID,
+            'recipient_id' => $this->customerId,
             'status' => 'sent',
             'driver' => 'log',
             'sent_at' => '2026-12-04 10:00:00',
@@ -138,7 +143,7 @@ class SmsServiceTest extends TestCase
         SmsTemplate::create(['key' => SmsTemplateKey::Referral, 'body' => 'Please see the eye nurse. {distributor_name}']);
         $sender = $this->recordingSender();
 
-        $this->sms()->sendReferral(self::CUSTOMER_ID, self::PHONE, 'Kofi Asante');
+        $this->sms()->sendReferral($this->customerId, self::PHONE, 'Kofi Asante');
 
         $this->assertSame([[self::PHONE, 'Please see the eye nurse. Kofi Asante']], $sender->sent);
     }
@@ -147,7 +152,7 @@ class SmsServiceTest extends TestCase
     {
         $sender = $this->recordingSender();
 
-        $this->sms()->sendSaleMessages(self::CUSTOMER_ID, self::PHONE, 'Kofi Asante', '25.00', now());
+        $this->sms()->sendSaleMessages($this->customerId, self::PHONE, 'Kofi Asante', '25.00', now());
 
         $this->assertSame(
             'Thank you for buying reading glasses from Kofi Asante. You paid GHS 25.00 on 4 Dec 2026. Keep this SMS as your receipt.',
@@ -165,7 +170,7 @@ class SmsServiceTest extends TestCase
             }
         });
 
-        $message = $this->sms()->sendReferral(self::CUSTOMER_ID, self::PHONE, 'Kofi Asante');
+        $message = $this->sms()->sendReferral($this->customerId, self::PHONE, 'Kofi Asante');
 
         $this->assertDatabaseHas('sms_messages', ['id' => $message->id, 'status' => 'failed', 'sent_at' => null]);
         $entry = $this->onlyLogEntry();

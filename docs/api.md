@@ -8,6 +8,7 @@ Swagger shows what is built.
 | --- | --- | --- | --- |
 | GET | `/api/health` | none | Server up and database reachable (`200` ok / `503` degraded) |
 | GET | `/api/me` | any signed-in user | Who is signed in: see below |
+| POST | `/api/sms/inbound` | SMS provider (shared secret) | A customer's SMS reply; `STOP` opts them out: see below |
 | GET | `/api/admin/admins` | admin | List admins who have access: see below |
 | POST | `/api/admin/admins` | admin | Invite an admin by email: see below |
 | DELETE | `/api/admin/admins/{id}` | admin | Remove an admin: see below |
@@ -310,6 +311,28 @@ with `?status=` (`pending`, `sent`, `failed`) and `?template=` (a template key).
 - The phone number and the text are never returned or stored (X-14). `recipient_id` is the
   customer id, or the distributor's profile id.
 - `422` with `details.status` or `details.template` for an unknown filter value.
+
+### POST /api/sms/inbound
+
+The SMS provider calls this when a customer replies to one of our SMS (C-07). A reply of
+`STOP` opts the customer out: no SMS is sent to them again, by any path (C-08). Any other
+reply is ignored. There is no sign-in: the provider has no ReaderOps login.
+
+- Header `X-Sms-Webhook-Secret`: the shared secret from `SMS_INBOUND_SECRET` in the server's
+  `.env`. Missing or wrong → `403`, checked before the body. While `SMS_INBOUND_SECRET` is
+  empty every request is `403`, so the webhook is off until it is set.
+- Body: `{ "from": "+233244123456", "text": "STOP" }`. `from` is a Ghana number in any common
+  form; `text` is up to 1600 characters. `STOP` is matched whole, ignoring case and spaces
+  around it (`stop`, ` Stop `), not inside a longer text.
+- `204` for every valid request, whether or not `from` is a customer's number and whether or
+  not the text was `STOP`, so the webhook can't be used to find out who is registered.
+  Replying `STOP` again keeps the first opt-out time.
+- `422` with `details.from` / `details.text` when the body isn't valid.
+- `429` after `SMS_INBOUND_RATE_LIMIT_PER_MINUTE` (default 30) requests a minute from one IP
+  address, on top of the API-wide limit.
+- The number and the text are never logged or stored; the log line holds the customer id.
+- The body shape is ours, not a provider's: there is no real SMS provider yet. A provider
+  that posts another shape needs a small adapter when one is chosen.
 
 ### Stock by lens power
 
