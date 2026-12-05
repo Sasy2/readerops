@@ -476,20 +476,29 @@ Proposed API for #51 and #52 (amounts in pesewas):
 | `GET /api/admin/statements/csv?month=2026-11` | The CSV file: Distributor, Phone, Amount (GHS) |
 | `POST /api/admin/statements/{id}/paid` with `{ paid_on, payment_reference }` | The updated statement |
 
-### Analytics (`/analytics`, #113)
+### Analytics (`/analytics`, #113, #114)
 
-`apps/admin/src/app/(dashboard)/analytics`, helpers in `apps/admin/src/lib/usageMetrics.ts`.
-Reads `GET /api/admin/metrics/usage` (A-29 to A-33, see `docs/api.md`). Counts only, no names.
+`apps/admin/src/app/(dashboard)/analytics`, helpers in `apps/admin/src/lib/usageMetrics.ts`
+and `dprizeMetrics.ts`. Two views of the same period and region, switched at the top: **Usage**
+(`GET /api/admin/metrics/usage`, A-29 to A-33) and **D-Prize report**
+(`GET /api/admin/metrics/dprize`, A-34). See `docs/api.md` for what each number means. Counts
+only, no names.
 
-- **Filters**: Last 7, 30 (the default, as on the server) or 90 days, ending today, and a
-  region (`All regions` by default). While new numbers load, the old ones stay, dimmed.
-- **Tiles**: active distributors in the last 30 days (with the last 7 and how many are
+- **Filters**, shared by both views: Last 7, 30 (the default, as on the server) or 90 days,
+  ending today, and a region (`All regions` by default). While new numbers load, the old ones
+  stay, dimmed. Switching view starts that view fresh.
+- **Usage tiles**: active distributors in the last 30 days (with the last 7 and how many are
   registered), screenings per distributor per day they screened, people screened (with new
   customers), the share of distributors who stopped screening, and pairs sold (first and
   second). The activity and attrition windows end on the last day, whatever the period.
 - **Screenings per day**: bars drawn with plain elements, no chart library (one series, and it
   keeps the page small). Hover or tap a day for its screenings and distributors; "Show the
   numbers as a table" lists every day for screen readers and exact values.
+- **D-Prize report**: a report sheet to copy from, one panel per group (delivery points;
+  distributors trained and stopped; demand building; sales and referrals), each a list of
+  labelled numbers. Near vision screenings show people by the server's outcome as one bar each,
+  with count and share, in a fixed order. "Not scored" only shows when someone has it. The
+  "stopped" line repeats the server's rule (`stopped_after_days`), so the number reads right.
 
 ### Referrals (`/referrals`, #101)
 

@@ -5,7 +5,7 @@ import {
   formatPerDay,
   formatRate,
   plural,
-  usageMetricsPath,
+  metricsPath,
 } from "./usageMetrics";
 
 const day = (screenings: number) => ({
@@ -14,16 +14,16 @@ const day = (screenings: number) => ({
   distributors: 1,
 });
 
-describe("usageMetricsPath (#113)", () => {
+describe("metricsPath (#113, #114)", () => {
   it("asks for the days ending today, today included", () => {
-    expect(usageMetricsPath(7, "2026-12-05", "")).toBe(
+    expect(metricsPath("usage", 7, "2026-12-05", "")).toBe(
       "/api/admin/metrics/usage?from=2026-11-29&to=2026-12-05",
     );
   });
 
   it("adds the region only when one is chosen", () => {
-    expect(usageMetricsPath(30, "2026-12-05", "3")).toBe(
-      "/api/admin/metrics/usage?from=2026-11-06&to=2026-12-05&region_id=3",
+    expect(metricsPath("dprize", 30, "2026-12-05", "3")).toBe(
+      "/api/admin/metrics/dprize?from=2026-11-06&to=2026-12-05&region_id=3",
     );
   });
 });
