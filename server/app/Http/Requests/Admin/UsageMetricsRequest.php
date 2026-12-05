@@ -8,7 +8,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Query of GET /api/admin/metrics/usage: the period, and optionally one region.
+ * Query of GET /api/admin/metrics/usage and /api/admin/metrics/dprize: the period, and
+ * optionally one region.
  */
 class UsageMetricsRequest extends FormRequest
 {
