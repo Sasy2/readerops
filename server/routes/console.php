@@ -13,3 +13,7 @@ Schedule::command('customers:anonymise-expired')->daily();
 
 // A-39, A-40, A-42: flag patterns across a distributor's records for admins to review.
 Schedule::command('integrity:check-distributors')->hourly();
+
+// A-48: last month's commission statements, early on the 1st (Ghana time is UTC). Idempotent
+// (X-06), so a rerun after a failure is safe.
+Schedule::command('commission:generate-statements')->monthlyOn(1, '01:00');
