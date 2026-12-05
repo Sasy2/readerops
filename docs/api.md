@@ -926,7 +926,7 @@ job does nothing until the variable is set.
 
 ### GET /api/admin/metrics/usage
 
-How the programme is doing (A-29 to A-33), for the analytics screens (#55). Counts only: no
+How the programme is doing (A-29 to A-33), for the analytics screens (#113). Counts only: no
 names or phone numbers. Days are whole days in Ghana time (UTC).
 
 Query, all optional:
