@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CreditController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DistributorController;
+use App\Http\Controllers\Admin\MetricsController;
 use App\Http\Controllers\Admin\PriceSettingController;
 use App\Http\Controllers\Admin\ProtocolVersionController;
 use App\Http\Controllers\Admin\ReferralController;
@@ -95,3 +96,6 @@ Route::prefix('referrals')->name('referrals.')->whereNumber('referral')->group(f
 
 // C-09: delete a customer's name and phone on request; their screenings stay for statistics.
 Route::delete('/customers/{customer}/personal-data', [CustomerController::class, 'deletePersonalData'])->whereNumber('customer')->name('customers.personal-data.destroy');
+
+// A-29 to A-33: how the programme is doing, for the analytics screens.
+Route::get('/metrics/usage', [MetricsController::class, 'usage'])->name('metrics.usage');
