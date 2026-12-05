@@ -6,6 +6,7 @@ use App\Http\Controllers\Distributor\CustomerController;
 use App\Http\Controllers\Distributor\ReferralController;
 use App\Http\Controllers\Distributor\SaleController;
 use App\Http\Controllers\Distributor\ScreeningController;
+use App\Http\Controllers\Distributor\StatementController;
 use App\Http\Controllers\Distributor\StatsController;
 use App\Http\Controllers\Distributor\StockController;
 use App\Http\Controllers\Distributor\StockRequestController;
@@ -65,3 +66,7 @@ Route::post('/referrals/{referral}/outcome', [ReferralController::class, 'record
 
 // D-32: my screenings, sales, walk-aways and earnings, this month and last.
 Route::get('/stats', [StatsController::class, 'show'])->name('stats.show');
+
+// D-33, A-48: my monthly commission statements, and this month's pending vs verified (D-32).
+Route::get('/statements', [StatementController::class, 'index'])->name('statements.index');
+Route::get('/statements/{statement}', [StatementController::class, 'show'])->whereNumber('statement')->name('statements.show');

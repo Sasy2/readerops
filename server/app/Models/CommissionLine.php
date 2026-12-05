@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\CommissionKind;
 use App\Enums\CommissionStatus;
+use Database\Factories\CommissionLineFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -19,11 +21,15 @@ use Illuminate\Support\Carbon;
  * @property int $amount_pesewas the rate in force when the sale was accepted
  * @property CommissionStatus $status
  * @property Carbon|null $verified_at
+ * @property int|null $statement_id the statement it was counted on (A-48); set only by App\Commission\StatementGenerator
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
 class CommissionLine extends Model
 {
+    /** @use HasFactory<CommissionLineFactory> */
+    use HasFactory;
+
     /**
      * @var list<string>
      */
