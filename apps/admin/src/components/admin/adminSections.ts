@@ -7,6 +7,7 @@ import {
   Package,
   Send,
   Settings,
+  ShieldAlert,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -25,6 +26,7 @@ export const ADMIN_SECTIONS = {
   protocol: { title: "Protocol", icon: ClipboardCheck },
   referrals: { title: "Referrals", icon: Send },
   analytics: { title: "Analytics", icon: ChartColumn },
+  "quality-flags": { title: "Quality flags", icon: ShieldAlert },
   settings: { title: "Settings", icon: Settings },
 } satisfies Record<string, { title: string; icon: LucideIcon }>;
 
@@ -35,7 +37,10 @@ export const ADMIN_MENU_GROUPS: { title: string; sections: AdminSection[] }[] =
   [
     { title: "People", sections: ["distributors", "regions"] },
     { title: "Stock and money", sections: ["stock", "credit", "payouts"] },
-    { title: "Programme", sections: ["protocol", "referrals", "analytics"] },
+    {
+      title: "Programme",
+      sections: ["protocol", "referrals", "analytics", "quality-flags"],
+    },
   ];
 
 export function isAdminSection(value: string): value is AdminSection {
