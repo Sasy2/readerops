@@ -1054,6 +1054,30 @@ sales.second_pair,7
 `null` is an empty cell. Every metric view to come exports the same way
 (`App\Metrics\MetricsCsv`).
 
+### Demand-building activities: /api/admin/demand-activities
+
+Outreach that builds demand for screenings, e.g. a talk at a market or after a church service
+(A-37). Admins log it and list it.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/admin/demand-activities` | Most recent first, 50 a page. Optional `from` / `to` (`YYYY-MM-DD`, on the day held) and `region_id` |
+| POST | `/api/admin/demand-activities` | Log one; `201` with it |
+
+```json
+{ "held_on": "2026-12-05", "region_id": 3, "area": "Makola market",
+  "people_reached": 120, "description": "Talk at the market entrance" }
+```
+
+- `held_on`: the day, not in the future.
+- `area`: where, as people name it (up to 120 characters). `region_id` is optional, for when
+  it was in a programme region.
+- `people_reached`: an estimate, a whole number from 0.
+- `description`: optional, up to 1000 characters.
+
+Returned with `id`, `region` (`{ "id", "name" }` or `null`), `recorded_by` (the admin who logged
+it, from the sign-in) and `created_at`. Logging is in the audit log.
+
 ### GET /api/admin/price-settings
 
 The money values sales, commission and stock credit use (A-15, A-16, A-17, A-59).
