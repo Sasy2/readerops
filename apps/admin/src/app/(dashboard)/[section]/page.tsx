@@ -19,6 +19,7 @@ const BUILT: string[] = [
   "protocol", // #99
   "credit", // #98
   "referrals", // #101
+  "payouts", // #102
 ];
 
 /** Prerender one placeholder per unbuilt admin section; any other URL is a 404. */

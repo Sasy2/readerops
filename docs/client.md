@@ -450,6 +450,33 @@ whole pesewas and shows as cedis (`@readerops/core/money`).
   `POST …/repayments`) and the full history, newest first (A-67): stock received, returned and
   repayments, with amounts signed.
 
+### Payouts (`/payouts`, #102)
+
+`apps/admin/src/app/(dashboard)/payouts`, rules in `apps/admin/src/lib/payouts.ts`. **Sample
+data for now**: the statements API (#51, #52) is not built, so `lib/payouts.ts` answers from
+memory in the proposed shapes below, and the page says so. When the API exists, each function
+there becomes one API call and the page stays the same.
+
+- **Month**: the last 12 finished months, last month first (a month is paid after it ends).
+- **Totals**: to pay (unpaid, verified commission only, A-48), paid, and held back (commission
+  whose sale still has a quality flag to review; it is not paid this month).
+- **Statements**: one per distributor with sales, amount and a badge (Unpaid, Paid, Nothing to
+  pay). A table on wider screens, one card each on phones. A paid one shows the date and
+  reference.
+- **Download CSV** (A-50): name, phone and amount in cedis for the unpaid statements, for the
+  payment provider. Names that start with `=`, `+`, `-` or `@` get a `'` in front, so a
+  spreadsheet never runs them as a formula.
+- **Mark as paid** (A-51): a dialog that names who and how much, then asks for the day paid
+  (today or earlier) and the payment reference (required, up to 100 characters).
+
+Proposed API for #51 and #52 (amounts in pesewas):
+
+| Proposed endpoint | Returns |
+| --- | --- |
+| `GET /api/admin/statements?month=2026-11` | `{ data: [{ id, month, distributor: { id, full_name, phone }, verified_pesewas, pending_pesewas, sales_count, status: "unpaid" \| "paid", paid_on, payment_reference }] }` |
+| `GET /api/admin/statements/csv?month=2026-11` | The CSV file: Distributor, Phone, Amount (GHS) |
+| `POST /api/admin/statements/{id}/paid` with `{ paid_on, payment_reference }` | The updated statement |
+
 ### Referrals (`/referrals`, #101)
 
 `apps/admin/src/app/(dashboard)/referrals`, rules in `apps/admin/src/lib/referrals.ts`.
