@@ -155,6 +155,8 @@ Set in `server/.env`:
 | `CLIENT_URL` | `http://localhost:3000,http://localhost:3001` | The browser origins allowed to call `/api`, comma-separated: the distributor app and the admin app (#161), plus e.g. a staging client |
 | `API_RATE_LIMIT_PER_MINUTE` | `60` | Requests per minute per signed-in user, or per IP when signed out. Over it: `429` with `Retry-After` |
 | `TRUSTED_PROXIES` | empty | Production only: the IPs of the proxy in front of the API, or `*` |
+| `SMS_INBOUND_SECRET` | empty | Shared secret the SMS provider sends to `POST /api/sms/inbound` (STOP replies, C-07). Empty: the webhook refuses every request. Generate with `openssl rand -hex 32` |
+| `SMS_INBOUND_RATE_LIMIT_PER_MINUTE` | `30` | Requests per minute per IP to the SMS webhook, on top of `API_RATE_LIMIT_PER_MINUTE` |
 
 In production (`APP_ENV=production`), plain HTTP is redirected to HTTPS with a `308`,
 which keeps POSTs as POSTs. If the host ends HTTPS at a proxy or load balancer, set

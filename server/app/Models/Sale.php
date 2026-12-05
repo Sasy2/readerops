@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $sold_at
  * @property int $stock_movement_id
  * @property bool $second_pair the customer had already bought a pair (D-29)
+ * @property Carbon|null $second_pair_offer_sent_at when the C-06 offer was claimed for sending
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -56,7 +57,18 @@ class Sale extends Model
             'payment_method' => PaymentMethod::class,
             'sold_at' => 'datetime',
             'second_pair' => 'boolean',
+            'second_pair_offer_sent_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The distributor who made the sale.
+     *
+     * @return BelongsTo<Profile, $this>
+     */
+    public function distributor(): BelongsTo
+    {
+        return $this->belongsTo(Profile::class, 'distributor_id');
     }
 
     /**

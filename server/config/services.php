@@ -39,6 +39,19 @@ return [
     // instead of sending them (docs/architecture.md > SMS).
     'sms' => [
         'driver' => env('SMS_DRIVER', 'log'),
+
+        // C-07: shared secret the SMS provider sends in the X-Sms-Webhook-Secret header of
+        // POST /api/sms/inbound. Unset means the webhook refuses every request.
+        'inbound_secret' => env('SMS_INBOUND_SECRET'),
+
+        // X-12: requests per minute to the inbound webhook from one IP address.
+        'inbound_rate_limit_per_minute' => (int) env('SMS_INBOUND_RATE_LIMIT_PER_MINUTE', 30),
+
+        // C-05: days a referral stays open before the customer gets one reminder.
+        'referral_reminder_days' => (int) env('SMS_REFERRAL_REMINDER_DAYS', 7),
+
+        // C-06: days after a sale before the customer gets one second-pair offer.
+        'second_pair_offer_days' => (int) env('SMS_SECOND_PAIR_OFFER_DAYS', 30),
     ],
 
     'slack' => [

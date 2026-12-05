@@ -27,6 +27,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * @property Carbon|null $closed_at
  * @property string|null $closed_by
  * @property string|null $close_note
+ * @property Carbon|null $reminder_sent_at when the C-05 reminder was claimed for sending
  * @property Carbon $created_at
  * @property-read Screening $screening
  * @property-read Customer $customer
@@ -62,6 +63,7 @@ class Referral extends Model
             'status' => ReferralStatus::class,
             'assigned_at' => 'datetime',
             'closed_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 

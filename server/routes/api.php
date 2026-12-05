@@ -2,12 +2,18 @@
 
 use App\Http\Controllers\ActiveProtocolController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\InboundSmsController;
 use App\Http\Controllers\MeController;
 use Illuminate\Support\Facades\Route;
 
 // Every route here is served under /api and documented in Swagger at /docs/api.
 // Only the routes in this first block are public; everything else needs a Supabase token.
 Route::get('/health', HealthController::class)->name('health');
+
+// C-07: the SMS provider posts customers' replies here. No sign-in: the shared secret header
+// is checked in InboundSmsRequest, and the sms-inbound limit (AppServiceProvider) is per IP.
+Route::post('/sms/inbound', InboundSmsController::class)
+    ->middleware('throttle:sms-inbound')->name('sms.inbound');
 
 // docs/auth.md: a verified token and an active profile, then the role for each area.
 Route::middleware('auth.supabase')->group(function (): void {
