@@ -55,6 +55,8 @@ Swagger shows what is built.
 
 
 | GET | `/api/distributor/credit` | distributor | What I owe, each unpaid allocation's due date, my repayments: see below |
+| GET | `/api/distributor/statements` | distributor | My monthly commission statements, and this month's verified vs pending: see below |
+| GET | `/api/distributor/statements/{id}` | distributor | One of my statements, with the sales it pays for: see below |
 
 | GET | `/api/distributor/customers` | distributor | Your own customers, searchable: see below |
 | POST | `/api/distributor/customers/lookup` | distributor | Find a returning customer by phone: see below |
@@ -957,6 +959,90 @@ home's **This month** (#119, #121). Months are in Ghana time (UTC). Only your ow
 - Records still queued on the phone aren't here until they sync. The phone adds its own
   queue if it wants to show them as "waiting".
 
+### Commission statements
+
+A-48, D-33: one statement per distributor per month, built from **verified** commission only
+(#47). Amounts are whole pesewas (GHS 1 = 100). A statement is a money record: it is audited
+(X-07), never deleted, and its totals never change once generated. The database refuses a
+delete and any change to `month`, `line_count` or `total_pesewas`. Paying a statement is #52.
+
+**How statements are made.** `php artisan commission:generate-statements` runs at 01:00 on the
+1st of every month (`routes/console.php`) and writes last month's statements. Give
+`--month=YYYY-MM` to generate an earlier month; a month that isn't over is refused.
+
+- **The month a line counts in is the month the server verified it** (`verified_at`), not
+  the month the phone says the sale happened (`sold_at`). `verified_at` is the server's own
+  clock; `sold_at` comes from the phone, and a sale can sync days late. Once a month is over
+  nothing more can be verified in it, so its statement is complete when it is made.
+- A statement is made only for a distributor with verified commission to put on it.
+- Each line goes on one statement at most (`commission_lines.statement_id`); the database
+  refuses to move it once it is on one.
+- **Idempotent (X-06).** Running the command again for the same month adds nothing: no
+  second statement (unique on distributor and month) and no line counted twice. Each
+  distributor's statement is written in its own transaction, so a failure leaves no
+  half-made statement and a rerun picks up the rest.
+- Pending commission never goes on a statement. It goes on the statement for the month it is
+  verified in.
+- **Open question:** a line verified in a month whose statement was already made (for
+  example, verified at 23:59 on the last day but stored after the run) **rolls into the next
+  statement**, because a made statement never changes. Issue #51 doesn't say; confirm this is
+  what Eyecon wants.
+- This counts differently from `GET /api/distributor/stats`, which puts commission in the
+  month the sale was sold, to match screenings and sales. A late-verified sale's commission
+  shows in the stats for its sale month and on the statement for its verified month.
+
+A statement looks like this:
+
+```json
+{
+  "id": 4,
+  "month": "2026-11",
+  "line_count": 7,
+  "total_pesewas": 6500,
+  "created_at": "2026-12-01T01:00:02.000000Z"
+}
+```
+
+### GET /api/distributor/statements
+
+The signed-in distributor's own statements, newest month first, not paginated (one per month).
+`data` is `[]` when there are none. `this_month` is commission on no statement yet (D-32):
+
+```json
+{
+  "data": [ { "id": 4, "month": "2026-11", "line_count": 7, "total_pesewas": 6500, "created_at": "2026-12-01T01:00:02.000000Z" } ],
+  "this_month": { "month": "2026-12", "verified_pesewas": 3000, "pending_pesewas": 1000 }
+}
+```
+
+- `verified_pesewas`: verified and on no statement yet. It goes on this month's statement.
+- `pending_pesewas`: waiting for a person to review a quality flag on the sale, whatever
+  month it was sold in.
+- `403` for an admin.
+
+### GET /api/distributor/statements/{id}
+
+One of the signed-in distributor's statements, with `lines`: the commission lines it adds up,
+oldest verified first.
+
+```json
+{
+  "data": {
+    "id": 4, "month": "2026-11", "line_count": 1, "total_pesewas": 1000,
+    "created_at": "2026-12-01T01:00:02.000000Z",
+    "lines": [
+      {
+        "id": 31, "sale_id": "9b1c…", "kind": "sale", "amount_pesewas": 1000,
+        "sold_at": "2026-11-09T14:20:00.000000Z", "verified_at": "2026-11-09T14:21:05.000000Z"
+      }
+    ]
+  }
+}
+```
+
+`kind` is `sale` (a first pair) or `second_pair`. `403` when it belongs to another
+distributor, `404` when it does not exist.
+
 ### DELETE /api/admin/customers/{id}/personal-data
 
 Deletes a customer's personal data on their request (C-09): their **name and phone number**
@@ -1310,6 +1396,7 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | POST | `/api/distributor/walk-aways` | distributor | A customer left because their power was out of stock |
 | POST | `/api/distributor/sync` | distributor | The offline queue in one call, with a result per record |
 | GET | `/api/distributor/stats` | distributor | My screenings, sales, walk-aways and earnings, this month and last |
+| GET | `/api/distributor/statements` | distributor | My monthly commission statements, and this month's verified vs pending |
 | GET | `/api/admin/screenings/{id}` | admin | Any screening in full |
 | GET | `/api/admin/quality-flags` | admin | Quality flags, filtered by distributor, type and date |
 | GET | `/api/admin/metrics/usage` | admin | Usage metrics for a period, optionally one region |
