@@ -97,4 +97,14 @@ class Screening extends Model
     {
         return $this->hasMany(ScreeningSymbol::class)->orderBy('sequence');
     }
+
+    /**
+     * S-108 to S-116: what the integrity checks raised about this screening.
+     *
+     * @return HasMany<QualityFlag, $this>
+     */
+    public function qualityFlags(): HasMany
+    {
+        return $this->hasMany(QualityFlag::class)->orderBy('id');
+    }
 }

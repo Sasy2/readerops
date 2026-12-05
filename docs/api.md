@@ -924,6 +924,46 @@ registration for a customer never screened). The period is an open question (Q-2
 job does nothing until the variable is set.
 
 
+### GET /api/admin/screenings/{id}
+
+Any screening in full, for an admin to inspect it (A-36). `id` is the screening's UUID.
+
+- `distributor`: `id` and `full_name`.
+- `customer`: `id`, `name` (`null` once their personal data is deleted), `date_of_birth`
+  and `sex`. **Never the phone number** (X-14).
+- The result: the server's `outcome`, `outcome_reason` and `fit_power`, next to what the
+  phone showed (`provisional_outcome`, `provisional_reason`, S-73).
+- What the phone recorded: `started_at`, `ended_at`, `step_times` (step → when it
+  started), `calibration`, `brightness_confirmed`, `ambient_lux`, the string checks,
+  `red_flag_answers`, `fit_attempts`, `recommended_power`, `chosen_power`, and `symbols`:
+  every symbol shown, in order, with what was shown and answered.
+- `quality_flags`: what the integrity checks raised about it, in the shape below.
+
+`404` for an unknown screening.
+
+### GET /api/admin/quality-flags
+
+The integrity flags for an admin to review (A-44, S-108 to S-116), newest first, 50 a page.
+Filters, all optional: `distributor_id`, `type` (see `docs/architecture.md` > Integrity
+flags), and `from` / `to` (`YYYY-MM-DD`, whole days, on the day the flag was raised).
+
+```json
+{
+  "data": [
+    { "id": 12, "type": "too_fast", "detail": { "duration_ms": 15000, "min_screening_ms": 20000 },
+      "distributor": { "id": "6f1c…", "full_name": "Kofi Asante" },
+      "screening_id": "0b6f…", "created_at": "…" }
+  ],
+  "links": { "…": "…" }, "meta": { "current_page": 1, "total": 1, "…": "…" }
+}
+```
+
+- `screening_id` is `null` for a flag about a distributor's pattern rather than one screening
+  (`too_many_registrations`, `shared_device`, `high_abandon_rate`).
+- `detail` holds the numbers that raised it, never a name or phone.
+- A flag never changed an outcome or blocked a sale. A flagged sale's commission is `pending`
+  (#47); there is no way yet to mark a flag reviewed.
+
 ### GET /api/admin/metrics/usage
 
 How the programme is doing (A-29 to A-33), for the analytics screens (#113). Counts only: no
@@ -1123,8 +1163,9 @@ Sign-in happens directly with Supabase, not through this API (see `docs/auth.md`
 | GET | `/api/referrals/mine` | distributor | Open referrals assigned to me |
 | POST | `/api/distributor/walk-aways` | distributor | A customer left because their power was out of stock |
 | POST | `/api/distributor/sync` | distributor | The offline queue in one call, with a result per record |
+| GET | `/api/admin/screenings/{id}` | admin | Any screening in full |
+| GET | `/api/admin/quality-flags` | admin | Quality flags, filtered by distributor, type and date |
 | GET | `/api/admin/metrics/usage` | admin | Usage metrics for a period, optionally one region |
-| GET | `/api/flags` | admin | Quality flags |
 
 ## POST /api/distributor/screenings
 
