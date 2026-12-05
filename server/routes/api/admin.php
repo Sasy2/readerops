@@ -8,8 +8,10 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DistributorController;
 use App\Http\Controllers\Admin\PriceSettingController;
 use App\Http\Controllers\Admin\ProtocolVersionController;
+use App\Http\Controllers\Admin\QualityFlagController;
 use App\Http\Controllers\Admin\ReferralController;
 use App\Http\Controllers\Admin\RegionController;
+use App\Http\Controllers\Admin\ScreeningController;
 use App\Http\Controllers\Admin\SmsMessageController;
 use App\Http\Controllers\Admin\SmsTemplateController;
 use App\Http\Controllers\Admin\StockController;
@@ -95,3 +97,9 @@ Route::prefix('referrals')->name('referrals.')->whereNumber('referral')->group(f
 
 // C-09: delete a customer's name and phone on request; their screenings stay for statistics.
 Route::delete('/customers/{customer}/personal-data', [CustomerController::class, 'deletePersonalData'])->whereNumber('customer')->name('customers.personal-data.destroy');
+
+// A-36: any screening in full, for an admin to inspect.
+Route::get('/screenings/{screening}', [ScreeningController::class, 'show'])->whereUuid('screening')->name('screenings.show');
+
+// A-44: the integrity flags, filtered by distributor, type and date.
+Route::get('/quality-flags', [QualityFlagController::class, 'index'])->name('quality-flags.index');
