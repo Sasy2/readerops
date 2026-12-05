@@ -974,6 +974,7 @@ Query, all optional:
 - `from`, `to`: `YYYY-MM-DD`, not in the future, at most 366 days. Default: the last 30
   days, today included. The 7- and 30-day activity counts and attrition end on `to`.
 - `region_id`: only distributors in this region, and their screenings, customers and sales.
+- `format`: `json` (the default) or `csv` (A-35).
 
 ```json
 {
@@ -1001,8 +1002,27 @@ Query, all optional:
 | `attrition` | A-32. Of the distributors who screened in days 31 to 60 before `to` (`active_before`), how many screened no one in the last 30 days (`lost`), and `lost / active_before` as `rate` (0 to 1, `null` when no one was active before) |
 | `sales` | A-33. Sales in the period: a customer's first pair, and second pairs (D-29) |
 
-`422` for an invalid date, `to` before `from`, a date in the future, a period over 366 days
-or an unknown region.
+`422` for an invalid date, `to` before `from`, a date in the future, a period over 366 days,
+an unknown region or an unknown `format`.
+
+**CSV (A-35).** `?format=csv` downloads the same numbers as
+`usage-metrics-{from}-to-{to}.csv`, with two columns, `metric` and `value`, one row per number.
+Names are the JSON paths, and the daily series is named by day:
+
+```csv
+metric,value
+period.from,2026-11-07
+period.to,2026-12-06
+period.region_id,
+active_distributors.last_7_days,12
+screenings.per_distributor_per_day,3.2
+screenings.by_day.2026-11-07.screenings,8
+screenings.by_day.2026-11-07.distributors,3
+sales.second_pair,7
+```
+
+`null` is an empty cell. Every metric view to come exports the same way
+(`App\Metrics\MetricsCsv`).
 
 ### GET /api/admin/price-settings
 
