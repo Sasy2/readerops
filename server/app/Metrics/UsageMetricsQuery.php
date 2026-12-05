@@ -124,14 +124,15 @@ class UsageMetricsQuery
     }
 
     /**
-     * Only rows whose distributor is in the region, when one is given.
+     * Only rows whose distributor is in the region, when one is given. Public so other metric
+     * views (App\Metrics\DPrizeMetricsQuery) filter by region the same way.
      *
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query  a table with a distributor_id column
      * @return Builder<TModel>
      */
-    private function inRegion(Builder $query, ?int $regionId): Builder
+    public function inRegion(Builder $query, ?int $regionId): Builder
     {
         return $query->when($regionId !== null, fn (Builder $query) => $query->whereIn(
             'distributor_id',
