@@ -509,6 +509,27 @@ only, no names.
   as `usage-metrics-…` or `dprize-metrics-{from}-to-{to}.csv`. A toast says it downloaded, or
   why it failed.
 
+### Quality flags (`/quality-flags`, #115)
+
+`apps/admin/src/app/(dashboard)/quality-flags`, helpers in `apps/admin/src/lib/qualityFlags.ts`.
+What the integrity checks raised (A-44, S-108 to S-116), from `GET /api/admin/quality-flags`,
+and one screening in full (A-36) from `GET /api/admin/screenings/{id}`. A flag never changed a
+result or blocked a sale, and there is no "reviewed" yet (server side).
+
+- **Filters**: type (grouped "One screening" and "A distributor"), distributor, and From/To
+  days. Changing one goes back to page 1. An end date before the start is shown on the field
+  and not sent. 50 a page, newest first.
+- **Each flag** has a plain name and a sentence built from its `detail` numbers, e.g. "Took 15
+  s; the minimum is 20 s" (`describeFlag`). A type or number the page doesn't know yet still
+  shows, as "Name: value", so nothing is hidden. The distributor links to their page; a flag
+  about one screening has **Open screening**.
+- **Screening detail** (`/quality-flags/screenings/{id}`, under Quality flags so the menu shows
+  where you came from): a summary (the server's result next to what the phone showed, with a
+  warning when they differ; distributor; customer's name, age and sex, never the phone (X-14);
+  time taken; powers), its flags, the step timeline (when each step started and how long it
+  took, in time order), then folded sections for conditions and calibration, health answers,
+  trial powers and every symbol shown, with each answer marked right or wrong in words.
+
 ### Referrals (`/referrals`, #101)
 
 `apps/admin/src/app/(dashboard)/referrals`, rules in `apps/admin/src/lib/referrals.ts`.
